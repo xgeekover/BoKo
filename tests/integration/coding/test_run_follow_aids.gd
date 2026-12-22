@@ -415,6 +415,7 @@ func test_reason_during_the_run_by_mouse_and_keyboard() -> void:
 
 
 ## 까닭 = 그 판단이 그렇게 나온 쪽: 또는(예) = 예인 쪽 · 그리고(아니요) = 아니요인 쪽
+## @test-id BUG-0108
 func test_reason_names_the_side_that_decided() -> void:
 	var node := func(id: String, value: Variant) -> Dictionary:
 		return {"node_id": id, "block_id": StringName(id), "value": value, "reason_key": "k." + id + "." + str(value), "args": {}}
@@ -606,15 +607,6 @@ func test_auto_scroll_rests_three_seconds_after_the_child_scrolls() -> void:
 	assert_int(_offset(screen)).override_failure_message("after three seconds it follows again").is_not_equal(kept)
 	var hl: Rect2 = screen.editor.block_head(screen.get_highlighted_node()).get_global_rect()
 	assert_bool(area.get_scroll().get_global_rect().intersects(hl)).is_true()
-	# 숫자 칩 위에서 굴려도(도는 동안 칩은 잠겨 있다) 프로그램 영역이 넘어간다 — 전에는 칩이 휠을 삼켰다
-	area.get_scroll().scroll_vertical = 0
-	await _tree(2)
-	var chip: Control = screen.editor._chip_part("n1", &"count")
-	_wheel(chip.get_global_rect().get_center(), false)
-	await _tree(2)
-	assert_int(_offset(screen)).is_greater(0)
-	assert_bool(area.is_follow_resting()).is_true()
-	assert_int(int(screen.editor.get_program().find_node("n1").params["count"])).is_equal(3)
 
 
 ## 무엇이 "직접"인가: 휠 · 두 손가락 · 막대 누름/끌기 · ◀ ▶ · 키보드 ↑↓ = 예 / 자동 넘김 · 꼬리표 틈 · 칩 보이기 · 막대 위로 지나가기 = 아니요
@@ -732,19 +724,252 @@ func test_nothing_is_redrawn_while_nothing_changes() -> void:
 	assert_dict(draws).override_failure_message("redrawn while paused: %s" % str(draws)).is_empty()
 
 
-## 이전 결함 둘: 다 돈 반복에서 "2번 중 3번째"라는 없는 바퀴 · 「계속」 뒤에 남는 낡은 한 단계 꼬리표
-func test_step_tag_never_counts_past_the_last_round_nor_stays_after_continue() -> void:
-	var screen: CodingEditorScreen = await _mount(P.main([P.repeat(2, [P.move(1)]), P.repeat(2, [P.wait()]), P.wait(), P.wait()]))
+## 한 단계 꼬리표가 틀리게 나오던 넷: "예"에 ✔가 아니라 시계 그림 · 다 돈 반복에서 "2번 중 3번째" · 「계속」 뒤에도 남음 · 낱말 가운데 줄바꿈
+## @test-id BUG-0109
+func test_step_tags_are_true_and_readable() -> void:
+	var screen: CodingEditorScreen = await _mount(P.main([P.repeat(2, [P.move(1)]), P.until(P.blocked(), [P.wait()]), P.repeat(2, [P.wait()]), P.wait()]),
+			PackedStringArray(["E→ . . # . G"]))
 	var ed: BlockEditor = screen.editor
+	var label: Label = ed.step_badge().find_child("StepText", true, false) as Label
+	var icon: TextureRect = ed.step_badge().find_children("*", "TextureRect", true, false)[0] as TextureRect
 	var texts: Array[String] = []
 	for i: int in range(5):
 		assert_bool(_step(screen)).is_true()
-		texts.append((ed.step_badge().find_child("StepText", true, false) as Label).text)
+		texts.append(label.text.replace("\n", " "))
 	var line := func(i: int) -> String: return tr("core.debug.loop.times").format({"n": 2, "i": i})
 	assert_array(texts).is_equal([line.call(1), line.call(1), line.call(2), line.call(2), line.call(2)])
+	assert_bool(_step(screen)).is_true()                                # 될 때까지 — 앞이 막혔다 = 예
+	assert_str(ed.step_badge_key()).is_equal("core.debug.sense.blocked.wall")
+	assert_str(icon.texture.resource_path).is_equal("res://assets/ui/icons/ui/check.svg")
+	assert_str(((ed.block_view("n3").head.get_node(^"BranchResult")) as TextureRect).texture.resource_path).is_equal("res://assets/ui/icons/ui/check.svg")
 	assert_bool(_step(screen)).is_true()
 	assert_str(ed.step_badge_key()).is_equal("core.debug.loop.times")
 	screen.control_bar.run_button.pressed.emit()
 	_h.frame(FRAME_MS)
 	_h.frame(FRAME_MS)
 	assert_str(ed.step_badge_key()).override_failure_message("a stale step tag during the automatic run").is_empty()
+	# 두 줄이 되면 띄어쓰기에서만 나뉜다 — 보이는 줄 하나하나가 낱말로 끝난다(엔진 줄바꿈이 끼어들지 않는다)
+	var full: String = tr("core.debug.sense.blocked.clear")
+	ed._step_badge_text.set_key("core.debug.sense.blocked.clear")
+	ed._size_step_badge(260.0)
+	await _tree(2)
+	assert_int(label.get_line_count()).is_greater(1)
+	assert_int(label.autowrap_mode).is_equal(TextServer.AUTOWRAP_OFF)
+	var words: Array = Array(full.split(" "))
+	for shown: String in label.text.split("\n"):
+		for w: String in shown.split(" "):
+			assert_bool(words.has(w)).override_failure_message("'%s' is a broken piece of '%s'" % [w, full]).is_true()
+
+
+## 실행을 눈으로 따라갈 수 있다: 움직임 줄이기에서 함수처럼 먼 블록으로 가도 지금 블록이 보이고, 실행 중 잠긴 숫자 칩 위에서 굴려도 넘어간다
+## @test-id BUG-0110
+func test_the_run_stays_in_view_and_the_wheel_works_over_locked_chips() -> void:
+	var screen: CodingEditorScreen = await _mount(P.main([P.wait(), P.repeat(2, [P.wait(), P.wait()]), P.wait(), P.wait(), P.call_fn("f1"), P.wait()],
+			[P.define("f1", [P.if_else(P.blocked(), [P.left()], [P.wait()]), P.wait(), P.wait()])]))
+	var area: ProgramAreaView = screen.editor.program_area
+	var paused: int = 0
+	while _step(screen):
+		await _tree(4)
+		paused += 1
+		var view: Rect2 = area.get_scroll().get_global_rect()
+		var now: Rect2 = screen.editor.block_head(screen.get_highlighted_node()).get_global_rect()
+		assert_bool(now.position.y >= view.position.y - 0.5 and now.end.y <= view.end.y + 0.5).override_failure_message(
+				"pause %d: %s %s outside the view %s" % [paused, screen.get_highlighted_node(), now, view]).is_true()
+	assert_int(paused).is_greater(12)
+	_h.run_to_end()
+	screen.control_bar.run_button.pressed.emit()
+	for f: int in range(4):
+		_h.frame(FRAME_MS)
+	assert_bool(screen.editor.is_locked()).is_true()
+	area.get_scroll().scroll_vertical = 0
+	await _tree(2)
+	var chip: Control = screen.editor._chip_part("n2", &"count")
+	area.reveal(chip)
+	await _tree(2)
+	var before: int = _offset(screen)
+	_wheel(chip.get_global_rect().get_center(), false)
+	await _tree(2)
+	assert_int(_offset(screen)).is_greater(before)
+	assert_bool(area.is_follow_resting()).is_true()
+	assert_int(int(screen.editor.get_program().find_node("n2").params["count"])).is_equal(2)
+
+
+# ------------------------------------------------------------------ 지금 블록 1.04배 · 별 맥박 · 바뀐 값 반짝(§6.2 · §5.6)
+
+func _real_ms(ms: int) -> void:
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < ms:
+		await _tree(1)
+
+
+func _scales(screen: CodingEditorScreen) -> Dictionary:
+	var out: Dictionary = {}
+	for id: Variant in screen.editor._ctx.views.keys():
+		var v: BlockView = screen.editor.block_view(String(id))
+		if not v.head.scale.is_equal_approx(Vector2.ONE):
+			out[String(id)] = snappedf(v.head.scale.x, 0.001)
+	return out
+
+
+## 지금 블록 머리만 1.04배(80 ms) — 그림만: 배치 0번 · 이웃 자리 그대로 · "다음" 점선과 꼬리표에 닿지 않음 · 다시 배치해도 유지 · 끝나면 원래 크기
+func test_the_running_block_grows_without_moving_anything() -> void:
+	var screen: CodingEditorScreen = await _mount(P.main([P.move(1), P.left(), P.repeat(2, [P.wait(), P.right()]), P.wait(), P.left(), P.wait()]))
+	var ed: BlockEditor = screen.editor
+	ed.set_reduce_motion(false)
+	assert_dict(_scales(screen)).is_empty()
+	assert_bool(_step(screen)).is_true()
+	await _real_ms(130)
+	assert_dict(_scales(screen)).is_equal({"n1": 1.04})
+	var places: Dictionary = {}
+	var sorts: Array[int] = [0]
+	for c: Node in ed.program_area.content().find_children("*", "Container", true, false) + [ed.program_area.content()]:
+		(c as Container).sort_children.connect(func() -> void: sorts[0] += 1)
+	for id: Variant in ed._ctx.views.keys():
+		places[id] = ed.block_view(String(id)).get_global_rect()
+	ed.highlight("n2")                                                   # 꼬리표 틈이 열리지 않는 옮김 — 커지고 줄어드는 것만
+	assert_float(ed.block_head("n2").scale.x).override_failure_message("it grows over time, not at once").is_less(1.035)
+	await _real_ms(130)
+	assert_dict(_scales(screen)).is_equal({"n2": 1.04})
+	assert_int(sorts[0]).override_failure_message("growing must not cause a layout pass").is_equal(0)
+	for id: Variant in places.keys():
+		assert_object(ed.block_view(String(id)).get_global_rect()).is_equal(places[id])
+	ed.block_view("n2").queue_sort()                                     # 배치는 배율을 되돌린다 — 다시 걸린다
+	await _tree(2)
+	assert_dict(_scales(screen)).is_equal({"n2": 1.04})
+	ed.highlight("n1")
+	# 끝까지 — 멈출 때마다 커진 테두리가 "다음" 점선 · 문장 꼬리표 · 다른 머리와 떨어져 있고 보이는 폭 안이다
+	var near: int = 0
+	var paused: int = 0
+	while _step(screen):
+		await _real_ms(110)
+		await _tree(3)
+		paused += 1
+		var id: String = screen.get_highlighted_node()
+		assert_dict(_scales(screen)).is_equal({id: 1.04})
+		var ring: Rect2 = ed.block_head(id).get_global_rect().grow(3.0 * 1.04)
+		if ed.step_badge().visible:
+			assert_bool(ring.intersects(ed.step_badge().get_global_rect())).override_failure_message("pause %d: the tag touches the grown block" % paused).is_false()
+		var marks: Dictionary = _marked(screen, "next")
+		if marks.size() == 1 and not marks.has(id):
+			var dashes: Rect2 = ed.block_head(String(marks.keys()[0])).get_global_rect().grow(BlockView.NEXT_GROW + BlockView.NEXT_WIDTH * 0.5)
+			assert_bool(ring.intersects(dashes)).override_failure_message("pause %d: %s touches the dashes %s" % [paused, ring, dashes]).is_false()
+			near += 1 if absf(dashes.position.y - ring.end.y) < 6.0 else 0
+		for other: Variant in ed._ctx.views.keys():
+			if String(other) != id:
+				assert_bool(ring.intersects(ed.block_head(String(other)).get_global_rect())).override_failure_message("pause %d: covers %s" % [paused, other]).is_false()
+		var seen: Rect2 = ed.program_area.get_scroll().get_global_rect()
+		assert_bool(ring.position.x >= seen.position.x and ring.end.x <= seen.end.x - 24.0).override_failure_message("pause %d: clipped %s" % [paused, ring]).is_true()
+	assert_int(paused).is_greater(7)
+	assert_int(near).override_failure_message("no neighbour pair was compared").is_greater(1)
+	_h.run_to_end()
+	_h.frame(FRAME_MS)
+	await _real_ms(130)
+	assert_dict(_scales(screen)).override_failure_message("a finished run leaves nothing grown").is_empty()
+
+
+## 별 점 맥박: 도는 동안 별의 크기만 1.00 ~ 1.04를 오간다 — 점은 다시 그리지 않는다. 끝나면 없다
+func test_the_star_point_beats_while_running() -> void:
+	var screen: CodingEditorScreen = await _mount(P.main([P.move(1), P.left(), P.wait()]))
+	var ed: BlockEditor = screen.editor
+	ed.set_reduce_motion(false)
+	var list: BlockView.RailList = ed.program_area.main_list
+	assert_object(list.pulse_star()).is_null()
+	assert_bool(_step(screen)).is_true()
+	await _real_ms(120)
+	var star: Node2D = list.pulse_star()
+	assert_object(star).is_not_null()
+	assert_vector(star.position).is_equal(list.dot_marks()[0]["center"])
+	var draws: Array[int] = [0, 0]
+	(list.get_node(^"Dots") as Control).draw.connect(func() -> void: draws[0] += 1)
+	star.draw.connect(func() -> void: draws[1] += 1)
+	var lo: float = 9.0
+	var hi: float = 0.0
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 1300:
+		lo = minf(lo, star.scale.x)
+		hi = maxf(hi, star.scale.x)
+		await _tree(1)
+	assert_float(lo).is_between(0.999, 1.006)
+	assert_float(hi).is_between(1.034, 1.0401)
+	assert_array(draws).override_failure_message("the beat must not redraw the rail").is_equal([0, 0])
+	assert_bool(_step(screen)).is_true()
+	await _tree(2)
+	assert_object(list.pulse_star()).is_same(star)                        # 같은 목록 — 자리만 옮긴다
+	assert_vector(star.position).is_equal(list.dot_marks()[1]["center"])
+	screen.control_bar.stop_pressed.emit(&"stop")
+	_h.frame(FRAME_MS)
+	await _tree(2)
+	assert_object(list.pulse_star()).is_null()
+
+
+## 움직임 줄이기: 커짐 · 맥박 없음. 도중에 켜면 바로 멈춘다
+func test_reduced_motion_keeps_the_running_block_still() -> void:
+	var screen: CodingEditorScreen = await _mount(P.main([P.move(1), P.left(), P.wait()]))
+	var ed: BlockEditor = screen.editor
+	assert_bool(_step(screen)).is_true()
+	await _real_ms(120)
+	assert_dict(_scales(screen)).is_empty()
+	assert_object(ed.program_area.main_list.pulse_star()).is_null()
+	ed.set_reduce_motion(false)
+	await _real_ms(120)
+	assert_dict(_scales(screen)).is_equal({"n1": 1.04})
+	ed.set_reduce_motion(true)
+	await _real_ms(120)
+	assert_dict(_scales(screen)).is_empty()
+	assert_object(ed.program_area.main_list.pulse_star()).is_null()
+
+
+## 바뀐 값 반짝: 값이 **바뀐** 변수의 칩만 노랗게 반짝이고 0.7초 뒤 돌아온다 · 같은 값 · 처음 자리로 · 띠 다시 만들기는 반짝이지 않는다 ·
+## 빠르게 거듭 바뀌면 깜빡이지 않고 노란 채로 머문다(UX-R19)
+func test_a_changed_value_flashes_in_the_band() -> void:
+	var vars: Array = V1 + [{"variable_id": "v2", "label_key": "core.var.preset_b", "initial": 7}]
+	var screen: CodingEditorScreen = await _mount(P.main([P.set_var("v1", 4), P.set_var("v1", 4), P.set_var("v2", 1), P.wait()], [], vars))
+	var ed: BlockEditor = screen.editor
+	ed.set_reduce_motion(false)
+	var v1: BlockView.Part = ed.program_area.variable_chip("v1")
+	var v2: BlockView.Part = ed.program_area.variable_chip("v2")
+	assert_float(v1.flash).is_equal(0.0)
+	assert_bool(_step(screen)).is_true()                                  # v1: 0 → 4
+	assert_float(v1.flash).is_equal(1.0)
+	assert_float(v2.flash).is_equal(0.0)
+	await _real_ms(500)
+	assert_float(v1.flash).override_failure_message("it fades").is_between(0.05, 0.95)
+	await _real_ms(350)
+	assert_float(v1.flash).is_equal(0.0)
+	assert_bool(_step(screen)).is_true()                                  # v1: 4 → 4 — 바뀌지 않음
+	assert_float(v1.flash).is_equal(0.0)
+	assert_bool(_step(screen)).is_true()                                  # v2: 7 → 1
+	assert_float(v2.flash).is_equal(1.0)
+	assert_float(v1.flash).is_equal(0.0)
+	ed._rebuild()                                                         # 창 크기가 바뀌면 띠를 다시 만든다 — 값은 채우고 반짝이지 않음
+	await _tree(2)
+	assert_str(ed.program_area.variable_value_texts()["v1"]).is_equal("= 4")
+	assert_float(ed.program_area.variable_chip("v1").flash).is_equal(0.0)
+	screen.control_bar.reset_pressed.emit()
+	_h.frame(FRAME_MS)
+	assert_str(ed.program_area.variable_value_texts()["v1"]).is_equal("= 0")
+	assert_float(ed.program_area.variable_chip("v1").flash).is_equal(0.0)
+	var chip: BlockView.Part = ed.program_area.variable_chip("v1")
+	var lowest: float = 1.0
+	for i: int in range(6):                                               # 0.2초마다 바뀜(빠르게 3배속)
+		ed.program_area.show_variable_values({"v1": 10 + i, "v2": 7})
+		var t0: int = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 200:
+			lowest = minf(lowest, chip.flash)
+			await _tree(1)
+	assert_float(lowest).override_failure_message("fast changes must not flicker").is_equal(1.0)
+
+
+## 움직임 줄이기: 바탕은 그대로, 둘레 고리만 같은 시간
+func test_a_changed_value_gets_only_a_border_with_reduced_motion() -> void:
+	var screen: CodingEditorScreen = await _mount(P.main([P.set_var("v1", 4), P.wait()], [], V1))
+	var chip: BlockView.Part = screen.editor.program_area.variable_chip("v1")
+	assert_bool(chip.flash_ring).is_false()
+	assert_bool(_step(screen)).is_true()
+	assert_bool(chip.flash_ring).is_true()
+	assert_float(chip.flash).is_equal(0.0)
+	await _real_ms(500)
+	assert_bool(chip.flash_ring).is_true()
+	assert_float(chip.flash).is_equal(0.0)
+	await _real_ms(350)
+	assert_bool(chip.flash_ring).is_false()

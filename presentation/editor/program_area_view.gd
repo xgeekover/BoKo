@@ -501,14 +501,26 @@ func set_variables(program: ProgramModel, max_variables: int, interactive: bool)
 
 
 ## (P3-H — BlockEditor.show_step_info) 변수 띠의 "= 값"을 실행 중 값으로(variable_id → int). 빈 사전 = 처음 값으로 되돌림
-func show_variable_values(values: Dictionary) -> void:
+## (P8-E — §5.6) 실행 중 값이 **바뀐** 칩은 잠깐 반짝한다(flash — 움직임 줄이기 = 둘레 고리만). 처음 값으로 되돌림 · 띠를 다시 만든 뒤 채우기는 반짝이지 않는다
+func show_variable_values(values: Dictionary, flash: bool = true, reduce_motion: bool = false) -> void:
 	for id: Variant in _var_values.keys():
 		var pair: Array = _var_values[id]
 		var l: Label = pair[0] as Label
 		if not is_instance_valid(l):
 			continue
 		var v: Variant = values.get(String(id), null)
-		l.text = "= %d" % (int(v) if v != null else int(pair[1]))
+		var shown: String = "= %d" % (int(v) if v != null else int(pair[1]))
+		var chip: BlockView.Part = l.get_parent() as BlockView.Part
+		if v == null:
+			chip.end_flash()
+		elif shown != l.text and flash:
+			chip.flash_change(reduce_motion)
+		l.text = shown
+
+
+## 변수 띠의 칩(시험·진단 — 반짝 상태)
+func variable_chip(variable_id: String) -> BlockView.Part:
+	return variables_band.get_node_or_null(NodePath("Var_" + variable_id)) as BlockView.Part
 
 
 ## 변수 띠의 지금 표시 값(시험·진단): variable_id → 보이는 글("= n")

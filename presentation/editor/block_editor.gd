@@ -149,6 +149,7 @@ var _value_views: Array[BlockView] = []   # 변수를 가리키는 블록 · 알
 var _reason: ConditionExplanation = null  # 아이가 눌러 연 판단 까닭(꼬리표 하나를 한 단계 정보와 함께 쓴다 — 이것이 먼저)
 var _reason_node: String = ""             # 그 까닭을 연 블록(같은 블록을 다시 누르면 닫는다)
 var _run_edited: bool = false             # 마지막 실행 뒤 프로그램을 고쳤다 — 지난 판단 까닭을 더 보이지 않는다
+var _lively_id: String = ""               # 1.04배 · 별 맥박이 붙은 블록(도는 동안의 지금 블록 — 움직임 줄이기면 "")
 var _badge_id: String = ""                # 지금 꼬리표가 붙은 문장
 # (P5-E2) 힌트 3단계 유령 블록(show_ghosts) — 유령마다 넣은 블록 node_id("" = 아직). ↶로 그 블록이 프로그램에서 사라지면 다시 "" → 차례로 돌아온다
 var _ghosts: Array[Dictionary] = []
@@ -305,6 +306,7 @@ func set_locked(locked: bool) -> void:
 		_more_menu.visible = false
 		_try.visible = false
 	program_area.set_locked(locked)
+	_refresh_lively()
 	palette_view.set_dimmed(locked)
 	_update_toolbar()
 	_refresh_history()
@@ -314,6 +316,7 @@ func set_locked(locked: bool) -> void:
 func highlight(node_id: String) -> void:
 	_highlight_id = node_id
 	_apply_marks()
+	_refresh_lively()
 	if not node_id.is_empty() and _ctx != null and _ctx.views.has(node_id) and not program_area.is_follow_resting():
 		program_area.ensure_visible((_ctx.views[node_id] as BlockView).head, _reduce_motion)
 
@@ -343,7 +346,7 @@ func show_step_info(info: StepInfo) -> void:
 ## 빈 사전 = 처음 값(IDLE — prepare·처음 자리로)
 ## (P8-E ⑥) 변수 블록·변수 알약에 걸친 "= 6"도 같은 값으로(빈 사전이면 숨김). 값이 그대로면 아무것도 다시 그리지 않는다
 func show_variable_values(values: Dictionary) -> void:
-	program_area.show_variable_values(values)
+	program_area.show_variable_values(values, true, _reduce_motion)
 	if values == _run_values:
 		return
 	_run_values = values.duplicate()
@@ -354,6 +357,26 @@ func _apply_run_values() -> void:
 	for view: BlockView in _value_views:
 		if is_instance_valid(view):
 			view.set_variable_value(_run_values.get(view.variable_id(), null))
+
+
+## 지금 실행 중인 블록의 움직임(§6.2 — 머리 1.04배 · 별 점 맥박): 도는 동안(편집 잠금)만, 움직임 줄이기면 없음. 끝나면 원래 크기로 — 고칠 때 남지 않는다
+func _refresh_lively(now: bool = false) -> void:
+	var id: String = _highlight_id if _locked and not _reduce_motion else ""
+	if id == _lively_id and not now:
+		return
+	var old: BlockView = block_view(_lively_id)
+	var v: BlockView = block_view(id)
+	var from: BlockView.RailList = old.get_parent() as BlockView.RailList if old != null else null
+	var to: BlockView.RailList = v.get_parent() as BlockView.RailList if v != null else null
+	if old != null and old != v:
+		old.set_lively(false)
+	if from != null and from != to:                    # 같은 목록 안에서 옮겨 가면 별은 그대로 두고 자리만 바뀐다
+		from.set_pulsing(false)
+	_lively_id = id
+	if v != null:
+		v.set_lively(true, now)
+	if to != null:
+		to.set_pulsing(true)
 
 
 # ---- (P8-E) 실행을 따라가는 표시 ② 다음 블록 · ④ 판단 까닭 · ⑤ 함수 실행 중 ----
@@ -571,6 +594,7 @@ func bind_services(services: AppServices) -> void:
 
 func set_reduce_motion(on: bool) -> void:
 	_reduce_motion = on
+	_refresh_lively()
 	program_area.cursor.reduce_motion = on
 	program_area.counter.reduce_motion = on
 	popover.reduce_motion = on
@@ -886,8 +910,9 @@ func _rebuild() -> void:
 
 ## (P8-E) 블록 나무를 다시 만든 뒤(창 크기 · 무늬 설정이 실행 중에 바뀜) 따라가기 표시를 새 블록에 다시 건다
 func _reapply_run_aids() -> void:
+	_refresh_lively(true)
 	if not _run_values.is_empty():
-		program_area.show_variable_values(_run_values)       # 변수 띠도 새로 만들어졌다 — 블록 옆 값과 같은 값으로
+		program_area.show_variable_values(_run_values, false)       # 변수 띠도 새로 만들어졌다 — 블록 옆 값과 같은 값으로
 		_apply_run_values()
 	var next: BlockView = block_view(_next_id)
 	if next != null:
@@ -1040,6 +1065,12 @@ func _to_local(c: CanvasItem, p: Vector2) -> Vector2:
 
 func _rect_of(c: Control) -> Rect2:
 	return Rect2(_to_local(c, Vector2.ZERO), c.size)
+
+
+## 블록 머리의 **칸**(커진 그림이 아니라 배치 자리 — 이 노드 좌표) + 커진 몫(grow_margin): 꼬리표 · 도구 띠가 이것을 비켜 놓인다
+func _head_rect(v: BlockView) -> Rect2:
+	var m: Vector2 = v.grow_margin()
+	return Rect2(_to_local(v, v.head.position), v.head.size).grow_individual(m.x, m.y, m.x, m.y)
 
 
 ## 프로그램 영역의 보이는 스크롤 사각형(이 노드 좌표) — DropResolver의 area
@@ -1663,7 +1694,7 @@ func _update_toolbar() -> void:
 	(_tools[&"unwrap"] as Control).visible = node != null and WRAPPERS.has(node.block_id)
 	_toolbar.visible = true
 	_toolbar.size = _toolbar.get_combined_minimum_size()
-	var head: Rect2 = _rect_of(v.head)
+	var head: Rect2 = _head_rect(v)
 	var area: Rect2 = _program_rect()
 	var y: float = head.position.y - _toolbar.size.y - 8.0
 	if y < area.position.y:
@@ -2444,7 +2475,7 @@ func _hover_try(at: Vector2) -> void:
 			var v: BlockView = _ctx.views[id] as BlockView
 			if not is_instance_valid(v) or not v.is_statement() or not _runnable(v.block_id):
 				continue
-			var hr: Rect2 = _rect_of(v.head)
+			var hr: Rect2 = _head_rect(v)
 			if hr.has_point(at):
 				target = String(id)
 				anchor = Rect2(hr.end.x + 6.0, hr.position.y + (hr.size.y - 6.0 - 48.0) * 0.5, 48.0, 48.0)
@@ -2951,7 +2982,7 @@ func _place_step_badge() -> void:
 		return
 	_step_badge_text.set_key(key, NameArgs.localize(content[1] as Dictionary, _program))    # 변수 이름 인수 = 그림 이름(Q-L1)
 	_step_badge_icon.texture = BlockView.texture(String(content[2]))
-	var near: Rect2 = _rect_of(view.head)
+	var near: Rect2 = _head_rect(view)
 	var area: Rect2 = _program_rect()
 	# ① 오른쪽: 남는 폭(최소 160)에 맞춰 줄바꿈, 높이가 머리 줄 + 틈 안이면
 	var room: float = area.end.x - near.end.x - 8.0 - 8.0
@@ -2966,7 +2997,7 @@ func _place_step_badge() -> void:
 	_size_step_badge(maxf(160.0, area.end.x - near.position.x - 8.0))
 	_badge_mode = &"gap"
 	var hang: float = view.tag_hang()                  # (P8-E) 머리 아래로 나온 꼬리표("= 6" · "함수 실행 중")를 비켜서
-	_set_badge_gap(view, _step_badge.size.y + 10.0 + hang)     # 틈이 열린 뒤(컨테이너 정렬 — 다음 프레임) 머리 자리가 바뀌면 _process가 따라간다
+	_set_badge_gap(view, _step_badge.size.y + 10.0 + hang + view.grow_margin().y)     # 틈이 열린 뒤(컨테이너 정렬 — 다음 프레임) 머리 자리가 바뀌면 _process가 따라간다
 	_keep_step_in_view()                               # 틈이 보이는 곳 아래로 나가면 올려 보인다(배치가 끝난 뒤)
 	_follow_step_badge()
 
@@ -3043,7 +3074,7 @@ func _follow_step_badge() -> void:
 	var view: BlockView = _ctx.views[_badge_id] as BlockView
 	if not is_instance_valid(view) or not is_instance_valid(view.head):
 		return
-	var near: Rect2 = _rect_of(view.head)
+	var near: Rect2 = _head_rect(view)
 	var at := Vector2(near.end.x + 8.0, near.position.y + (near.size.y - _step_badge.size.y) * 0.5) if _badge_mode == &"right" \
 			else Vector2(near.position.x + 4.0, near.end.y + 4.0 + view.tag_hang())
 	_step_badge.position = at

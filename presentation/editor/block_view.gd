@@ -28,10 +28,15 @@ const HC_EDGED: Array[StringName] = [&"tile", &"tail", &"start", &"end", &"tool"
 		&"trash", &"toggle_on", &"try"]
 
 # --- (P8-E) 실행을 따라가는 표시(UI_UX_SPEC §5.6 · §6.2~§6.4 — 다음 블록 · 함수 실행 중 · 값 · 고르지 않은 몸통)
-const NEXT_GROW: float = 5.0                # "다음" 점선 테두리 = 머리 바깥 5 px(지금 블록의 흰 · 잉크 테두리와 겹치지 않고 블록 사이 12 px 안)
+const NEXT_GROW: float = 4.0                # "다음" 점선 테두리 = 머리 바깥 4 px(블록 사이 12 px 안 — 바로 위의 커진 지금 블록 테두리와 닿지 않게)
+const NEXT_GROW_NOW: float = 6.0            # 다음이 지금 블록 자신일 때(앞으로 가기 1/2) = 흰 · 잉크 테두리 바깥
 const NEXT_WIDTH: float = 3.0
 const SKIP_ALPHA: float = 0.4               # 고르지 않은 몸통의 불투명도(§6.3 "40 % 흐리게") — 고대비는 흐림 대신 빗금 + 점선(RailList)
 const SKIP_HATCH: float = 22.0              # 고대비 빗금 간격
+const GROW_SCALE: float = 1.04              # 지금 실행 중인 블록 머리(§6.2 "1.04배로 커짐 80 ms") — 그림만 커진다(scale — 칸 · 이웃 배치는 그대로)
+const GROW_SEC: float = 0.08
+const FLASH_HOLD_SEC: float = 0.35          # 바뀐 값 반짝(§5.6): 노랗게 머묾 → 흐려짐. 머무는 동안 또 바뀌면 그대로 노랗다(깜빡임 1초 3번 넘지 않음 — UX-R19)
+const FLASH_FADE_SEC: float = 0.35
 ## 판단하는 문장(다음이면 "다음: 확인하기" — 어느 쪽으로 갈지는 판단한 뒤에야 안다). 디버거가 조건 설명을 만드는 블록과 같다
 const JUDGE_BLOCKS: Array[StringName] = [&"if", &"if_else", &"repeat_until"]
 
@@ -133,6 +138,9 @@ class Part:
 	var hover: bool = false
 	var dim: bool = false
 	var pressed_look: bool = false
+	var flash: float = 0.0              # (P8-E — §5.6) 바뀐 값 반짝의 세기(1 = 노랑 → 0) — chip 꼴만
+	var flash_ring: bool = false        # 움직임 줄이기 = 반짝 대신 둘레 고리만(같은 시간)
+	var _flash_tween: Tween = null
 	var next_mark: bool = false         # (P8-E) 한 단계에서 멈춰 있을 때 다음에 실행할 블록 — 바깥 점선 테두리(꼬리표는 RunTag)
 	var glow: bool = false              # (P5-E2) 힌트 2단계 팔레트 빛남 — accent(brand.blue) 3 px 테두리 + 안쪽 흰 줄(흐린 타일에도 보임, UI_UX_SPEC §6.10)
 	# (P6-ED CR-AX-4) 흰 조각(도구 단추·이름 칸·끝 발판 …)은 색 대신 테마 색 묶음 이름을 쥔다 — 그릴 때 읽어 고대비를 따라간다(빈 이름 = fill·side 그대로)
@@ -176,6 +184,33 @@ class Part:
 
 	func _on_hover(on: bool) -> void:
 		hover = on
+		queue_redraw()
+
+	## 값이 바뀌었다 — 잠깐 반짝(노랑 → 원래 바탕). reduce = 움직임 줄이기: 흐려지는 움직임 없이 둘레 고리만 같은 시간 보인다
+	func flash_change(reduce: bool) -> void:
+		if not is_inside_tree():
+			return
+		if _flash_tween != null and _flash_tween.is_valid():
+			_flash_tween.kill()
+		flash_ring = reduce
+		_set_flash(0.0 if reduce else 1.0)
+		_flash_tween = create_tween()
+		_flash_tween.tween_interval(FLASH_HOLD_SEC)
+		if reduce:
+			_flash_tween.tween_interval(FLASH_FADE_SEC)
+		else:
+			_flash_tween.tween_method(_set_flash, 1.0, 0.0, FLASH_FADE_SEC)
+		_flash_tween.tween_callback(end_flash)
+
+	func end_flash() -> void:
+		if _flash_tween != null and _flash_tween.is_valid():
+			_flash_tween.kill()
+		_flash_tween = null
+		flash_ring = false
+		_set_flash(0.0)
+
+	func _set_flash(v: float) -> void:
+		flash = v
 		queue_redraw()
 
 	func _row_children() -> Array[Control]:
@@ -244,7 +279,7 @@ class Part:
 			&"hex":
 				BlockView.draw_hex(self, r, face, edge_c)
 			&"chip":
-				var cb: StyleBoxFlat = BlockView.box(paper, ink_soft if hover else BlockView.soft(edge_c), 12.0, 0.0, 2.0)
+				var cb: StyleBoxFlat = BlockView.box(paper.lerp(BlockView.pal(self, &"warn_yellow"), flash), ink_soft if hover else BlockView.soft(edge_c), 12.0, 0.0, 2.0)
 				draw_style_box(cb, r)
 			&"socket_hex":
 				BlockView.draw_hex(self, r, Color(paper, veil), ink_soft, true)
@@ -283,8 +318,10 @@ class Part:
 		if highlight:
 			BlockView.outline(self, r.grow(3.0), ink, 2.0)
 			BlockView.outline(self, r, paper, 4.0)
+		if flash_ring:
+			BlockView.outline(self, r.grow(5.0), BlockView.pal(self, &"brand_blue"), 4.0, 16.0)
 		if next_mark:
-			BlockView.draw_dashed_rect(self, r.grow(NEXT_GROW), Color(0, 0, 0, 0), BlockView.pal(self, &"brand_blue"), 16.0, NEXT_WIDTH)
+			BlockView.draw_dashed_rect(self, r.grow(NEXT_GROW_NOW if highlight else NEXT_GROW), Color(0, 0, 0, 0), BlockView.pal(self, &"brand_blue"), 16.0, NEXT_WIDTH)
 		if cursor_on:
 			BlockView.draw_dashed_rect(self, r.grow(3.0), Color(0, 0, 0, 0), BlockView.pal(self, &"warn_yellow").darkened(0.15), 12.0, 3.0)
 		if glow:
@@ -649,6 +686,8 @@ class RailList:
 	var skipped: bool = false           # (P8-E — §6.3) 마지막 판단에서 고르지 않은 몸통 — 40 %로 흐리게 / 고대비 = 빗금 + 점선(글은 그대로 읽힌다)
 	var items: Array[Control] = []      # 블록(BlockView) 또는 빈 자리(Part empty)
 
+	var pulsing: bool = false           # (P8-E — §6.2) 지금 블록의 별 점이 맥박 뛰나(도는 동안만 · 움직임 줄이기 = 끔)
+	var _star: PulseStar = null
 	var _dots: Control = null           # 점·번호·횟수는 블록 위에 그린다(블록 왼쪽 끝이 레일 점에 얹힌 모습 — §5.1)
 
 	func _init() -> void:
@@ -658,6 +697,24 @@ class RailList:
 		_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_dots.draw.connect(_draw_dots)
 		add_child(_dots)
+
+	## 별 점 맥박 켜고 끄기 — 켜면 별을 따로 떼어(PulseStar) 그 크기만 움직인다(점 · 번호는 다시 그리지 않는다)
+	func set_pulsing(on: bool) -> void:
+		if pulsing == on:
+			return
+		pulsing = on
+		if on:
+			_star = PulseStar.new()
+			_star.radius = dot * 0.5 + 3.0
+			_dots.add_child(_star)
+			_star.start()
+		elif _star != null:
+			_star.queue_free()
+			_star = null
+		_dots.queue_redraw()
+
+	func pulse_star() -> Node2D:
+		return _star
 
 	func add_item(c: Control) -> void:
 		items.append(c)
@@ -812,9 +869,12 @@ class RailList:
 			var center: Vector2 = m["center"]
 			match StringName(m["kind"]):
 				&"current":
-					var star: PackedVector2Array = BlockView.star_points(center, r + 3.0)
-					b.fan(center, star, star_c)
-					b.closed_outline(star, ink, 2.0)
+					if _star != null:
+						_star.place(center, star_c, ink)          # 맥박 뛰는 별은 따로 그린다
+					else:
+						var star: PackedVector2Array = BlockView.star_points(center, r + 3.0)
+						b.fan(center, star, star_c)
+						b.closed_outline(star, ink, 2.0)
 					b.triangle(center + Vector2(-r - 18.0, -9.0), center + Vector2(-r - 4.0, 0.0), center + Vector2(-r - 18.0, 9.0), ink)
 				&"done":
 					b.put(face, center, star_c)
@@ -851,6 +911,36 @@ class RailList:
 		return c.size.y * 0.5
 
 
+## 맥박 뛰는 별 점(P8-E — UI_UX_SPEC §6.2 · §7.7 "주기 1.2 s, 진폭 ≤ 4 %"): 한 번만 그리고 크기만 바꾼다(Node2D scale = 다시 그리기 없음 — 실행 중 틀마다
+## 스크립트가 하는 일 0). 점 층 **뒤에** 그려 횟수 배지 "×3"을 가리지 않는다
+class PulseStar:
+	extends Node2D
+	var radius: float = 17.0
+	var _face: Color = Color.TRANSPARENT
+	var _edge: Color = Color.TRANSPARENT
+
+	func _init() -> void:
+		name = "PulseStar"
+		show_behind_parent = true
+
+	func place(at: Vector2, face: Color, edge: Color) -> void:
+		position = at
+		if face != _face or edge != _edge:
+			_face = face
+			_edge = edge
+			queue_redraw()
+
+	func start() -> void:
+		var half: float = UiTokens.PULSE_PERIOD_SEC * 0.5
+		var tw: Tween = create_tween().set_loops()
+		tw.tween_property(self, ^"scale", Vector2.ONE * (1.0 + UiTokens.PULSE_AMPLITUDE), half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(self, ^"scale", Vector2.ONE, half).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	func _draw() -> void:
+		if _face.a > 0.0:
+			BlockView.draw_star(self, Vector2.ZERO, radius, _face, _edge)
+
+
 # =====================================================================================================================
 # BlockView 본체
 # =====================================================================================================================
@@ -882,6 +972,9 @@ var _branch_value: Variant = null
 var _next_tag: RunTag = null               # (P8-E) "다음" · "다음: 확인하기"
 var _calling_tag: RunTag = null            # (P8-E) "⤵ 함수 실행 중"
 var _value_tag: RunTag = null              # (P8-E) "= 6"(변수 이름 칩)
+var _lively: bool = false                  # (P8-E) 지금 실행 중인 블록 — 머리 1.04배
+var _grow: float = 1.0                     # 지금 머리 크기 배율
+var _grow_tween: Tween = null
 var _variable_chip: Part = null            # (P8-E) 이 블록의 변수 이름 칩(변수 블록 · 변수 알약만)
 static var _shared_batch: CanvasBatch = null    # 레일 점 묶음(shared_batch)
 static var _normal_palette: Dictionary = {}     # (P6-ED CR-AX-4) 테마 밖에서 쓸 보통 색 묶음(pal)
@@ -1528,6 +1621,34 @@ func set_next(on: bool) -> void:
 		_next_tag.visible = false
 
 
+## 지금 실행 중인 블록(§6.2 ② "1.04배로 커짐 80 ms"): 머리의 **그림만** 가운데를 중심으로 커진다 — 최소 크기 · 이웃 배치는 바뀌지 않는다. now = 움직임 없이
+func set_lively(on: bool, now: bool = false) -> void:
+	if head == null:
+		return
+	_lively = on
+	var to: float = GROW_SCALE if on else 1.0
+	if _grow_tween != null and _grow_tween.is_valid():
+		_grow_tween.kill()
+	if is_equal_approx(_grow, to):
+		return
+	if now or not is_inside_tree():
+		_set_grow(to)
+		return
+	_grow_tween = create_tween()
+	_grow_tween.tween_method(_set_grow, _grow, to, GROW_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _set_grow(v: float) -> void:
+	_grow = v
+	head.pivot_offset_ratio = Vector2(0.5, 0.5)
+	head.scale = Vector2.ONE * v
+
+
+## 커진 머리가 원래 칸 밖으로 나가는 몫(가로 · 세로 한쪽 — 꼬리표가 비켜 놓인다). 커지는 도중에도 끝 크기로 센다
+func grow_margin() -> Vector2:
+	return (head.size * (GROW_SCALE - 1.0) * 0.5).ceil() if _lively and head != null else Vector2.ZERO
+
+
 ## 부른 함수가 도는 동안의 꼬리표(§6.2)
 func set_calling(on: bool) -> void:
 	if on == is_calling() or head == null:
@@ -1659,6 +1780,8 @@ func _notification(what: int) -> void:
 		return
 	var hs: Vector2 = head.get_combined_minimum_size()
 	fit_child_in_rect(head, Rect2(Vector2.ZERO, hs))
+	if _grow != 1.0:
+		head.scale = Vector2.ONE * _grow                    # (P8-E) 칸 맞추기는 배율을 1로 되돌린다
 	var y: float = hs.y + badge_gap
 	for i: int in range(lists.size()):
 		if i > 0 and band != null:
