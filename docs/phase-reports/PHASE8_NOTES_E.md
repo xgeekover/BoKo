@@ -16,7 +16,7 @@
 | ⑤ | 부르기 블록 아래에 "⤵ 함수 실행 중". 함수 안의 함수면 부른 블록 둘에. 함수가 끝나면, 실행이 끝나면 사라진다 | 함수 안 함수 · 반복 안 부르기 · 이웃한 두 부르기를 단계마다 견줌 · 자동 실행에서는 디버거와 틀마다 견줌 | `5_calls_*` |
 | ⑥ | 변수 블록 · 변수 알약의 이름 칩 오른쪽 아래에 "= 6". 변수 띠와 같은 수 | 틀마다 모든 표시 = 변수 띠(함수 안에서 바뀐 값 포함) · 좁은 화면 × ko · en · xx × 큰 글자 × 고대비에서 보이는 폭 안 · 다른 글을 가리지 않음 | `6_vars_*` · `8_*` |
 | ⑦ | 도는 동안 직접 넘기면 3초 동안 화면이 따라가지 않는다. 그 뒤 다음 블록부터 다시 따라간다 | 휠 · 두 손가락 · 막대 · ◀ ▶ · 키보드 ↑↓ = 직접 / 자동 넘김 · 꼬리표 틈 · 막대 위 지나가기 = 아님 · 미끄러지는 도중 넘기면 그 자리에서 멈춤 | `7_rest_a`(따라감) · `_b`(쉼) · `_c`(3초 뒤) |
-| 지금 블록 | 실행 중인 블록 머리가 80 ms 동안 1.04배로 커진다. 끝나면 원래 크기 | 다른 블록 자리 · 배치 횟수 그대로(0번) · "다음" 점선 · 문장 꼬리표 · 이웃 블록에 닿지 않음 · 보이는 폭 안 · 다시 배치해도 유지 | `12_grow_*`(움직임 줄이기 = `12_grow_still_regular`) |
+| 지금 블록 | 실행 중인 블록 머리가 80 ms 동안 1.04배로 커진다. 끝나면 원래 크기 | 모든 블록의 누르는 자리(UX-R06 간격 12) · 배치 횟수 그대로(0번) · "다음" 점선 · 문장 꼬리표 · 이웃 블록에 닿지 않음 · 보이는 폭 안 · 다시 배치해도 유지 | `12_grow_*`(움직임 줄이기 = `12_grow_still_regular`) |
 | 별 점 | 지금 블록의 별이 1.2 s 주기로 1.00 ~ 1.04배 | 1.3초 동안 크기가 두 끝을 오가고, 레일 점 · 별을 다시 그린 횟수 0 · 멈추면 없음 | 정지 그림으로는 안 보임(아래) |
 | 바뀐 값 | 변수 띠에서 값이 **바뀐** 칩이 노랗게 반짝(0.35 s 머묾 + 0.35 s 흐려짐). 움직임 줄이기 = 파란 둘레 고리만 0.7 s | 바뀐 변수만 · 같은 값 · 처음 자리로 · 띠 다시 만들기는 반짝이지 않음 · 0.2초마다 바뀌면 깜빡이지 않고 노란 채(UX-R19) | `13_flash_*` · `13_flash_still_*` |
 | 함께 | 여섯이 한 화면에 | 바뀐 것이 없으면 다시 그리는 컨트롤 0(도는 동안 · 멈춘 동안) | `9_all_*` |
@@ -55,7 +55,7 @@ NEXT_STEP_STAGES stages=44 solutions=128 vm_steps=5846 answers=4014 wrong=0 repo
 - **CodingEditorScreen**: 정적 `rhythm_key(info: StepInfo) -> String`(BUG-0106) · **RailList**: `cursor_y(i) -> float`(BUG-0107)
 - **BlockEditor**: `signal condition_reason_requested(statement_id: String)` · `show_next_step(node_id: String)` · `show_callers(ids: PackedStringArray)` · `show_condition_reason(c: ConditionExplanation)` · `condition_reason_id() -> String` · 정적 `condition_content(c) -> Array` · `round_of(info) -> int` · 진단 `run_aids_of(node_id) -> Dictionary`
 - **ProgramAreaView**(편집기 안): `follow_later(...)` · `note_user_scroll()` · `is_follow_resting() -> bool` · `end_follow_rest()` · `now_ms`(시계 — 시험용)
-- **BlockView**(편집기 안): `RunTag` · `set_next` · `set_calling` · `is_calling` · `variable_id` · `set_variable_value` · `set_skipped` · `tag_hang` · `run_aids` · `set_lively` · `grow_margin` · 정적 `answer_icon` · `RailList.set_skipped` · `RailList.set_pulsing` · `PulseStar` · `Part.flash_change`
+- **BlockView**(편집기 안): `RunTag` · `set_next` · `set_calling` · `is_calling` · `variable_id` · `set_variable_value` · `set_skipped` · `tag_hang` · `run_aids` · `set_lively` · `grow_margin` · 정적 `answer_icon` · `RailList.set_skipped` · `RailList.set_pulsing` · `PulseStar` · `Part.apply_grow` · `Part.flash_change`
 - **번역 키 둘**: `core.ui.step.next_check`("다음: 확인하기" / "Next: check") · `core.ui.step.calling`("함수 실행 중" / "Function running"). ⤵는 동봉 글꼴에 없어 글이 아니라 그림이다.
 
 ## 5. BUG-0108 · 0109 · 0110 (일하다 찾은 이전 결함 — 결함 파일은 main에 있어 고치지 않음, 칸에 넣을 글)
@@ -89,7 +89,7 @@ NEXT_STEP_STAGES stages=44 solutions=128 vm_steps=5846 answers=4014 wrong=0 repo
 | 5.6절 671줄 | `**P6로 옮김** = 블록·알약 옆 값 말풍선 "= 6". … (Phase 3 보고서 미구현 표에 적는다).` | `블록·알약 옆 값 꼬리표 "= 6"은 P6로 옮겼다가 만들지 않은 채 남아(D-170) **Core 0.3.5에서 만들었다**(P8-E).` |
 | 6.2절 792줄 끝에 더함 | — | `**v0.4.24(Queen D-170 — P8-E)**: [P6로 옮김] 여섯은 Phase 6에서 만들어지지 않았고 **Core 0.3.5에서 모두 만들었다** — 아래 표시를 **[Core 0.3.5]**로 바꿨다.` |
 | 5.6절 670줄 | `바뀐 값은 잠깐 반짝(움직임 줄이기면 테두리만)` | `바뀐 값은 그 칩이 노랗게 0.7초 반짝(0.35초 머묾 + 0.35초 흐려짐 — 거듭 바뀌면 깜빡이지 않고 머묾, UX-R19 · 움직임 줄이기면 둘레 고리만 — **Core 0.3.5**에서 만듦)` |
-| 6.2절 795줄 끝 | `④ 레일 왼쪽 바깥에 ▶ 표시. **[P3]**` | `④ 레일 왼쪽 바깥에 ▶ 표시. **[P3]** — ②의 커짐과 ③의 맥박은 P3에 빠졌고 **Core 0.3.5**에서 만들었다(D-174). ②는 머리의 그림만 커지고 배치는 바뀌지 않는다. 둘 다 도는 동안만, 움직임 줄이기면 없다.` |
+| 6.2절 795줄 끝 | `④ 레일 왼쪽 바깥에 ▶ 표시. **[P3]**` | `④ 레일 왼쪽 바깥에 ▶ 표시. **[P3]** — ②의 커짐과 ③의 맥박은 P3에 빠졌고 **Core 0.3.5**에서 만들었다(D-174). ②는 머리의 그림만 커지고 배치 · 누르는 자리는 바뀌지 않는다(누르는 자리까지 커지면 이웃과 10.7 px가 되어 UX-R06에 어긋난다). 둘 다 도는 동안만, 움직임 줄이기면 없다.` |
 | 6.2절 796줄 | `3초 동안 자동 스크롤을 쉰다 **[P6로 옮김]**(v0.4.6 — Queen D-066 Q-N1).` | `3초 동안 자동 스크롤을 쉰다 **[Core 0.3.5]**. "직접" = 휠·두 손가락·넘김 막대·◀ ▶·키보드 ↑↓(입력으로만 판단 — 자동 넘김이 낸 움직임은 세지 않는다). 미끄러지는 도중이면 그 자리에서 멈춘다. 실행·한 단계·계속을 누르면 바로 다시 따라간다. 한 단계에서는 지금 블록과 다음 블록이 한 칸에 들어가면 둘 다 보이게 넘긴다.` |
 | 6.2절 797줄 | `꼬리표가 남는다(`Command.call_stack`, DATA_MODEL §10.1) **[P6로 옮김]**.` | `꼬리표가 남는다(`StepInfo.callers`) **[Core 0.3.5]** — 함수 안의 함수면 부른 블록마다, 실행이 끝나면 사라진다. 그 블록에는 "함수 안이야" 꼬리표를 겹치지 않는다.` |
 | 6.3절 807줄 | `고르지 않은 몸통은 40% 흐리게 **[P6로 옮김]**` | `고르지 않은 몸통은 40% 흐리게 **[Core 0.3.5]**(고대비 = 흐리지 않고 바탕 빗금 + 점선 둘레. `repeat_until`은 한 번도 들어가지 않고 끝났을 때만. 다시 실행·처음 자리로·고치기 = 원래대로)` |
@@ -132,15 +132,17 @@ BUG-0106 · 0107 몫:
 
 ## 7. 돌린 시험
 
-아래 표는 셋을 더하기 전 커밋 `bc3dac91`의 결과다. **셋을 더한 뒤의 결과는 고치는 중**(누르는 자리 간격 시험 하나가 1.04배 때문에 실패 — 고친 뒤 다시 적음).
+모두 main `d53ec7e5`를 병합한 커밋 `318c0ff0`에서(그 뒤 바뀐 것은 이 메모뿐).
 
 | 묶음 | 결과 |
 |---|---|
-| 새 시험 33개(표시 19 · 엔진 8 · BUG-0106 3 · BUG-0107 3) + 닿는 기존 suite, 모두 72 suite | **597개 · 실패 0** |
-| 그 안: P8-H의 넷(`test_goal_chip_press` · `test_reward_preview` · `test_cloud_warning_cues` · `test_cloud_thinning`) · 엔진 · 편집기 · 퍼즐 화면 · 코치 · 힌트 · 접근성 · 저장 왕복 · 장면 누수 · 번역 · 글자 수 · VM 단계 비용 | 위에 포함 |
+| 새 시험 39개(표시 25 · 엔진 8 · BUG-0106 3 · BUG-0107 3) + 닿는 기존 suite, 모두 72 suite | **603개 · 실패 0** |
+| 그 안: P8-H의 넷(`test_goal_chip_press` · `test_reward_preview` · `test_cloud_warning_cues` · `test_cloud_thinning`) · 엔진 · 편집기 · 퍼즐 화면 · 누르는 자리(UX-A01 · A02) · 코치 · 힌트 · 접근성 · 저장 왕복 · 장면 누수 · 번역 · 글자 수 · VM 단계 비용 | 위에 포함 |
 | UX-A08(`tests/integration/ui/test_puzzle_layout.gd` — 44스테이지 · 48,576번 재기) | 9개 · 실패 0 |
 | 창 시험 `tests/ui/test_block_editor_scenarios.gd`(끌기 · 누르기 — 창 자물쇠 안에서) | 1개 · 실패 0 |
 | 계층 · 상표 · 스크립트 · 번역 검사 · R1 · R2 · 계획 ID 합계 | 모두 종료 0 · `total=665 r4=pass` |
+
+도중에 한 번 실패: 1.04배를 처음에 `Control.scale`로 걸었더니 누르는 자리 간격 시험(UX-A02)이 10.7 px를 잡았다 → 그리기 변환으로 바꿈(`318c0ff0`).
 
 기존 시험에서 고친 단언 둘: `test_puzzle_assembly.gd`(✔ 자리에 시계 그림을 기대하던 것) · `test_puzzle_run_view.gd`(부르기 블록의 "함수 안이야" — 3절 2).
 
