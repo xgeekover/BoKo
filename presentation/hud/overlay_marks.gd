@@ -30,6 +30,8 @@ extends Control
 ##   모양이 다르다.
 ## (P8-M — BUG-0119 · §6.14) **짧은 터짐** 둘: 처음 자리로 돌아온 보코 발밑의 작은 연기 puff(칸) · 코인을 주운 칸의 반짝 glint(칸, 기다림 초). 2D 그림이라 3D 비용이 없고
 ##   (색종이와 같은 까닭 — §6.11) 도는 동안만 다시 그린다. 움직임 줄이기 = 같은 시간 동안 멈춘 그림(§7.7 "색종이·반짝이 → 정지 반짝이 그림").
+## (P8-M — BUG-0133 · §6.9) **경고 칸 테두리** show_warning_cells: 그 타일의 네 변을 따라 두른 **네모**(노랑 + 잉크 바깥 선). 실패 고리(주황 원 + 그림) · 목표 반짝(원 + 별 넷) ·
+##   힌트(점선 원) · 구름 예고(점선 네모)와 모양이 다르다. 나타날 때 한 번 커졌다 앉고(WARN_POP_SEC — 움직임 줄이기 = 처음부터 제 크기) 그 뒤는 멈춰 있다. 언제 지우는지는 BoardOverlay.
 ## (P8-H) set_hold(소개 카메라가 움직이는 중인가) = 참인 동안 아무것도 그리지 않는다(칸 자리가 프레임마다 바뀐다 — 끝나면 BoardOverlay가 다시 그리게 한다).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
@@ -65,6 +67,9 @@ const FEET_R: float = 19.0                # 발밑 ⏳ 동그라미 반지름
 const GOAL_SEC: float = 1.8               # (P8-H) 목표 칸 반짝 길이
 const GOAL_PULSES: float = 2.0
 const GOAL_SWELL: float = 0.14            # 고리가 커졌다 작아지는 폭
+const WARN_POP_SEC: float = 0.25          # (P8-M) 경고 칸 테두리가 앉는 시간 · 처음 크기
+const WARN_POP: float = 1.22
+const WARN_LINE: float = 6.0              # 노란 띠 두께(잉크 띠는 +5)
 const PUFF_SEC: float = 0.55              # (P8-M) 연기 · 코인 반짝 길이
 const GLINT_SEC: float = 0.45
 const PUFFS: int = 7
@@ -77,6 +82,10 @@ var _bounce_tween: Tween = null
 var _goal_cells: Array[Vector2i] = []     # (P8-H) 반짝이는 목표 칸(끝나면 빈다)
 var _goal_t: float = 0.0
 var _goal_tween: Tween = null
+var _warn_cells: Array[Vector2i] = []     # (P8-M — BUG-0133) 경고가 가리키는 칸
+var _warn_scale: float = 1.0
+var _warn_tween: Tween = null
+var _corners: Callable = Callable()       # func(cell: Vector2i) -> PackedVector2Array(타일 윗면 네 꼭짓점 — 못 구하면 빈 배열)
 var _bursts: Array[Burst] = []            # (P8-M) 도는 중인 연기 · 반짝
 var _drawn_clouds: int = 0                # (P8-H 시험) 지난 _draw가 그린 구름 표시 수
 
@@ -327,6 +336,49 @@ func _end_goal() -> void:
 	queue_redraw()
 
 
+## (P8-M — BUG-0133) 타일 윗면의 네 꼭짓점을 오버레이 좌표로 바꾸는 함수(BoardOverlay가 붙은 보드의 카메라로 — 빈 Callable = 칸 크기의 네모로 대신)
+func set_corner_projector(corners: Callable) -> void:
+	_corners = corners
+	queue_redraw()
+
+
+## 경고가 가리키는 칸에 노란 테두리(빈 목록 = 지움)
+func show_warning_cells(cells: Array[Vector2i]) -> void:
+	_kill(_warn_tween)
+	_warn_cells = cells.duplicate()
+	_warn_scale = 1.0
+	queue_redraw()
+	if _warn_cells.is_empty() or _reduce_motion or not is_inside_tree():
+		return
+	_warn_scale = WARN_POP
+	_warn_tween = create_tween()
+	_warn_tween.tween_method(_set_warn_scale, WARN_POP, 1.0, WARN_POP_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func get_warning_cells() -> Array[Vector2i]:
+	return _warn_cells.duplicate()
+
+
+## 지금 테두리 크기 비율(시험 · 진단)
+func warning_border_scale() -> float:
+	return _warn_scale
+
+
+## 그 칸 윗면의 네 꼭짓점(차례대로 한 바퀴). 보드가 없으면 칸 크기의 네모, 자리를 모르면 빈 배열
+func warning_quad(cell: Vector2i) -> PackedVector2Array:
+	var quad: PackedVector2Array = _corners.call(cell) as PackedVector2Array if _corners.is_valid() else PackedVector2Array()
+	var p: Variant = cell_point(cell)
+	if quad.size() == 4 or p == null:
+		return quad
+	var h: float = maxf(16.0, cell_px(cell) * 0.5)
+	return PackedVector2Array([(p as Vector2) + Vector2(-h, -h), (p as Vector2) + Vector2(h, -h), (p as Vector2) + Vector2(h, h), (p as Vector2) + Vector2(-h, h)])
+
+
+func _set_warn_scale(k: float) -> void:
+	_warn_scale = k
+	queue_redraw()
+
+
 ## (P8-M) 보코 발밑의 작은 연기 한 번
 func puff(cell: Vector2i) -> void:
 	_burst(&"puff", cell, PUFF_SEC, 0.0)
@@ -455,6 +507,7 @@ func cloud_at(at: Vector2) -> String:
 
 func clear_marks() -> void:
 	show_goal_cells([] as Array[Vector2i])
+	show_warning_cells([] as Array[Vector2i])
 	clear_bursts(&"glint")                         # 연기는 남긴다 — 처음 자리로 돌아온 바로 그때 부른다
 	_path.clear()
 	_path_cells.clear()
@@ -511,6 +564,7 @@ func _draw() -> void:
 	b.draw_into(self)
 	for ic: Array in icons:
 		draw_texture_rect(ic[0] as Texture2D, ic[1] as Rect2, false)
+	_draw_warning_cells(b)
 	_draw_goal_cells(b)
 	_draw_bursts(b)
 	b.draw_into(self)
@@ -640,6 +694,21 @@ func _draw_goal_cells(b: CanvasBatch) -> void:
 			var a: float = PI * 0.25 + PI * 0.5 * float(i)
 			var c: Vector2 = at + Vector2(cos(a), sin(a)) * (r + 12.0)
 			_draw_star(b, c, 13.0 * (k if i % 2 == 0 else 2.0 - k), glow)              # 마주 보는 별끼리 번갈아
+
+
+## (P8-M — BUG-0133) 경고 칸: 타일 윗면을 따라 잉크 띠 위에 노란 띠. 이음매는 동그랗게
+func _draw_warning_cells(b: CanvasBatch) -> void:
+	for cell: Vector2i in _warn_cells:
+		var quad: PackedVector2Array = warning_quad(cell)
+		if quad.size() != 4:
+			continue
+		var mid: Vector2 = (quad[0] + quad[1] + quad[2] + quad[3]) * 0.25
+		for i: int in range(4):
+			quad[i] = mid + (quad[i] - mid) * _warn_scale
+		for band: Array in [[WARN_LINE + 5.0, _ink], [WARN_LINE, BlockView.pal(self, &"warn_yellow")]]:
+			b.closed_outline(quad, band[1] as Color, float(band[0]), true)
+			for q: Vector2 in quad:
+				b.put(CanvasBatch.disc(float(band[0]) * 0.5, 16, true), q, band[1] as Color)
 
 
 ## 네 갈래 별(잉크 테두리)

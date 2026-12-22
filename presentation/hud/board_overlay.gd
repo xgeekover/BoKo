@@ -34,6 +34,8 @@ extends Control
 ## (P8-M — BUG-0132 · §6.8 `goals_not_met` 줄) **못 이룬 목표**: 실패 패널이 뜨고 MISSED_AFTER_SEC 뒤(패널 → 남은 것 차례로 눈이 가게) 못 이룬 목표의 칸이 반짝이고(show_goals와
 ##   같은 고리 — 패널 · 힌트 카드에 가린 칸은 뺀다) goals_missed(못 이룬 목표 번호들)로 상단 바의 그 칩이 흔들린다(TopBar.shake_goals). 이룬 목표는 건드리지 않는다. 다음 실행 ·
 ##   처음 자리로가 먼저 오면 하지 않는다. 튜토리얼이 실패를 숨긴 실행은 show_failure가 불리지 않으므로 아무것도 없다.
+## (P8-M — BUG-0133 · §6.9) **경고 칸 테두리**: show_warning이 말풍선과 함께 그 경고의 칸(mark_cells)에 노란 네모를 두른다 — 실행 중에도, "⚠ n" 칩이 다시 보여 줄 때도. 말풍선과 같은
+##   1.2 s ÷ 배속, 한 단계 모드에서는 다음 단계까지. 칸만 따로 부르려면 show_warning_cells(칸들).
 
 signal hint_requested()
 signal try_step_requested()
@@ -126,6 +128,8 @@ var _npc_tween: Tween = null
 var _fuel_out: bool = false                 # (P8-M) 연료가 바닥난 실행
 var _fuel_lit: bool = false                 # 지금 연료 칸의 테두리를 그리는가
 var _fuel_tween: Tween = null
+var _border_tween: Tween = null             # (P8-M — BUG-0133) 경고 칸 테두리가 사라질 때 · 시간이 지났지만 한 단계 모드라 남겨 둠
+var _border_due: bool = false
 var _missed_tween: Tween = null             # (P8-M — BUG-0132) 못 이룬 목표를 알리기까지의 기다림
 
 
@@ -409,6 +413,26 @@ func show_warning(explanation: FailureExplanation) -> void:
 	if _warning_tween != null and _warning_tween.is_valid():
 		_warning_tween.kill()
 	_warning_tween = UiMotion.fade_out_after(warning_bubble, UiTokens.WARNING_SEC / maxf(0.5, _speed))
+	show_warning_cells(explanation.mark_cells)
+
+
+## (P8-M — BUG-0133 · §6.9) 경고가 가리키는 칸에 노란 테두리(그 타일을 두른 네모). 1.2 s ÷ 배속 뒤 사라지고, 한 단계 모드에서는 다음 단계까지 남는다. 빈 목록 = 지움
+func show_warning_cells(cells: Array[Vector2i]) -> void:
+	if _border_tween != null and _border_tween.is_valid():
+		_border_tween.kill()
+	_border_tween = null
+	_border_due = false
+	marks.show_warning_cells(cells)
+	if not cells.is_empty():
+		_border_tween = create_tween()
+		_border_tween.tween_callback(_on_border_time).set_delay(UiTokens.WARNING_SEC / maxf(0.5, _speed))
+
+
+func _on_border_time() -> void:
+	if _board_state() == ExecutionController.State.PAUSED:
+		_border_due = true
+	else:
+		show_warning_cells([] as Array[Vector2i])
 
 
 ## 한 단계 정보(§6.4) 중 보드 몫: 보코 상태 칩(그 스테이지에 있는 것만 — 💎 n · 🔑 n · ⛽ n)·박자 칩(§6.15)
@@ -796,6 +820,7 @@ func bind_board(stage: PuzzleStage) -> void:
 		cam.board_fit_changed.connect(_on_projection_changed)
 		cam.board_intro_finished.connect(_on_projection_changed)
 	marks.set_hold(cam.is_intro_playing)
+	marks.set_corner_projector(_tile_corners)
 	var presenter: BoardPresenter = stage.get_presenter()
 	if presenter != null and not presenter.command_started.is_connected(_on_board_command):
 		presenter.command_started.connect(_on_board_command)
@@ -814,6 +839,7 @@ func _on_host_child_left(node: Node) -> void:
 	if node == _board:
 		_board = null
 		marks.set_hold(Callable())
+		marks.set_corner_projector(Callable())
 		marks.show_goal_cells([] as Array[Vector2i])
 		hide_pattern()
 		hide_npc_line()
@@ -827,6 +853,24 @@ func _on_projection_changed() -> void:
 
 
 # ------------------------------------------------------------------ (P8-M — BUG-0117 · 0119) 보드 사건 → 2D 반응
+
+## 타일 윗면의 네 꼭짓점(오버레이 좌표) — 붙은 보드의 카메라로. 못 구하면 빈 배열
+func _tile_corners(cell: Vector2i) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var frame: BoardFrame = get_parent() as BoardFrame
+	var cam: Camera3D = _board.get_camera_rig().get_camera() if is_instance_valid(_board) and _board.is_inside_tree() else null
+	if frame == null or cam == null or not cam.is_inside_tree():
+		return out
+	var view: BoardView = _board.get_presenter().get_board_view()
+	var scale_to: Vector2 = size / Vector2(frame.get_board_viewport().size)
+	var half: float = BoardView.CELL_SIZE * 0.5
+	for off: Vector3 in [Vector3(-half, 0.0, -half), Vector3(half, 0.0, -half), Vector3(half, 0.0, half), Vector3(-half, 0.0, half)]:
+		var world: Vector3 = view.to_global(view.cell_top(cell) + off)
+		if cam.is_position_behind(world):
+			return PackedVector2Array()
+		out.append(cam.unproject_position(world) * scale_to)
+	return out
+
 
 ## 보드가 명령 하나를 그리기 시작했다: NPC가 말함 = 말풍선 · 코인을 주움 = 반짝(그 코인이 떠오르는 때) · 연료가 바닥남 = 연료 칸 깜빡
 func _on_board_command(events: Array[SimulationEvent], _generation: int, _command_seq: int) -> void:
@@ -956,6 +1000,8 @@ func _on_npc_time() -> void:
 func _on_board_state(state: ExecutionController.State) -> void:
 	if state == ExecutionController.State.STEPPING or (state == ExecutionController.State.RUNNING and _npc_due):
 		hide_npc_line()
+	if state == ExecutionController.State.STEPPING or (state == ExecutionController.State.RUNNING and _border_due):
+		show_warning_cells([] as Array[Vector2i])
 
 
 func _board_state() -> ExecutionController.State:
@@ -1319,6 +1365,7 @@ func _hide_warning() -> void:
 		_warning_tween.kill()
 	_warning_tween = null
 	warning_bubble.visible = false
+	show_warning_cells([] as Array[Vector2i])
 
 
 func _on_hint_closed() -> void:

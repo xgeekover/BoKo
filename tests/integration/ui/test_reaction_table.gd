@@ -44,6 +44,7 @@ const ROWS: Dictionary = {
 	"경고(부딪힘 등)": [
 		["보코 콩(앞 칸 쪽으로 갔다 돌아옴)", "LIVE", "actor_blocked → 보코 자리 트윈", "bump"],
 		["짧은 말풍선", "LIVE", "StepInfo.last_warning → BoardOverlay.show_warning", "warning bubble"],
+		["앞 칸 노란 테두리(§6.9)", "LIVE", "BoardOverlay.show_warning → OverlayMarks.show_warning_cells", "warned cell border"],
 		["블록 노란 !", "P8-L", "FailureExplanation(비종료)", "BUG-0118"]],
 	"떨어짐": [["실패 동작", "LIVE", "actor_fell → 리그 fail + 아래로", "rig fall"]],
 	"컨베이어에 실려 감": [["미끄러짐", "LIVE", "actor_conveyed → 리그 idle인 채 자리 트윈", "slide"]],
@@ -399,6 +400,9 @@ func _sample() -> void:
 		_see("waits a beat", "%d ms at 3x" % (Time.get_ticks_msec() - _waited_since))
 	if ov.warning_bubble.is_visible_in_tree():
 		_see("warning bubble")
+	var bordered: Variant = _ask(ov.marks, &"get_warning_cells")
+	if bordered is Array and not (bordered as Array).is_empty():
+		_see("warned cell border", bordered)
 	var npc: Control = ov.get("npc_bubble")
 	if npc != null and npc.is_visible_in_tree():
 		_see("npc words", _ask(npc, &"line_key"))
