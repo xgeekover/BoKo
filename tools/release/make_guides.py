@@ -148,6 +148,12 @@ def for_parents(text, lang, version):
     return text
 
 
+def pictures_in_pdf(data):
+    """PDF에 정말 든 그림 수 — 비침 가면(다른 그림의 /SMask가 가리키는 것)은 빼고 센다."""
+    masks = set(re.findall(rb"/SMask (\d+) 0 R", data))
+    return sum(1 for m in re.finditer(rb"(?m)^(\d+) 0 obj\s*<<([^>]*?/Subtype\s*/Image\b[^>]*)>>", data, re.S) if m.group(1) not in masks)
+
+
 def find_browser(asked):
     for pattern in ([asked] if asked else BROWSERS):
         found = sorted(p for p in glob.glob(os.path.expanduser(pattern)) if os.access(p, os.X_OK))
@@ -190,12 +196,16 @@ def main(argv):
                     target = os.path.join(os.path.abspath(opts["--out"]), name + ".pdf")
                     if os.path.exists(target):
                         os.remove(target)
-                    subprocess.run([browser, "--headless", "--disable-gpu", "--no-first-run", "--user-data-dir=" + os.path.join(work, "profile"),
+                    ran = subprocess.run([browser, "--headless", "--disable-gpu", "--no-first-run", "--user-data-dir=" + os.path.join(work, "profile"),
                                     "--host-resolver-rules=MAP * ~NOTFOUND", "--no-pdf-header-footer", "--print-to-pdf=" + target, "file://" + source],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120, check=False)
                     data = open(target, "rb").read() if os.path.isfile(target) else b""
                     if not data.startswith(b"%PDF-") or len(data) < 20000:
                         raise Stop("pdf_not_made:" + lang)
+                    if ran.returncode != 0:                    # 끝까지 쓰지 못한 PDF를 내보내지 않는다(BUG-0141)
+                        raise Stop("browser_exit:%s:%d" % (lang, ran.returncode))
+                    if pictures_in_pdf(data) < page.pictures:
+                        raise Stop("pictures_in_pdf:%s:%d/%d" % (lang, pictures_in_pdf(data), page.pictures))
                     if re.search(rb"/Users/|/Volumes/|/private/|file://", data):
                         raise Stop("path_in_pdf:" + lang)
                 made += 1

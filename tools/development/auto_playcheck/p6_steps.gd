@@ -123,6 +123,16 @@ func _tool_setup(flow: Object, sid: String) -> bool:
 	return true
 
 
+## 끝낼 때 대본 몸통과 서로 붙잡은 고리를 푼다(RefCounted 고리 — 풀지 않으면 대본이 끝난 뒤에도 남아 엔진 종료 줄에 섞인다, BUG-0141)
+func release() -> void:
+	if _flow != null:
+		var tree: SceneTree = _flow.get(&"tree") as SceneTree
+		if tree != null and tree.process_frame.is_connected(_watch):
+			tree.process_frame.disconnect(_watch)
+	_flow = null
+	tools.clear()
+
+
 ## (P6-D) 그려진 알림 — 보상 화면(get_shown — 그린 값)의 레벨 업 배너·배지 · 업적 토스트(머리 주석)
 func _watch() -> void:
 	_watch_tick += 1

@@ -8,6 +8,7 @@ extends Node
 
 const DRIVER: String = "res://tools/development/auto_playcheck/p4_driver.gd"
 const BOOT_WAIT_MS: int = 60000
+const CLOSE_WAIT_MS: int = 15000     # 창 닫기를 알린 뒤 이 안에 안 끝나면 멈춘 것이다(종료 코드 9)
 
 var _mode: String = "plan"
 var _args: PackedStringArray = PackedStringArray()
@@ -49,6 +50,7 @@ func _run() -> void:
 		tree.quit(3)
 		return
 	if _mode != "resume":
+		driver.set(&"finish", _close)
 		driver.call(&"configure", tree.current_scene, _args)
 		return
 	await _resume(tree, driver)
@@ -113,7 +115,7 @@ func _resume(tree: SceneTree, driver: Node) -> void:
 	rec.call(&"close")
 	print("RELEASE_FLOW_PROBE mode=resume locale=%s>%s>%s landed=%s" % [before, during, after, landed])
 	print("AUTO_P4_01 RESULT: %s plan=resume steps=%d/10 findings=%d fault=none" % ["DONE" if good else "FAILED", int(flow.get(&"steps_done")), findings])
-	tree.quit(0 if good else 1)
+	_close(0 if good else 1)
 
 
 func _second(tree: SceneTree) -> void:
@@ -125,4 +127,21 @@ func _second(tree: SceneTree) -> void:
 		if outcome in ["held", "failed", "started"]:
 			break
 	print("RELEASE_FLOW_PROBE mode=second outcome=%s" % (outcome if outcome != "" else "none"))
-	tree.quit(0)
+	if outcome == "started":
+		_close(0)
+	else:
+		tree.quit(0)
+
+
+## 사람이 창을 닫은 것과 같은 알림으로 끝낸다(저장 · 소리 멈춤 · 잠금 놓기를 지나는 제품의 길 — smoke_probe.gd와 같음). 실패한 실행은 그 코드로 바로 끝낸다.
+## 앱을 바로 끝내면 소리가 나는 중이라 엔진이 재생 객체를 못 풀 수 있어(PHASE6_NOTES_SN N-SN-16) 끝날 때 남은 것이 게임 몫인지 점검기 몫인지 가릴 수 없다(BUG-0141 · 0142)
+func _close(code: int) -> void:
+	var tree: SceneTree = get_tree()
+	if code != 0:
+		tree.quit(code)
+		return
+	print("RELEASE_FLOW_PROBE closing=window")
+	get_parent().propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	await tree.create_timer(CLOSE_WAIT_MS / 1000.0, true, false, true).timeout
+	print("RELEASE_FLOW_PROBE closing=stuck")
+	tree.quit(9)

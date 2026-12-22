@@ -2,7 +2,7 @@
 """릴리스 도구 자체 시험 — 멀쩡한 견본은 통과하고 **일부러 깨뜨린 견본은 반드시 떨어지는지**(P8-P). 부르는 곳 = tests/unit/tools/test_release_tools.gd.
 
 견본은 실행할 때 임시 폴더에 만든다(커밋된 이진 견본 없음): 작은 git 저장소 + 그 커밋에서 만든 PCK(형식 4 — 엔진 꼴 그대로 손으로 씀) + 깨뜨린 PCK들.
-실물 = 도구(check_release_pck.py · package_release.py · make_notices.py · make_guides.py · judge_smoke.py · godot_templates.sh) · git · hdiutil(macOS). 대역 = 저장소 ·
+실물 = 도구(check_release_pck.py · package_release.py · make_notices.py · make_guides.py · judge_smoke.py · judge_flow.py · godot_templates.sh) · git · hdiutil(macOS). 대역 = 저장소 ·
 PCK · 템플릿 묶음 · 패키지 파일(내용은 짧은 글). 스모크 로그 견본(smoke/)은 실제 내보낸 앱의 헤드리스 실행에서 옮긴 것이다.
 사용: python3 -I tests/fixtures/release/release_checks.py <임시 폴더> [시험 묶음 이름…]   끝 줄 `RELEASE_CHECKS RESULT: PASS|FAIL ran=<n> failed=<n> skipped=<n>`
 """
@@ -213,6 +213,7 @@ class PckCheck(unittest.TestCase):
                                 ("modules/alpha/notes.txt", b"hello", "text_not_allowed"),
                                 (".godot/exported/1/export-1-hub.scn", b"RSRC /Users/someone/hub", "local_path_inside"),
                                 ("core/shared/core_info.gdc", gdc(b"open(/Users/someone/x)"), "local_path_inside"),
+                                ("core/shared/core_info.gdc", gdc("open(/Users/홍길동/x)".encode()), "local_path_inside"),
                                 ("core/shared/core_info.gdc", gdc(b"info")[:-3], "script_not_readable")):
             with self.subTest(name):
                 self.fails("forbidden", (name, why), dict(good_entries(), **{name: data}))
@@ -525,11 +526,18 @@ class Records(unittest.TestCase):
         put(folder, "AUTO-P8-02_macos_2026-01-01.md", "| 커밋 | %s |\n| 빌드 | %s |\n| 결과 | 실패 |\n" % (head, sha))
         code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
         self.assertEqual((code, "auto_record_not_usable" in text), (1, True), text)
-        os.remove(os.path.join(folder, "AUTO-P8-02_macos_2026-01-01.md"))
+        for kind in ("01", "02"):
+            put(folder, "AUTO-P8-%s_macos_2026-01-01.md" % kind, "| 커밋 | %s |\n| 빌드 | %s |\n| 결과 | 통과 |\n" % (head, sha))
+        for kind in ("01", "02"):                          # 흐름 점검 기록이 하나라도 없으면 옮기지 않는다(BUG-0141)
+            path = os.path.join(folder, "AUTO-P8-%s_macos_2026-01-01.md" % kind)
+            os.rename(path, path + ".away")
+            code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
+            self.assertEqual((code, "auto_record_missing:AUTO-P8-" + kind in text), (1, True), text)
+            os.rename(path + ".away", path)
         code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
         self.assertEqual(code, 0, text)
         self.assertEqual(sorted(os.listdir(os.path.join(repo, "docs/release", VERSION))), ["BoKo-%s-SHA256SUMS.txt" % VERSION, "release_manifest.json"])
-        self.assertEqual(sorted(os.listdir(os.path.join(repo, "docs/phase-reports/evidence/P8"))), ["PCK-CHECK_2026-01-01.json", "SMOKE_macos_2026-01-01.md"])
+        self.assertEqual(sorted(os.listdir(os.path.join(repo, "docs/phase-reports/evidence/P8"))), ["AUTO-P8-01_macos_2026-01-01.md", "AUTO-P8-02_macos_2026-01-01.md", "PCK-CHECK_2026-01-01.json", "SMOKE_macos_2026-01-01.md"])
         for over, want in ((dict(commit=head, git_dirty=True, test_only=["dirty_tree"]), "test_only_build"), (dict(commit="f" * 40), "commit_not_in_history")):
             code, text = py("package_release.py", "--install-records", self.release(**over)[0], "--repo", repo)
             self.assertEqual((code, want in text), (1, True), text)
@@ -590,7 +598,13 @@ class Notices(unittest.TestCase):
         row = "| `assets/audio/x.ogg` | X | CC0 1.0 | 게임 |\n"
         for label, text, ok in (("own work only", example, True), ("a row", example.replace(rule, rule + row), False),
                                 ("a row without code marks", example.replace(rule, rule + row.replace("`", "")), False),
-                                ("a row and no header", row, False), ("no table at all", "# 대장\n", True)):
+                                ("a row and no header", row, False), ("no table at all", "# 대장\n", True),
+                                ("a table under another heading", example + "\n## 서드파티\n\n| 경로 | 무엇 |\n|---|---|\n" + row, False),
+                                ("a table without edge pipes", example.replace("## 자체 제작", "경로 | 이름\n---|---\nassets/x.ogg | X\n\n## 자체 제작"), False),
+                                ("a list", example.replace("## 자체 제작", "- assets/x.ogg - CC0\n\n## 자체 제작"), False),
+                                ("an html table", example.replace("## 자체 제작", "<table><tr><td>x</td></tr></table>\n\n## 자체 제작"), False),
+                                ("someone else's work under own work", example.replace("| BoKo 설계", "| Kenney"), False),
+                                ("an address", example.replace("처음 — ", "처음 — https://example.invalid "), False)):
             with self.subTest(label):
                 root = self.source("n4")
                 put(root, "modules/alpha/third_party.md", text)
@@ -756,6 +770,116 @@ class Guides(unittest.TestCase):
                              (lambda t: t.replace("## 먼저 알아 두세요", "    들여 쓴 글\n\n## 먼저 알아 두세요"), "unknown_indent")):
             code, text, _out = self.make(self.root(change))
             self.assertEqual((code, "RESULT: FAIL" in text, want in text), (1, True, True), want + text)
+
+    def test_pdf_is_opened_and_its_pictures_counted(self):
+        """브라우저 대역이 쓴 PDF로 본다 — 그림이 모자라거나, 오류로 끝났거나, 빈 바이트뿐이면 떨어진다(BUG-0141)."""
+        root = self.root()
+        fake = os.path.join(TMP, "fake_browser")
+        for label, pictures, code, ok, want in (("whole", 5, 0, True, "RESULT: PASS"), ("a picture short", 4, 0, False, "pictures_in_pdf:ko:4/5"),
+                                                ("only masks", -5, 0, False, "pictures_in_pdf:ko:0/5"), ("no pictures", 0, 0, False, "pictures_in_pdf:ko:0/5"),
+                                                ("browser failed", 5, 1, False, "browser_exit:ko:1")):
+            body = "".join("%d 0 obj\\n<</Type /XObject\\n/Subtype /Image\\n/Width 9%s>>\\nstream\\n" % (n, "") for n in range(1, abs(pictures) + 1))
+            if pictures < 0:
+                body += "".join("%d 0 obj\\n<</SMask %d 0 R>>\\n" % (n + 50, n) for n in range(1, 6))
+            put(TMP, "fake_browser", "#!/bin/bash\nfor a in \"$@\"; do case \"$a\" in --print-to-pdf=*) { printf '%%PDF-1.4\\n" + body + "'; head -c 21000 /dev/zero; } > \"${a#*=}\" ;; esac; done\nexit " + str(code) + "\n")
+            os.chmod(fake, 0o755)
+            with self.subTest(label):
+                got, text = py("make_guides.py", "--repo", root, "--out", os.path.join(root, "pdf"), "--browser", fake)
+                self.assertEqual((got == 0, want in text), (ok, True), text)
+
+
+class Flow(unittest.TestCase):
+    """흐름 점검의 판정(judge_flow.py) — 멀쩡한 기록은 통과하고, 기록 하나가 빠지거나 비면 떨어진다(BUG-0141)."""
+    CANARY = "bokocanary12"
+    LOG = "[BoKo INFO] boot: done {\"x\":1}\n"
+
+    def judge(self, change=None, files=None, drop=()):
+        flow = os.path.join(TMP, "flow_case")
+        shutil.rmtree(flow, ignore_errors=True)
+        have = {"%s/%s" % (r, n): self.LOG for r in ("plan", "resume", "move") for n in ("stdout.log", "boko.log")}
+        have["move/first_open.stdout.log"] = self.LOG
+        have.update(files or {})
+        for rel, text in have.items():
+            if rel not in drop:
+                put(flow, rel, text)
+        ok = "AUTO_P4_01_VERDICT RESULT: PASS crash=0"
+        facts = {"exits": {"plan": 0, "resume": 0, "move": 0}, "verdicts": {"plan": ok, "resume": ok, "move": ok}, "first": "started", "second": "held", "stages": 44, "need": 44,
+                 "sockets": 0, "samples": 700, "hash_before": "a" * 64, "hash_after": "a" * 64, "spctl": "BoKo.app: rejected", "signature": 0,
+                 "canary": self.CANARY, "names": [self.CANARY, "somebody", "a-mac", "Somebody's Mac"]}
+        for key, value in (change or {}).items():
+            if isinstance(value, dict):
+                facts[key].update(value)
+            else:
+                facts[key] = value
+        path = put(TMP, "flow_facts.json", json.dumps(facts))
+        return py("judge_flow.py", "--flow", flow, "--facts", path)
+
+    def test_whole_record_passes(self):
+        code, text = self.judge()
+        self.assertEqual((code, "FLOW_JUDGE p1=PASS p2=PASS errors=0 known=0 leaks=0 logs=3 reasons=-" in text), (0, True), text)
+        code, text = self.judge(files={"plan/stdout.log": self.LOG + "  <home>/Library\n"})   # 지운 자리 표시는 샌 것이 아니다
+        self.assertEqual(code, 0, text)
+
+    SHARED = ("hook_host/hook_session", "hook_host/cutscene_facade_impl", "module_hooks/facades/cutscene_facade", "module_hooks/hooks/cutscene_hook",
+              "module_hooks/hooks/module_script_hook", "module_hooks/views/cutscene_context")
+
+    def exit_lines(self, scripts=("adventure_island/scripts/opening_cutscene", "robo_factory/scripts/complete_cutscene"), objects=None, resources=None, extra=(), shared=SHARED):
+        """--verbose로 끝난 실행의 종료 줄(BUG-0142 꼴) — 공용 스크립트 여섯 + 모듈 컷신마다 하나"""
+        named = ["res://presentation/%s.gd" % n for n in shared] + ["res://modules/%s.gd" % n for n in scripts] + list(extra)
+        return (self.LOG + "".join("Resource still in use: %s (GDScript)\n" % n for n in named)
+                + "WARNING: %d ObjectDB instances were leaked at exit (run with `--verbose` for details).\n" % (5 * len(scripts) + 7 if objects is None else objects)
+                + "ERROR: %d resources still in use at exit.\n" % (len(named) if resources is None else resources))
+
+    def test_known_exit_leak_is_named_not_hidden(self):
+        """알려진 결함(BUG-0142)의 종료 줄은 오류와 따로 세고, 남은 것이 하나라도 다르면 오류다"""
+        for scripts in (("adventure_island/scripts/opening_cutscene",), ("a/scripts/x_cutscene", "b/scripts/y_cutscene", "c/scripts/ending_cutscene")):
+            code, text = self.judge(files={"plan/stdout.log": self.exit_lines(scripts)})
+            self.assertEqual((code, "p1=PASS p2=PASS errors=0 known=2 " in text), (0, True), text)
+        for label, log in (("one more object", self.exit_lines(objects=18)), ("one more resource", self.exit_lines(resources=9)),
+                           ("another script", self.exit_lines(extra=("res://presentation/app/app.gd",))), ("a shared script is missing", self.exit_lines(shared=self.SHARED[1:])),
+                           ("no cutscene script", self.exit_lines(scripts=())), ("the same script twice", self.exit_lines(scripts=("a/scripts/x_cutscene",) * 2)),
+                           ("the lines twice", self.exit_lines() + self.exit_lines()),
+                           ("not named", self.LOG + "WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).\nERROR: 7 resources still in use at exit.\n"),
+                           ("objects only", self.LOG + "WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n"),
+                           ("another error beside it", self.exit_lines() + "ERROR: something else\n")):
+            with self.subTest(label):
+                code, text = self.judge(files={"plan/stdout.log": log})
+                self.assertEqual((code, "error_lines:plan/stdout.log:" in text, "p1=FAIL" in text), (1, True, True), text)
+
+    def test_missing_or_bad_evidence_fails(self):
+        exit_leak = self.LOG + "ERROR: 15 resources still in use at exit (run with --verbose for details).\n"
+        for label, want, part, kw in (
+                ("error line at exit", "error_lines:plan/stdout.log:1", "p1", dict(files={"plan/stdout.log": exit_leak})),
+                ("error line in the first opening", "error_lines:move/first_open.stdout.log:1", "p1", dict(files={"move/first_open.stdout.log": exit_leak})),
+                ("error in a rotated log", "error_lines:plan/boko.1.log:1", "p1", dict(files={"plan/boko.1.log": "[BoKo ERROR] x\n"})),
+                ("planted name in the log", "name_or_path_in_log:resume/boko.log:1", "p1", dict(files={"resume/boko.log": self.LOG + "save at x/BOKOCANARY12/home\n"})),
+                ("a disk path in the log", "name_or_path_in_log:plan/boko.log:1", "p1", dict(files={"plan/boko.log": self.LOG + "at /Volumes/disk/x\n"})),
+                ("computer name in the log", "name_or_path_in_log:move/boko.log:1", "p1", dict(files={"move/boko.log": self.LOG + "host Somebody's Mac\n"})),
+                ("no planted name", "canary_missing", "p1", dict(change={"names": ["somebody"]})),
+                ("game log gone", "game_log_missing:plan", "p1", dict(drop=("plan/boko.log",))),
+                ("game log empty", "log_missing_or_empty:resume/boko.log", "p1", dict(files={"resume/boko.log": "\n"})),
+                ("stdout gone", "log_missing_or_empty:move/stdout.log", "p1", dict(drop=("move/stdout.log",))),
+                ("both hashes empty", "game_copy_hash", "p1", dict(change={"hash_before": "", "hash_after": ""})),
+                ("hash changed", "game_copy_hash", "p1", dict(change={"hash_after": "b" * 64})),
+                ("broken signature is also rejected", "signature_broken", "p1", dict(change={"signature": 1})),
+                ("gatekeeper let it in", "gatekeeper_did_not_reject", "p1", dict(change={"spctl": "accepted"})),
+                ("second instance ran", "second_instance:started", "p1", dict(change={"second": "started"})),
+                ("verdict line empty", "verdict:plan", "p2", dict(change={"verdicts": {"plan": ""}})),
+                ("verdict incomplete", "verdict:move", "p2", dict(change={"verdicts": {"move": "RESULT: INCOMPLETE"}})),
+                ("run failed", "exit:plan:1", "p2", dict(change={"exits": {"plan": 1}})),
+                ("run stuck at closing", "exit:resume:9", "p2", dict(change={"exits": {"resume": 9}})),
+                ("no exit code", "exit:move:None", "p2", dict(change={"exits": {"move": None}})),
+                ("43 stages", "stages:43/44", "p2", dict(change={"stages": 43})),
+                ("stage count unread", "stages:None/44", "p2", dict(change={"stages": None})),
+                ("nothing needed", "stages:44/0", "p2", dict(change={"need": 0})),
+                ("sockets never sampled", "socket_samples:0", "p2", dict(change={"samples": 0})),
+                ("a socket was open", "sockets:1", "p2", dict(change={"sockets": 1})),
+                ("save folder run did not open", "first_open:", "p2", dict(change={"first": ""}))):
+            with self.subTest(label):
+                code, text = self.judge(**kw)
+                self.assertEqual((code, want in text, part + "=FAIL" in text), (1, True, True), text)
+        code, text = py("judge_flow.py", "--flow", TMP, "--facts", os.path.join(TMP, "no_facts.json"))
+        self.assertEqual((code, "p1=FAIL p2=FAIL" in text), (1, True), text)
 
 
 def main(argv):

@@ -14,6 +14,7 @@ const P4Plans = preload("res://tools/development/auto_playcheck/p4_plans.gd")
 const P4Worlds = preload("res://tools/development/auto_playcheck/p4_worlds.gd")
 
 var flow := P4Flow.new()
+var finish: Callable = Callable()   # 끝내는 길을 바꿀 때만(릴리스 흐름 점검 — 창 닫기와 같은 길로). 비어 있으면 앱을 바로 끝낸다
 var _args: Dictionary = {}
 
 
@@ -83,7 +84,12 @@ func _run() -> void:
 	flow.rec.close()
 	print("AUTO_P4_01 RESULT: %s plan=%s steps=%d/%d findings=%d fault=%s" % ["DONE" if ok and flow.findings.is_empty() else "FAILED",
 			plan_name, flow.steps_done, steps.size(), flow.findings.size(), flow.fault if flow.fault != "" else "none"])
-	get_tree().quit(0 if ok and flow.findings.is_empty() else 1)
+	var code: int = 0 if ok and flow.findings.is_empty() else 1
+	flow.p6.release()
+	if finish.is_valid():
+		finish.call(code)
+		return
+	get_tree().quit(code)
 
 
 ## (P6-D) 출시 월드 표와 데이터 월드 대조(머리 주석) — 판정 아님, 경고만

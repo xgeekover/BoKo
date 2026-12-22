@@ -283,9 +283,9 @@ def readable(name, blob):
 
 
 def has_local_path(name, body):
-    """스크립트에는 로그에서 개인 경로를 지우는 코드(boko_log)의 조각 "/home/"이 있다 — 거기서는 뒤에 이름이 이어질 때만 경로로 본다."""
+    """스크립트에는 로그에서 개인 경로를 지우는 코드(boko_log)의 조각 "/home/"이 있다 — 거기서는 뒤에 이름이 이어질 때만 경로로 본다(한글 이름도 — BUG-0141)."""
     if name.endswith(".gdc"):
-        return re.search(rb"(?:/(?:Users|Volumes|private|home)/|:\\Users\\)[A-Za-z0-9_.-]", body) is not None
+        return re.search(rb"(?:/(?:Users|Volumes|private|home)/|:\\Users\\)(?:[A-Za-z0-9_.-]|[\xc3-\xf4][\x80-\xbf])", body) is not None
     return any(mark in body for mark in LOCAL_PATH_MARKS)
 
 

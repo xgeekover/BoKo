@@ -57,14 +57,30 @@ def ledger_rows(text):
 
 
 def module_ledger_has_rows(path):
-    """모듈 대장의 서드파티 표(첫 `## ` 앞)에 행이 있는가 — 머리 · 구분 두 줄 말고 `|`로 시작하는 줄이 하나라도 있으면 있다고 본다(꼴이 틀린 행도 놓치지 않게)."""
+    """모듈 대장에 고지할 것이 **없다고 말할 수 없으면** True. 아는 빈 꼴 하나만 없음으로 본다(BUG-0141 — 모르는 꼴을 "없음"으로 세지 않는다):
+    첫 `## ` 앞 = 글과, 있으면 머리 · 구분 두 줄뿐인 표 · `## 자체 제작` = 줄마다 마지막 칸이 BoKo인 표 · `## 변경 이력` = 표. 주소(http) · HTML 표 · 목록 · 그 밖의 제목이 있으면 사람이 본다."""
     if not os.path.exists(path):
         return False
     with open(path, encoding="utf-8") as h:
-        top = re.split(r"(?m)^## ", h.read())[0]
-    table = [line for line in top.splitlines() if line.lstrip().startswith("|")]
-    header = len(table) >= 2 and re.fullmatch(r"[|\s:-]+", table[1]) is not None
-    return len(table) > 2 or (bool(table) and not header)
+        text = h.read()
+    if re.search(r"https?://|<t(able|r|d)\b", text, re.I):
+        return True
+    for i, part in enumerate(re.split(r"(?m)^#{2,} ", text)):
+        head, _, body = ("", "", part) if i == 0 else part.partition("\n")
+        lines = [line.strip() for line in body.splitlines() if line.strip()]
+        table = [line for line in lines if line.startswith("|")]
+        if any(re.match(r"([-*+]|\d+[.)]) ", line) for line in lines) or any(" | " in line for line in lines if not line.startswith("|")):
+            return True
+        if table and (len(table) < 2 or not re.fullmatch(r"[|\s:-]+", table[1])):
+            return True
+        if i == 0 and len(table) > 2:
+            return True
+        if i > 0 and head.strip() == "자체 제작":
+            if any("BoKo" not in line.strip("|").split("|")[-1] for line in table[2:]):
+                return True
+        elif i > 0 and head.strip() != "변경 이력":
+            return True
+    return False
 
 
 def license_kind(cell):

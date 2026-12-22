@@ -746,11 +746,11 @@ def install_records(folder, repo):
     release, evidence = os.path.join(repo, "docs/release", m["core_version"]), os.path.join(repo, "docs/phase-reports/evidence/P8")
     os.makedirs(release, exist_ok=True)
     os.makedirs(evidence, exist_ok=True)
-    copied = []
+    wanted = []
     if not [n for n in os.listdir(folder) if n.startswith("SMOKE_macos_")]:
         raise Stop("smoke_record_missing:macos")
     for name in sorted(os.listdir(folder)):
-        to = release if name == "release_manifest.json" or name.endswith("-SHA256SUMS.txt") else evidence if re.match(r"^(PCK-CHECK|SMOKE|AUTO-P8-0[12])_", name) else ""
+        to = release if name == "release_manifest.json" or name.endswith("-SHA256SUMS.txt") else evidence if re.match(r"^(PCK-CHECK|SMOKE|AUTO-P8-0[12])_[\w-]+\.(md|json)$", name) else ""
         if name.startswith("AUTO-P8-"):
             with open(os.path.join(folder, name), encoding="utf-8") as h:
                 text = h.read()
@@ -762,9 +762,13 @@ def install_records(folder, repo):
             if "| 결과 | 통과 |" not in text or m["commit"] not in text or m["packages"][name.split("_")[1]]["sha256"] not in text:
                 raise Stop("smoke_record_not_usable:" + name)
         if to:
-            shutil.copyfile(os.path.join(folder, name), os.path.join(to, name))
-            copied.append(os.path.relpath(os.path.join(to, name), repo))
-    return copied
+            wanted.append((name, to))
+    for kind in ("AUTO-P8-01", "AUTO-P8-02"):          # 흐름 점검을 빼먹은 채 기록을 옮기지 않는다(BUG-0141)
+        if not [n for n, _to in wanted if n.startswith(kind + "_macos_")]:
+            raise Stop("auto_record_missing:" + kind)
+    for name, to in wanted:                            # 모두 본 뒤에만 옮긴다(반만 옮겨지지 않게)
+        shutil.copyfile(os.path.join(folder, name), os.path.join(to, name))
+    return [os.path.relpath(os.path.join(to, name), repo) for name, to in wanted]
 
 
 def main(argv):

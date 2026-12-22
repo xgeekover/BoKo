@@ -56,7 +56,12 @@ func test_notices_fail_on_gaps() -> void:
 
 
 func test_parent_guides_never_ship_broken_text() -> void:
-	_group("Guides", 2)
+	_group("Guides", 3)
+
+
+## @test-id BUG-0141
+func test_flow_judge_never_counts_missing_evidence_as_clean() -> void:
+	_group("Flow", 3)
 
 
 func test_smoke_judge_catches_broken_runs() -> void:

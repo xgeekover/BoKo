@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites id="2026-12-23" name="report_1" tests="1" failures="0" skipped="0" flaky="0" time="0.000">
+	<testsuite id="0" name="test_full_game_playthrough" package="tests/scenario" timestamp="2026-12-22T19:00:56" hostname="localhost" tests="1" failures="0" errors="0" skipped="0" flaky="0" time="411.050">
+		<testcase name="test_full_game_autoplay" classname="test_full_game_playthrough" time="411.044">
+		</testcase>
+	</testsuite>
+</testsuites>
