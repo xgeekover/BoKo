@@ -81,6 +81,33 @@ func test_notices_from_this_engine_and_ledger() -> void:
 			.is_equal(FileAccess.get_file_as_string("res://assets/fonts/Jua-OFL.txt"))
 
 
+## 출시 프리셋 셋의 값(P8-X 변경 요청 ③ · ADR-0027 결정 2 · 7): 빈 칸이면 내보내기 로그에 오류 줄이 나고, 앱 ID는 한 번 정하면 바꾸지 않으며, 저작권 글은 두 OS가 같다.
+## 판 칸은 **비어 있어야** 한다 — 비면 엔진이 프로젝트 판을 쓴다(여기에 판을 적으면 Core 판을 올릴 때 앱 정보만 옛 판으로 남는다)
+func test_release_presets_carry_app_identity() -> void:
+	var cfg := ConfigFile.new()
+	assert_int(cfg.load("res://export_presets.cfg")).is_equal(OK)
+	var options := {}
+	for section: String in cfg.get_sections():
+		if not section.ends_with(".options"):
+			var preset := String(cfg.get_value(section, "name", ""))
+			if preset in ["windows", "linux", "macos"]:
+				assert_bool(cfg.has_section(section + ".options")).override_failure_message("%s: empty options" % preset).is_true()
+				options[preset] = section + ".options"
+				assert_str(String(cfg.get_value(section, "custom_features", ""))).is_empty()
+	assert_array(options.keys()).contains_exactly_in_any_order(["windows", "linux", "macos"])
+	assert_str(String(cfg.get_value(options["macos"], "application/bundle_identifier", ""))).is_equal("app.boko.codingadventure")
+	assert_str(String(cfg.get_value(options["macos"], "binary_format/architecture", ""))).is_equal("universal")
+	var line := String(cfg.get_value(options["macos"], "application/copyright", ""))
+	assert_str(line).starts_with("© 2026 BoKo")
+	assert_str(String(cfg.get_value(options["windows"], "application/copyright", ""))).is_equal(line)
+	for preset: String in ["windows", "linux"]:
+		assert_bool(bool(cfg.get_value(options[preset], "binary_format/embed_pck", true))).is_false()
+	for key: String in ["application/file_version", "application/product_version"]:
+		assert_str(String(cfg.get_value(options["windows"], key, "missing"))).is_empty()
+	for key: String in ["application/short_version", "application/version"]:
+		assert_str(String(cfg.get_value(options["macos"], key, "missing"))).is_empty()
+
+
 ## Windows 초안은 "돌려 보지 않음"을 스스로 밝히고(파일 머리 · 결과 줄), PowerShell 5.1이 한국어를 읽도록 BOM이 있다
 func test_windows_draft_says_it_was_never_run() -> void:
 	var bytes := FileAccess.get_file_as_bytes(SMOKE_PS1)
