@@ -88,8 +88,15 @@ func _wait_stands_on(id: StringName) -> bool:
 
 
 ## @test-id BUG-0104
+## 결함 하나 = 시험 하나(TEST_PLAN R2 — 같은 번호를 여러 시험에 달지 않는다): 두 화면에 보코가 있고 · 가려지지 않고 · 월드맵에서는 고른 섬을 따라간다
+func test_boko_is_on_the_main_menu_and_the_world_map() -> void:
+	var problems: Array[String] = await _main_menu_problems()
+	problems.append_array(await _world_map_problems())
+	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+
+
 ## 메인 메뉴: 새 게임 · 꾸민 저장 × 디버그 · 릴리스 단추 × 창 둘(Compact · Regular) × ko · en · 큰 글자 — 보코가 섬 위에 다 보이고 UI에 가리지 않는다
-func test_main_menu_boko_is_in_view_and_uncovered() -> void:
+func _main_menu_problems() -> Array[String]:
 	var problems: Array[String] = []
 	for worlds: int in [-1, 1]:
 		for debug_build: bool in [true, false]:
@@ -111,10 +118,9 @@ func test_main_menu_boko_is_in_view_and_uncovered() -> void:
 							problems.append("%s: Boko's feet are not on the island" % where)
 			await _sh.close()
 			_sh = null
-	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+	return problems
 
 
-## @test-id BUG-0104
 ## 메인 메뉴 · 월드맵 보코 = 저장된 꾸미기(새 게임 · 진행을 지운 뒤면 기본 모습). 월드맵 위 보코 상태에서 갈아입으면 지도의 보코도 바로 갈아입는다
 func test_boko_wears_the_saved_outfit_on_both_screens() -> void:
 	await _open(1, OUTFIT)
@@ -152,10 +158,9 @@ func _described(outfit: Dictionary) -> Dictionary:
 	return out
 
 
-## @test-id BUG-0104
 ## 월드맵: 새 게임(첫 섬만 열림) · 한 섬을 끝낸 저장 × 창 둘 — 보코가 고른 섬 위에 서고, 다른 열린 섬을 고르면 건너가고, 잠긴 섬을 고르면 마지막 섬에 남는다.
 ## 어느 자리에서도 다 보이고 위 막대 · 이름표 · 카드가 가리지 않는다
-func test_world_map_boko_follows_the_selected_island_but_not_onto_locked_ones() -> void:
+func _world_map_problems() -> Array[String]:
 	var problems: Array[String] = []
 	for worlds: int in [-1, 1, 4]:
 		await _open(worlds)
@@ -184,10 +189,9 @@ func test_world_map_boko_follows_the_selected_island_but_not_onto_locked_ones() 
 				problems.append_array(Overlap.rig_problems(_content(), _map_screen(), where, MAP_SHARE))
 		await _sh.close()
 		_sh = null
-	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+	return problems
 
 
-## @test-id BUG-0104
 ## 옮겨 가는 움직임: 보통 = 두 섬 사이 공중을 지난다 · 움직임 줄이기 = 다음 틀에 이미 새 섬 위(공중 0), 메인 메뉴 구름은 멈춘다(보통 = 흐른다)
 func test_boko_hops_and_clouds_drift_only_without_reduced_motion() -> void:
 	await _open(1)
