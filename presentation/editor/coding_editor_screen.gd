@@ -284,17 +284,8 @@ func show_step_info(info: StepInfo) -> void:
 		return
 	board_frame.get_overlay().show_step_info(info)
 	_note_warning(info)
-	var detail: String = ""
+	var detail: String = rhythm_key(info)
 	var args: Dictionary = {}
-	if not info.next_tick_cloud.is_empty():
-		var appear: bool = false
-		var vanish: bool = false
-		for id: Variant in info.next_tick_cloud.keys():
-			if bool(info.next_tick_cloud[id]):
-				appear = true
-			else:
-				vanish = true
-		detail = "core.ui.rhythm.next_vanish" if vanish and not appear else ("core.ui.rhythm.next_appear" if appear and not vanish else "")
 	if detail.is_empty() and not info.last_events.is_empty():
 		var ev: SimulationEvent = _headline_event(info.last_events)
 		if ev != null:
@@ -309,6 +300,24 @@ func show_step_info(info: StepInfo) -> void:
 		editor.show_step_info(info)             # 블록 옆 꼬리표(AR v0.9.8 — 한 단계일 때만). 변수 띠는 모드와 상관없이(C6-6 — refresh_run_view)
 	elif _is_run_live():
 		editor.show_step_info(null)             # (P8-E — 이전 결함) 「계속」으로 자동 실행에 들어가면 멈췄던 단계의 꼬리표("3번 중 1번째")가 낡은 채 남지 않게
+
+
+## 다음 박자 예고 키(§6.15) — **바뀔 때만**(BUG-0106: 전에는 다음 박자 상태만 보고 이미 있는 구름에도 "구름이 생겨"라고 했다). 없던 구름이 생김 = next_appear ·
+## 있던 구름이 사라져 다음 박자에 하나도 없음 = next_vanish("구름 없음"). 그대로이거나 구름마다 달라 한 줄로 말하면 틀리는 때 = ""(방금 일어난 일을 보인다 —
+## 구름마다의 예고는 보드 구슬 · 점선이 한다)
+static func rhythm_key(info: StepInfo) -> String:
+	var appears: bool = false
+	var vanishes: bool = false
+	var any_next: bool = false
+	for id: Variant in info.next_tick_cloud.keys():
+		var now: bool = bool(info.tick_cloud.get(id, false))
+		var next: bool = bool(info.next_tick_cloud[id])
+		appears = appears or (next and not now)
+		vanishes = vanishes or (now and not next)
+		any_next = any_next or next
+	if appears and not vanishes:
+		return "core.ui.rhythm.next_appear"
+	return "core.ui.rhythm.next_vanish" if vanishes and not any_next else ""
 
 
 ## 비종료 경고 "앗!"(§6.9): 명령 결과의 경고는 디버거 on_outcome → step_info_changed(StepInfo.last_warning)로 온다 — trace_appended는

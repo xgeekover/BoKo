@@ -228,6 +228,7 @@ func get_step_info() -> StepInfo:
 	info.tick = _shown_tick
 	info.actor = _shown_actor.duplicate(true)
 	for id: Variant in _cloud_params.keys():
+		info.tick_cloud[id] = TimedPlatformRule.is_solid(_cloud_params[id], _shown_tick)
 		info.next_tick_cloud[id] = TimedPlatformRule.is_solid(_cloud_params[id], _shown_tick + 1)
 	info.last_events = _last_events.duplicate()
 	info.last_warning = _last_warning

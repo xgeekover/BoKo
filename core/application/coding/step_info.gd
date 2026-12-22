@@ -7,6 +7,7 @@ var statement_id: String = ""               # 지금 블록
 var block_id: StringName = &""
 var visible_index: int = 0                  # 단계 번호(1부터)
 var tick: int = 0                           # 박자 — world.snapshot().tick
+var tick_cloud: Dictionary = {}             # (BUG-0106) 구름 발판이 있는 스테이지만: entity_id → **지금**(tick) solid인가 — next_tick_cloud와 견줘 "바뀌는가"를 안다
 var next_tick_cloud: Dictionary = {}        # 구름 발판이 있는 스테이지만: entity_id → 다음 틱에 solid인가
 var unit_index: int = 0                     # 명령 단위 k/n
 var unit_count: int = 0
