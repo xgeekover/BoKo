@@ -16,6 +16,9 @@ extends Control
 ##   「같이 풀기」(그 NPC 얼굴)가 남아 언제든 다시(누름 = together_accepted). set_hint_presenter = 힌트 카드 머리 = 그 NPC. set_together_active =
 ##   실패 패널 💡 → 「다음 힌트」. show_together_last = 마지막 힌트까지 봤음 줄 + ▶| 강조. 힌트를 **자동으로 열지 않는다**(여는 것은 화면 — 아이가
 ##   누른 것에만).
+## (P8-H) **보드 붙이기** bind_board(PuzzleStage) = 부모 BoardFrame의 3D 호스트에 PuzzleStage가 들어올 때 스스로(화면 배선 없음): 보드 카메라의 맞춤·소개
+##   끝 신호에 칸 표시를 다시 그린다 — 전에는 스테이지를 열면 카메라가 준비되기 전에 한 번 그린 뒤 다시 그릴 일이 없어 박자 구슬·⏳·연결 점선이
+##   첫 실행까지 보이지 않았다(정본 "실행 전(IDLE)에도 보인다" — §6.15). 소개 카메라가 움직이는 동안은 그리지 않는다(OverlayMarks.set_hold).
 
 signal hint_requested()
 signal try_step_requested()
@@ -74,6 +77,8 @@ var _together_color: Color = Color.WHITE
 var _together_chip_on: bool = false        # 칩을 보일 차례(거절함 — 힌트 카드가 열려 있으면 잠깐 숨김)
 var _together_chip_face: HintCard.NpcBadge = null
 var _speech_bound: bool = false             # (P6-ED 1b) 힌트 카드·실패 패널에 🔊 단추를 끼웠다
+var _home_cell: Variant = null              # (P8-H) 보코 처음 칸(박자 0 = 아직 명령 0 → 보코는 이 칸)
+var _board: PuzzleStage = null              # (P8-H) 지금 3D 호스트 안의 보드(카메라 신호)
 
 
 func _init() -> void:
@@ -214,6 +219,18 @@ func _notification(what: int) -> void:
 		queue_redraw()
 
 
+func _enter_tree() -> void:
+	var frame: BoardFrame = get_parent() as BoardFrame              # (P8-H) 보드가 들어오는 3D 호스트 — 화면 배선 없이 스스로 붙인다
+	if frame == null:
+		return
+	var host: SubViewport = frame.get_board_viewport()
+	if not host.child_entered_tree.is_connected(_on_host_child):
+		host.child_entered_tree.connect(_on_host_child)
+		host.child_exiting_tree.connect(_on_host_child_left)
+	for c: Node in host.get_children():
+		_on_host_child(c)
+
+
 ## 둥근 액자(§4.6 "3D가 둥근 액자 안 게임 창" — 모서리 r.l 24, 테두리 4 px): 3D 그림 위 네 모서리를 화면 바탕색으로 덮고 테두리를 그린다
 func _draw() -> void:
 	var r: float = float(UiTokens.RADIUS_L)
@@ -288,7 +305,7 @@ func show_step_info(info: StepInfo) -> void:
 		return
 	var actor: Dictionary = info.actor
 	if actor.has("cell"):
-		_actor_cell = actor["cell"]
+		_actor_cell = actor["cell"]                    # 박자와 함께 칸 표시에 넣는다(_show_moment — 발밑 ⏳)
 	for c: Node in _actor_row.get_children():
 		_actor_row.remove_child(c)
 		c.queue_free()
@@ -312,7 +329,7 @@ func show_step_info(info: StepInfo) -> void:
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_actor_row.add_child(n)
 	actor_chip.visible = not keys.is_empty()
-	set_tick(info.tick)
+	_show_moment(info.tick)
 	_layout()
 
 
@@ -365,6 +382,7 @@ func get_layout_mode() -> String:
 
 func set_reduce_motion(on: bool) -> void:
 	_reduce_motion = on
+	marks.set_reduce_motion(on)
 
 
 func set_speed(multiplier: float) -> void:
@@ -381,9 +399,11 @@ func show_path(cells: Array[Vector2i]) -> void:
 	marks.set_path(cells)
 
 
-## 지금 보코 칸(경고 말풍선 자리 — 스냅숏 actor.cell)
+## 지금 보코 칸(경고 말풍선 자리 — 스냅숏 actor.cell). 화면은 스테이지를 열 때 처음 칸으로 부른다 → 박자 0의 보코 칸으로도 기억한다(P8-H)
 func set_actor_cell(cell: Vector2i) -> void:
 	_actor_cell = cell
+	_home_cell = cell
+	marks.set_moment(marks.get_tick(), _actor_cell)
 
 
 ## 힌트 카드(§6.10): level 단계 문장 + 보드 별빛 칸. 펼친 실패 패널은 접는다
@@ -517,15 +537,52 @@ func set_rhythm(enabled: bool, tick: int = 0) -> void:
 	_layout()
 
 
-## 지금 박자(표현 기준 StepInfo.tick — IDLE = 0): 박자 칩 숫자 + 구름 구슬
+## 지금 박자(표현 기준 StepInfo.tick — IDLE = 0): 박자 칩 숫자 + 구름 구슬. 박자 0 = 아직 명령 0개라 보코는 처음 칸이다(P8-H — 지난 실행의
+## 칸이 남아 아무도 없는 구름에서 발밑 ⏳가 튀지 않게)
 func set_tick(tick: int) -> void:
+	if tick == 0 and _home_cell is Vector2i:
+		_actor_cell = _home_cell
+	_show_moment(tick)
+
+
+func _show_moment(tick: int) -> void:
 	_rhythm_number.text = str(tick)
-	marks.set_tick(tick)
+	marks.set_moment(tick, _actor_cell)
 
 
 ## 구름 발판 박자 구슬·4상태 예고(§6.15 — R-β B7): [{id, cell, params}] (화면이 스테이지 정의 + StageSession.cloud_params()로 만든다)
 func set_cloud_beads(clouds: Array[Dictionary]) -> void:
 	marks.set_cloud_beads(clouds)
+
+
+# ------------------------------------------------------------------ (P8-H) 보드 붙이기
+
+## 3D 보드를 붙인다(부모 BoardFrame의 호스트에 들어올 때 스스로 부른다 — 시험은 직접 불러도 된다). 카메라 맞춤이 바뀌거나 소개가 끝나면 칸 표시를 다시 그린다
+func bind_board(stage: PuzzleStage) -> void:
+	if stage == null or stage.get_camera_rig() == null:
+		return
+	_board = stage
+	var cam: CameraController = stage.get_camera_rig()
+	if not cam.board_fit_changed.is_connected(_on_projection_changed):
+		cam.board_fit_changed.connect(_on_projection_changed)
+		cam.board_intro_finished.connect(_on_projection_changed)
+	marks.set_hold(cam.is_intro_playing)
+
+
+func _on_host_child(node: Node) -> void:
+	if node is PuzzleStage:
+		bind_board(node as PuzzleStage)
+
+
+func _on_host_child_left(node: Node) -> void:
+	if node == _board:
+		_board = null
+		marks.set_hold(Callable())
+
+
+func _on_projection_changed() -> void:
+	marks.queue_redraw()
+	_queue_layout()                                # 칸에 붙은 경고 말풍선 자리도 새 시점으로
 
 
 ## (P6-ED 1b CR-AX-2) 서비스를 받으면 힌트 카드·실패 패널의 🔊 자리에 AX 단추를 끼운다(한 번 — BoardFrame.bind_services가 부른다)
