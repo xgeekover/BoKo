@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## (P8-M — BUG-0133 · UI_UX_SPEC §6.9 표 `blocked` 줄 "앞 칸 노란 테두리") 보코가 부딪히면(그리고 칸을 가리키는 모든 경고에서) 보드의 **그 칸**에 노란 테두리가 선다 — 아이가 무엇에 부딪혔는지
 ## 본다. 고치기 전에는 말풍선뿐이었다.
 ## ① 실제 실행: 높이 · 바위 · 벽 · 친구 · 잠긴 문 · 닫힌 문 · 빈손 상호작용 — 경고가 가리키는 칸 하나에만. 목표 반짝 · 실패 고리와 따로다
-## ② 언제까지: 1.2 s ÷ 배속 · 한 단계 모드 = 다음 단계까지 · 처음 자리로 = 바로 사라짐
+## ② 언제까지: 1.2 s ÷ 배속 · 한 단계 모드 = 다음 단계까지 · 처음 자리로 = 바로 사라짐. 말풍선도 테두리와 같은 때에 뜨고 사라진다
 ## ③ 끝난 뒤 "⚠ n" 칩 = 그 경고의 칸을 다시 ④ 움직임 줄이기 = 크기 변화 없음 ⑤ 그리는 네 꼭짓점 = 그 타일 윗면(카메라로 따로 잰 값)
 ## **실물**: 셸 전부 · 실제 모듈 · CodingEditorScreen · BoardOverlay · OverlayMarks · 실행 엔진. **대역**: TestServices.
 
@@ -66,6 +66,10 @@ func _bordered() -> Array:
 	return Array(_marks().call(&"get_warning_cells")) if _marks().has_method(&"get_warning_cells") else []
 
 
+func _bubble() -> bool:
+	return _p.screen.board_frame.get_overlay().warning_bubble.visible
+
+
 func _ms() -> int:
 	return Time.get_ticks_msec()
 
@@ -121,6 +125,7 @@ func test_the_border_follows_the_speed_and_comes_back_with_the_chip() -> void:
 		var want: float = 1000.0 * UiTokens.WARNING_SEC / speed
 		assert_bool(_ended()).override_failure_message("the run ended too early to see it").is_false()
 		assert_float(float(_ms() - t0)).override_failure_message("speed %.0f: %d ms" % [speed, _ms() - t0]).is_between(want - 60.0, want + 260.0)
+		assert_bool(await _p.wait_until(func() -> bool: return not _bubble(), 400)).override_failure_message("the words stay in an automatic run").is_true()
 	assert_bool(await _p.wait_end()).is_true()
 	assert_array(_bordered()).is_empty()
 	_p.screen.control_bar.warnings_pressed.emit()                                         # ③ "⚠ 1"
@@ -140,11 +145,15 @@ func test_in_step_mode_the_border_waits_for_the_next_step() -> void:
 		if not _bordered().is_empty():
 			break
 	assert_array(_bordered()).is_equal([HILL])
+	assert_bool(_bubble()).is_true()
 	var t0: int = _ms()
 	await _p.wait_until(func() -> bool: return _ms() - t0 > 1600)
 	assert_array(_bordered()).override_failure_message("the border left while the child was still on this step").is_equal([HILL])
+	assert_bool(_bubble()).override_failure_message("the words left while the child was still on this step").is_true()
+	assert_float(_p.screen.board_frame.get_overlay().warning_bubble.modulate.a).is_equal(1.0)
 	_p.press_step()
 	await _p.sh.frames(2)
+	assert_bool(_bubble()).override_failure_message("the words of the last step are still there").is_false()
 	assert_array(_bordered()).override_failure_message("the border of the last step is still there").is_empty()
 
 

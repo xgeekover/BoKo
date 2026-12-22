@@ -32,7 +32,7 @@ extends Control
 ## (P8-M — BUG-0119 · §6.14) 붙은 보드의 다른 반응도 스스로 그린다: 처음 자리로 = 시작 칸의 작은 연기 · 코인 줍기 = 그 칸의 반짝(OverlayMarks) · 연료가 바닥남 = 보코 상태
 ##   칩의 연료 칸이 주황 테두리로 깜빡(1초에 2번, 3번 뒤 켜진 채 — 다음 실행 · 처음 자리로까지. 움직임 줄이기 = 깜빡이지 않고 켜진 채).
 ## (P8-M — BUG-0132 · §6.8 `goals_not_met` 줄) **못 이룬 목표**: 실패 패널이 뜨고 MISSED_AFTER_SEC 뒤(패널 → 남은 것 차례로 눈이 가게) 못 이룬 목표의 칸이 반짝이고(show_goals와
-##   같은 고리 — 패널 · 힌트 카드에 가린 칸은 뺀다) goals_missed(못 이룬 목표 번호들)로 상단 바의 그 칩이 흔들린다(TopBar.shake_goals). 이룬 목표는 건드리지 않는다. 다음 실행 ·
+##   같은 고리 — 패널 · 힌트 카드에 가린 칸은 뺐다가 패널이 접힐 때 한 번) goals_missed(못 이룬 목표 번호들)로 상단 바의 그 칩이 흔들린다(TopBar.shake_goals). 이룬 목표는 건드리지 않는다. 다음 실행 ·
 ##   처음 자리로가 먼저 오면 하지 않는다. 튜토리얼이 실패를 숨긴 실행은 show_failure가 불리지 않으므로 아무것도 없다.
 ## (P8-M — BUG-0133 · §6.9) **경고 칸 테두리**: show_warning이 말풍선과 함께 그 경고의 칸(mark_cells)에 노란 네모를 두른다 — 실행 중에도, "⚠ n" 칩이 다시 보여 줄 때도. 말풍선과 같은
 ##   1.2 s ÷ 배속, 한 단계 모드에서는 다음 단계까지. 칸만 따로 부르려면 show_warning_cells(칸들).
@@ -62,6 +62,7 @@ const SUCCESS_BANNER_KEY: String = "core.ui.success.header"
 const BOKO_NAME_KEY: String = "core.ui.character"
 const SUCCESS_FACE_PX: Dictionary = {"regular": 88, "compact": 64}
 const NPC_SETTLE_SEC: float = 0.06          # 실패 패널이 제 높이를 찾는 시간(처음 배치는 한 틀 동안 크게 잰다) — 그 뒤에 NPC 말풍선 자리를 본다
+const MISSED_ON_FOLD_SEC: float = 0.1       # 패널이 접힌 다음 — "⚠ n" 칩이 접고 바로 말풍선을 띄우면 그쪽이 먼저
 const MISSED_AFTER_SEC: float = 0.6         # 실패 패널(200 ms 페이드)과 끝 칸 고리를 본 다음
 const FUEL_BLINKS: int = 3
 const FUEL_BLINK_SEC: float = 0.25          # 켜짐 · 꺼짐 각각(한 번 = 0.5 s — 1초 3회 안)
@@ -128,9 +129,12 @@ var _npc_tween: Tween = null
 var _fuel_out: bool = false                 # (P8-M) 연료가 바닥난 실행
 var _fuel_lit: bool = false                 # 지금 연료 칸의 테두리를 그리는가
 var _fuel_tween: Tween = null
+var _warning_due: bool = false               # (P8-M) 말풍선의 시간이 지났지만 한 단계 모드라 남겨 둠
 var _border_tween: Tween = null             # (P8-M — BUG-0133) 경고 칸 테두리가 사라질 때 · 시간이 지났지만 한 단계 모드라 남겨 둠
 var _border_due: bool = false
 var _missed_tween: Tween = null             # (P8-M — BUG-0132) 못 이룬 목표를 알리기까지의 기다림
+var _missed_hidden: Array[Vector2i] = []    # 패널 · 힌트 카드에 가려 아직 반짝이지 못한 못 이룬 목표의 칸
+var _missed_fold_tween: Tween = null
 
 
 func _init() -> void:
@@ -399,7 +403,7 @@ func show_failure(explanation: FailureExplanation, counts: bool = true) -> void:
 		_missed_tween.tween_callback(_show_missed.bind(_missed_goals())).set_delay(MISSED_AFTER_SEC)
 
 
-## 비종료 경고 — 보코 머리 위 짧은 말풍선(§6.9). 패널을 띄우지 않는다. 배속에 맞춰 1.2 s 뒤 사라진다
+## 비종료 경고 — 보코 머리 위 짧은 말풍선(§6.9). 패널을 띄우지 않는다. 배속에 맞춰 1.2 s 뒤 사라진다(한 단계 모드 = 다음 단계까지 — P8-M)
 func show_warning(explanation: FailureExplanation) -> void:
 	if explanation == null:
 		return
@@ -412,8 +416,19 @@ func show_warning(explanation: FailureExplanation) -> void:
 	_layout()
 	if _warning_tween != null and _warning_tween.is_valid():
 		_warning_tween.kill()
-	_warning_tween = UiMotion.fade_out_after(warning_bubble, UiTokens.WARNING_SEC / maxf(0.5, _speed))
+	_warning_due = false
+	_warning_tween = create_tween()
+	_warning_tween.tween_callback(_on_warning_time).set_delay(UiTokens.WARNING_SEC / maxf(0.5, _speed))
 	show_warning_cells(explanation.mark_cells)
+	_kill_fold_glint()                          # 패널을 접자마자 온 경고("⚠ n" 칩) — 한 번에 하나만
+
+
+## 1.2 s가 지났다: 한 단계 모드에서 멈춰 있으면 다음 단계까지 남기고(NPC의 말 · 칸 테두리와 같게), 아니면 사라진다
+func _on_warning_time() -> void:
+	if _board_state() == ExecutionController.State.PAUSED:
+		_warning_due = true
+	else:
+		_warning_tween = UiMotion.fade_out_after(warning_bubble, 0.0)
 
 
 ## (P8-M — BUG-0133 · §6.9) 경고가 가리키는 칸에 노란 테두리(그 타일을 두른 네모). 1.2 s ÷ 배속 뒤 사라지고, 한 단계 모드에서는 다음 단계까지 남는다. 빈 목록 = 지움
@@ -582,6 +597,8 @@ func set_actor_cell(cell: Vector2i) -> void:
 func show_hint(level: int, max_level: int, text_key: String, highlight_cells: Array[Vector2i] = []) -> void:
 	hint_card.show_hint(level, max_level, text_key)
 	marks.set_hint_cells(highlight_cells)
+	_missed_hidden.clear()                      # 힌트가 먼저 — 접히는 패널이 못 이룬 칸을 반짝이지 않게
+	_kill_fold_glint()
 	if failure_panel.visible:
 		fold_failure()
 	hint_card.visible = true
@@ -787,8 +804,22 @@ func _missed_goals() -> PackedInt32Array:
 func _show_missed(goal_indices: PackedInt32Array) -> void:
 	if goal_indices.is_empty():
 		return
-	marks.show_goal_cells(_cells_of(goal_indices).filter(_is_cell_clear))
+	_missed_hidden = _cells_of(goal_indices)
+	_glint_clear_cells()
 	goals_missed.emit(goal_indices)
+
+
+## 아직 반짝이지 못한 못 이룬 칸 가운데 지금 가리지 않은 것만 반짝인다(칸마다 한 번)
+func _glint_clear_cells() -> void:
+	var clear_now: Array[Vector2i] = _missed_hidden.filter(_is_cell_clear)
+	_missed_hidden = _missed_hidden.filter(func(c: Vector2i) -> bool: return not clear_now.has(c))
+	marks.show_goal_cells(clear_now)
+
+
+func _kill_fold_glint() -> void:
+	if _missed_fold_tween != null and _missed_fold_tween.is_valid():
+		_missed_fold_tween.kill()
+	_missed_fold_tween = null
 
 
 func _is_cell_clear(cell: Vector2i) -> bool:
@@ -797,7 +828,7 @@ func _is_cell_clear(cell: Vector2i) -> bool:
 		return false
 	var r: float = marks.goal_mark_reach(cell)
 	var ring := Rect2((p as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)
-	for c: Control in [failure_panel, hint_card]:
+	for c: Control in [failure_panel, failure_chip, hint_card]:
 		if c.visible and ring.intersects(Rect2(c.position, c.size)):
 			return false
 	return true
@@ -807,6 +838,8 @@ func _stop_missed() -> void:
 	if _missed_tween != null and _missed_tween.is_valid():
 		_missed_tween.kill()
 	_missed_tween = null
+	_missed_hidden.clear()
+	_kill_fold_glint()
 	goals_missed.emit(PackedInt32Array())
 
 
@@ -1000,8 +1033,8 @@ func _on_npc_time() -> void:
 func _on_board_state(state: ExecutionController.State) -> void:
 	if state == ExecutionController.State.STEPPING or (state == ExecutionController.State.RUNNING and _npc_due):
 		hide_npc_line()
-	if state == ExecutionController.State.STEPPING or (state == ExecutionController.State.RUNNING and _border_due):
-		show_warning_cells([] as Array[Vector2i])
+	if state == ExecutionController.State.STEPPING or (state == ExecutionController.State.RUNNING and (_warning_due or _border_due)):
+		_hide_warning()
 
 
 func _board_state() -> ExecutionController.State:
@@ -1086,6 +1119,10 @@ func fold_failure() -> void:
 	failure_panel.visible = false
 	failure_chip.visible = true
 	_layout()
+	if not _missed_hidden.is_empty():                # (P8-M — BUG-0132) 패널이 가렸던 못 이룬 칸을 이제 반짝인다
+		_kill_fold_glint()
+		_missed_fold_tween = create_tween()
+		_missed_fold_tween.tween_callback(_glint_clear_cells).set_delay(MISSED_ON_FOLD_SEC)
 
 
 func unfold_failure() -> void:
@@ -1364,6 +1401,7 @@ func _hide_warning() -> void:
 	if _warning_tween != null and _warning_tween.is_valid():
 		_warning_tween.kill()
 	_warning_tween = null
+	_warning_due = false
 	warning_bubble.visible = false
 	show_warning_cells([] as Array[Vector2i])
 

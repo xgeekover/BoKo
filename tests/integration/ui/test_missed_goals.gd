@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## 그 칸이 반짝)를 알려 준다. 고치기 전에는 실패 패널의 글뿐이었다.
 ## ① 실제 실행(「실행」 클릭) — 출시 스테이지가 쓰는 목표 종류 여섯 전부(도착 · 모으기 · 건네기 · 켜기 · 그대로 두기 · 연료 남기기) + 섞인 것: 못 이룬 목표의 칸만 · 못 이룬 목표의 칩만.
 ##    이룬 목표의 칩은 그대로(그림 · 자리). 자리가 없는 목표(연료) = 칩만. 차례 = 패널이 먼저, 그다음 반짝 · 흔들림
-## ② 1280×720에서 그 칸이 패널 뒤면 반짝이지 않고(반쯤 가린 고리 없음) 칩이 알린다 ③ 움직임 줄이기 = 흔들지 않고 같은 시간 동안 멈춘 테두리 ④ 1초에 3번 넘게 깜빡이지 않음
+## ② 1280×720에서 그 칸이 패널 뒤면 반짝이지 않고(반쯤 가린 고리 없음) 칩이 알린다 → 패널이 접힐 때(「고쳐 볼게」 · 첫 고치기) **그 칸들만 한 번** 반짝인다. 목표를 남기고 끝나는
+##    출시 해답 전부(등록 데이터에서 셈)가 두 때 가운데 한 번은 보인다. 힌트 카드 · 처음 자리로 · 다음 실행이 먼저면 없음 ③ 움직임 줄이기 = 흔들지 않고 같은 시간 동안 멈춘 테두리 ④ 1초에 3번 넘게 깜빡이지 않음
 ## ⑤ 다른 실패 · 튜토리얼이 실패를 숨긴 실행 · 반짝이기 전에 「처음 자리로」 = 없음
 ## 기대값은 이 시험이 따로 센다: 못 이룬 목표 = 끝난 보드의 스냅숏과 스테이지 원본에서, 칸 = 그 엔티티 · 깃발의 자리.
 ## **실물**: 셸 전부 · 실제 모듈 4 · CodingEditorScreen · BoardOverlay · OverlayMarks · TopBar · 실행 엔진 · 평가 사슬. **대역**: TestServices.
@@ -210,6 +211,54 @@ func test_what_is_missing_shakes_and_where_it_is_glints() -> void:
 			for g: Dictionary in (st.to_dict()["goals"] as Dictionary)["list"]:
 				used[String(g["type"])] = true
 	assert_array(_sorted(kinds.keys())).override_failure_message("goal types of the shipped stages that this test does not miss").is_equal(_sorted(used.keys()))
+	await _p.close()
+	await _every_missed_tile_glints_once_on_a_small_screen()
+
+
+## 1280×720 · 목표를 남기고 끝나는 출시 해답 전부: 패널이 열려 있을 때 반짝인 칸 + 「고쳐 볼게」 뒤에 반짝인 칸 = 못 이룬 목표의 칸 전부, 같은 칸이 두 번은 없음
+func _every_missed_tile_glints_once_on_a_small_screen() -> void:
+	await _open(COMPACT)
+	var ended: int = 0
+	var shown: int = 0
+	for w: RegisteredWorld in _p.services().worlds.list_worlds():
+		for st: StageDefinition in _p.services().worlds.list_stages(w.module_id):
+			for sol: Dictionary in st.reference_solutions():
+				if String((sol["expect"] as Dictionary).get("failure_code", "")) != "goals_not_met":
+					continue
+				ended += 1
+				var tag: String = "%s %s" % [st.stage_id, sol["solution_id"]]
+				await _enter(st.stage_id, sol["program"])
+				var early: Array = (await _run_and_watch(1000))["cells"]
+				await _wait_for_the_early_glint_to_end()
+				await _click(_overlay().failure_panel.fold_button)
+				assert_bool(_overlay().failure_panel.visible).is_false()
+				var late: Array = await _glints_within(500)
+				var want: Array = []
+				var missed: Dictionary = _missed()
+				for i: int in missed.keys():
+					want.append_array((missed[i] as Array).filter(func(c: Vector2i) -> bool: return not _p.presenter().is_cell_fogged(c)))
+				assert_array(late.filter(func(c: Vector2i) -> bool: return early.has(c))).override_failure_message("%s: glints twice" % tag).is_empty()
+				assert_array(_sorted(early + late)).override_failure_message("%s: with the panel %s, after folding %s, missing are %s" % [tag, early, late, want]).is_equal(_sorted(want))
+				shown += 1 if not want.is_empty() and (early + late).size() == want.size() else 0
+	print("MISSED_GOALS_1280 ended=%d shown=%d" % [ended, shown])
+	assert_int(ended).is_greater(0)
+	assert_int(shown).is_equal(ended)
+
+
+func _wait_for_the_early_glint_to_end() -> void:
+	await _p.wait_until(func() -> bool: return _overlay().marks.get_goal_cells().is_empty(), 3000)
+
+
+## ms 동안 반짝인 칸들
+func _glints_within(ms: int) -> Array:
+	var out: Array = []
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < ms:
+		for c: Vector2i in _overlay().marks.get_goal_cells():
+			if not out.has(c):
+				out.append(c)
+		await get_tree().process_frame
+	return out
 
 
 # ------------------------------------------------------------------ ② · ③ · ④ · ⑤
@@ -225,6 +274,49 @@ func test_a_target_behind_the_panel_is_told_by_the_chip_alone() -> void:
 	assert_bool(Rect2(ov.failure_panel.position, ov.failure_panel.size).has_point(npc)).override_failure_message("the panel no longer covers the target — pick another stage").is_true()
 	assert_array(seen["cells"]).is_empty()
 	assert_array(_shaken(seen)).is_equal([0])
+
+
+## ② 첫 고치기로 접혀도 한 번 · 다시 펼쳤다 접으면 없음 · "⚠" 말풍선이 바로 뒤따르면 그쪽이 먼저(다음에 접을 때) · 힌트 카드나 처음 자리로가 먼저면 없음
+func test_the_hidden_tiles_glint_once_when_the_panel_folds() -> void:
+	await _open(COMPACT)
+	var s03: StringName = &"adventure_island.s03"
+	var forgot: Dictionary = _solution(s03, "fail_forgot_pickup")
+	var gem := Vector2i(1, 0)
+	var ov: BoardOverlay = null
+	for how: String in ["edit", "warning", "hint", "reset"]:
+		await _enter(s03, forgot)
+		ov = _overlay()
+		assert_array((await _run_and_watch(1000))["cells"]).is_empty()
+		match how:
+			"edit":
+				assert_bool(_p.session().get_program().apply(EditOp.remove_node(_p.session().get_program().get_main()[0].node_id)).ok).is_true()
+				assert_array(await _glints_within(500)).override_failure_message("the first edit folds the panel but the gem does not glint").is_equal([gem])
+				await _wait_for_the_early_glint_to_end()
+				await _click(ov.failure_chip)                                              # 다시 펼쳤다
+				assert_bool(ov.failure_panel.visible).is_true()
+				await _click(ov.failure_panel.fold_button)                                 # 다시 접는다
+				assert_array(await _glints_within(500)).override_failure_message("glints again").is_empty()
+			"warning":
+				var bump := FailureExplanation.new()
+				bump.message_key = "core.warn.blocked.wall"
+				bump.mark_cells = [Vector2i(2, 0)]
+				ov.fold_failure()
+				ov.show_warning(bump)
+				assert_array(await _glints_within(500)).override_failure_message("two marks at once").is_empty()
+				ov.unfold_failure()
+				ov.fold_failure()
+				assert_array(await _glints_within(500)).is_equal([gem])
+			"hint":
+				await _click(_p.screen.control_bar.hint_button)
+				assert_bool(ov.hint_card.visible).is_true()
+				assert_array(await _glints_within(500)).is_empty()
+				ov.hide_hint()
+				ov.unfold_failure()
+				ov.fold_failure()
+				assert_array(await _glints_within(500)).override_failure_message("the hint came first").is_empty()
+			"reset":
+				await _click(_p.screen.control_bar.reset_button)
+				assert_array(await _glints_within(500)).is_empty()
 
 
 ## ③ 흔들지 않고, 보드의 고리와 같은 시간 동안 멈춘 테두리 — 못 이룬 목표의 칩에만
