@@ -58,7 +58,11 @@
 | 0129 | `test_pressing_run_before_the_reward_shows_the_reward_once` | 〃 |
 | 0131 | `test_a_picked_block_is_lifted_and_its_new_place_sparkles` | `tests/unit/presentation/editor_blocks/test_pick_and_snap.gd` |
 
+돌린 것(headless · 격리 HOME · 전체 CI는 돌리지 않음): `tests/integration/{ui,coding,app,scene,localization,hooks}` · `tests/unit/presentation` = 166 suite 897 시험, `tests/unit/tools/test_uxh_check.gd`, `tests/integration/save` · 모듈 흐름 둘 · W1 처음부터 끝까지 = 46 시험, W2 ~ W4와 게임 전체(44 스테이지) 처음부터 끝까지 = 2 시험 — 실패 0. 창에서 `tests/ui/test_block_editor_scenarios.gd` 통과. `check_layers.sh` · `i18n_check.gd` 위반 0.
+
 **고친 기존 단언 하나**: `test_execution_safety.gd` ES-T14의 연타(mash) 경우. 전에는 "보상이 뜨지 않음"을 기대했다. BUG-0129의 원칙대로면 연타에도 그 성공의 보상이 하나 뜬다 → 연타 = 1, 떠난 화면 = 0.
+
+그림: `build/scratch/L/shots/` 73장(커밋 안 함 — 실제 창에서 화면을 논리 크기 SubViewport에 세워 찍음). `fall_*` 구멍 · `loop_*` 되풀이 · `ended_*` 여기서 끝났어 · `value_*` 값 · `warn_*` 경고 · `inside_loop_*` · `function_*` · `offscreen_*` · `drag*` 집기와 끼움 · `bar_*` 제어 바. 이름 끝 `_moving` = 움직이는 도중, `_hc` = 고대비, `_reduced` = 움직임 줄이기, `_large` = 큰 글자.
 
 ## 5. 성능
 
