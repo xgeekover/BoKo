@@ -59,6 +59,7 @@ var fog_hidden: bool = false
 var entity_id: String = ""
 var entity_type: StringName = &""
 var cell: Vector2i = Vector2i.ZERO
+var npc_id: StringName = &""         # (P8-M) npc만: 배치 params.npc_id — 보드 위 말풍선이 이름 · 얼굴을 찾는다
 var state: StringName = &""
 var collected: bool = false
 ## (P8-H) 구름 발판: 지금은 있고 다음 박자에 없다(BoardPresenter가 박자마다 넣는다 — 다른 종류는 언제나 false)
@@ -122,8 +123,9 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 			if String(params.get("orientation", "NS")) == "EW":
 				_moving.rotation.y = PI * 0.5
 		&"npc":
+			npc_id = StringName(String(params.get("npc_id", "")))
 			if rig_factory != null:
-				_rig = rig_factory.create_npc(StringName(String(params.get("npc_id", ""))))
+				_rig = rig_factory.create_npc(npc_id)
 				_rig.rotation.y = PI          # 보코 쪽(남쪽 카메라)을 본다
 				_body.add_child(_rig)
 		&"obstacle":
