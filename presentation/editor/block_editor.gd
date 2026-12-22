@@ -150,7 +150,7 @@ var _reason: ConditionExplanation = null  # 아이가 눌러 연 판단 까닭(�
 var _reason_node: String = ""             # 그 까닭을 연 블록(같은 블록을 다시 누르면 닫는다)
 var _reason_opening: bool = false         # (BUG-0122) 지금 막 여는 중 — 이때 한 번만 쉬는 중이어도 보이게 넘긴다
 var _run_edited: bool = false             # 마지막 실행 뒤 프로그램을 고쳤다 — 지난 판단 까닭을 더 보이지 않는다
-# (P8-L) 문제가 난 블록 — {id, own(그 블록 내용), parent, slot, before, after} · 실패는 + marker · note(말풍선 [키, 인수, 그림])
+# (P8-L) 문제가 난 블록 — {id, own(그 블록 내용), parent, slot, before, after} · 실패는 + note(말풍선 [키, 인수, 그림]) · on(지금 보이나)
 var _failure: Dictionary = {}             # 실패한 블록 하나(빈 사전 = 없음) — 다음 실행 · 처음 자리로까지
 var _warned_blocks: Dictionary = {}       # 경고가 난 블록 node_id → 기록
 var _lively_id: String = ""               # 1.04배 · 별 맥박이 붙은 블록(도는 동안의 지금 블록 — 움직임 줄이기면 "")
@@ -470,7 +470,6 @@ func show_failure(e: FailureExplanation) -> bool:
 	if e == null or e.block_marker == &"" or block_view(e.node_id) == null or _program == null or _program.find_node(e.node_id) == null:
 		return false
 	_failure = _record_block(e.node_id)
-	_failure["marker"] = e.block_marker
 	_failure["note"] = failure_note(e)
 	highlight("")
 	_apply_problem_marks()

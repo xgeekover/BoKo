@@ -915,6 +915,7 @@ func _on_warnings() -> void:
 		return
 	var e: FailureExplanation = _warnings.pop_front()
 	_warnings.push_back(e)
+	board_frame.get_overlay().fold_failure()                 # 실패 패널이 보코 머리 위 말풍선과 그 칸을 덮는다 — 칩으로 접어 두면 다시 펼칠 수 있다
 	board_frame.get_overlay().show_warning(e)
 	board_frame.get_overlay().marks.show_goal_cells(e.mark_cells)
 	editor.flash_warning(e.node_id)
