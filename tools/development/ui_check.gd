@@ -439,7 +439,7 @@ static func _picture_under(parent: Node, above: Node, c: Control) -> bool:
 
 
 static func _backdrop_flat(k: Control) -> StyleBoxFlat:
-	for box_name: StringName in ([&"normal", &"panel"] if k is BaseButton else [&"panel"]):
+	for box_name: StringName in ([&"normal", &"panel"] if k is BaseButton or k is LineEdit else [&"panel"]):
 		if k.has_theme_stylebox(box_name):
 			var sb: StyleBox = k.get_theme_stylebox(box_name)
 			if sb is StyleBoxFlat and (sb as StyleBoxFlat).draw_center and (sb as StyleBoxFlat).bg_color.a >= BACKDROP_ALPHA_MIN:
@@ -470,7 +470,8 @@ static func _text_modulate(c: CanvasItem, k: CanvasItem) -> Color:
 	return m
 
 
-## 글이 있는 보이는 컨트롤(Label · Button — 끈 단추 제외)마다 글자–바탕 대비. → {"n", "min", "min_at", "below": [줄], "no_bg", "need"}.
+## 글이 있는 보이는 컨트롤(Label · Button · 글 칸 LineEdit — 끈 단추 제외)마다 글자–바탕 대비. 글 칸은 쓴 글, 비었으면 자리 글을 재고, 반투명 칸이면 뒤 색과 섞은
+## 보이는 색으로 본다(BUG-0115 — 60 % 검정 칸이 카드 위에서 회색으로 보여 글이 흐린데 글 칸을 재지 않아 놓쳤다). → {"n", "min", "min_at", "below": [줄], "no_bg", "need"}.
 ## need = 고대비면 CONTRAST_HIGH(7) · 아니면 단추(굵은 글) 24 px 이상 CONTRAST_LARGE(3) · 그 밖 CONTRAST_TEXT(4.5)
 static func text_contrast(root: Node, where: String, high_contrast: bool) -> Dictionary:
 	var out: Dictionary = {"n": 0, "min": INF, "min_at": "", "min_detail": "", "below": PackedStringArray(), "no_bg": 0}
@@ -481,12 +482,18 @@ static func text_contrast(root: Node, where: String, high_contrast: bool) -> Dic
 		if not c.is_visible_in_tree() or not visible_rect(c, root).has_area():
 			continue
 		var text: String = ""
+		var color_name: StringName = &"font_color"
 		if c is Label:
 			text = (c as Label).text
 		elif c is Button:
 			if (c as Button).disabled:
 				continue
 			text = (c as Button).text
+		elif c is LineEdit:
+			text = (c as LineEdit).text
+			if text.is_empty():
+				text = (c as LineEdit).placeholder_text
+				color_name = &"font_placeholder_color"
 		else:
 			continue
 		if text.strip_edges().is_empty():
@@ -496,7 +503,11 @@ static func text_contrast(root: Node, where: String, high_contrast: bool) -> Dic
 			out["no_bg"] = int(out["no_bg"]) + 1
 			continue
 		var bg: Variant = backdrop_color(c)
-		var fg: Color = c.get_theme_color(&"font_color") * _text_modulate(c, k)
+		if k is LineEdit and _backdrop_flat(k).bg_color.a < 1.0:
+			var under: Variant = backdrop_color(k, true)
+			if under != null:
+				bg = (under as Color).lerp(bg as Color, _backdrop_flat(k).bg_color.a)
+		var fg: Color = c.get_theme_color(color_name) * _text_modulate(c, k)
 		var seen: Color = (bg as Color).lerp(Color(fg.r, fg.g, fg.b, 1.0), clampf(fg.a, 0.0, 1.0))
 		var ratio: float = contrast_ratio(seen, bg as Color)
 		var size: int = c.get_theme_font_size(&"font_size")

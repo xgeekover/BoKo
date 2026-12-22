@@ -1,4 +1,4 @@
-# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.23, Phase 8 — Core 0.3.5 새 공개 이름; v0.9.22 Phase 7 단계 6 — 정본 맞춤: 셰이더 살려 두기 · 미리 그리기 계약 · 메뉴 화면 미리 읽기 · 저장소 경로 길이)
+# BoKo ARCHITECTURE — 기술 아키텍처 (v0.9.24, Phase 8 — Core 0.3.5 새 공개 이름 · 결과 소리 · 성공 말풍선 · 블록 아이콘 확인; v0.9.22 Phase 7 단계 6 — 정본 맞춤: 셰이더 살려 두기 · 미리 그리기 계약 · 메뉴 화면 미리 읽기 · 저장소 경로 길이)
 
 | 항목 | 내용 |
 |---|---|
@@ -2397,6 +2397,9 @@ static func npc_voice_pitch(npc_id: StringName) -> float: ...
 # --- v0.9.19 보조(Queen D-116 CR-I0-2 — P6-I0 CR-SN-4, 위 계약 불변) ---
 func stop_all_sound() -> void: ...     # 끝낼 때: 음악·효과음·보드 소리 대기열을 페이드 없이 바로 멈추고 재생 객체를 놓는다 + 곡 참조 비움(music_changed("")). App.stop_sound_then이 부른다
 func is_any_playing() -> bool: ...     # 지금 소리를 내는 플레이어가 있나(효과음 풀 · 음악 — 시험·진단)
+# --- v0.9.24 결과 소리(BUG-0111 — P8-J, 더하기만) ---
+static func result_key(success: bool, stars: int) -> StringName: ...   # 성공 = 별 수별 success_1~3, 실패 = fail
+func play_result(success: bool, stars: int, presenter: BoardPresenter) -> void: ...   # 퍼즐 화면이 실행마다 한 번. 앞 보드 소리가 남아 있으면 그 뒤에(UI_UX_SPEC 6.14절 ⑤)
 ```
 
 **AudioManager P6 규칙**(v0.9.17): ① `ui_press` 이름은 없다 — 버튼 누름 = `core.sfx.ui_tap` 하나(UI_UX_SPEC §6.14를 코드 이름으로 맞춤) ② 효과음 표 `SFX_TABLE`(재생 음량·시작 위치)에 새 키 31을 넣는 것은 그 파일과 같은 커밋(P6-SN) ③ `set_focus_muted` P6 = Master만이 아니라 Music·Sfx·Voice 함께(지금처럼 Master 음소거로 충분하면 그대로 — 결과 동작만 계약: 창이 뒤로 가면 모든 소리 0, 읽어 주기 `stop()` — §5.8.1 SP-5) ④ 버스 배치 파일(`default_bus_layout.tres`)은 만들지 않는다 — 실행 중 버스 만들기 그대로(필터 = Music 버스의 AudioEffectLowPassFilter 하나를 그때 더한다). ⑤ **출력 없음(v0.9.18 — P6-SN N-SN-16, 단계 1.5 브리프 5절 9)**: 오디오 드라이버가 출력 없는 드라이버(`Dummy` — 헤드리스 CI·벤치·출력 장치 없는 PC)면 플레이어에 스트림·음량만 걸고 재생은 하지 않는다(종료 때 재생 객체가 남지 않게 — 어차피 들리지 않음). 기록·곡 고르기·페이드·소리 결 상태는 그대로 ⑥ 끝 화면 음악 = 한 곡(`core.music.ending` — 메들리는 미룸, Queen D-114 Q-SN-2 · GAME_DESIGN §10.3). ⑦ **구현 세부(v0.9.19 — Queen D-116, P6-SN N-SN-02 · 06 · 07 · 11 · 13 — GAME_DESIGN §10.3에 같은 값)**: 곡 = `route_requested`에서 미리(전환 구름 동안) 교차 페이드 1.0 s, `state_changed`에서 다시 맞춤(같은 곡이면 그대로) · 소리 결 = Music 버스 저역 통과 3,000 Hz + 음악 플레이어 −3 dB ↔ 풀림 0 dB, 0.5 s(−3 dB는 플레이어 음량에 — 버스 음량 = 설정 값) · 보드 사건 소리 = 그 사건 첫 단계 시작 시각 ÷ 표현 속도에 낸다(늦은 소리 대기열은 트리 일시정지면 멈춤, 그 사이 세대가 바뀌거나 표현이 다시 맞춰지면 버림) · 창 떠남 = AudioManager가 `NOTIFICATION_APPLICATION_FOCUS_OUT/IN`을 직접 받아 `audio.mute_when_unfocused`면 Master 음소거 + 읽어 주기 `stop()` · 업적 소리 `core.sfx.achievement` = AudioManager가 `achievement_unlocked`를 직접 듣고 낸다(토스트 쪽은 소리를 내지 않음).
@@ -3103,6 +3106,10 @@ signal together_accepted()
 signal together_declined()
 func show_together_offer(npc_name_key: String, body_color: Color) -> void: ...
 func set_hint_presenter(npc_name_key: String, body_color: Color) -> void: ...   # 힌트 카드 머리 = 그 NPC. 빈 키 = 기본 안내 얼굴
+# v0.9.24 성공 말풍선(P8-J — UI_UX_SPEC 6.11절 3항, 더하기만)
+signal result_skip_requested()                                    # 성공 말풍선 · 배너가 떠 있을 때 보드를 누름 → 화면이 바로 보상으로
+func show_success(line_key: String, npc_name_key: String = "", npc_color: Color = Color.WHITE) -> void: ...   # 조회 success_key · success_speaker_key · is_success_shown
+# 화면 쪽: CodingEditorScreen.show_success_line · success_speaker · skip_to_reward · 정적 mentions_name / TopBar 정적 world_name_key · stage_number_text
 
 # presentation/puzzle/board_presenter.gd — 안개(UI_UX_SPEC §6.16 — 표현 전용, DATA_MODEL §7.12 fog_radius · fog_reveal)
 class_name BoardPresenter
@@ -3699,6 +3706,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-12-21 | 0.9.21 | **Phase 7 단계 6 정본 맞춤**(Queen D-155 — `docs/phase-reports/PHASE7_STEP6_BRIEF.md` P7-T2 4 · 6번 · 3번, 반영 P7-T2(Queen 배정) — 메모 `docs/phase-reports/PHASE7_NOTES_T2.md`, ADR-0024 2026-12-19 · 2026-12-20 개정이 "ARCHITECTURE 표에는 단계 6 정본 맞춤 때 더함"으로 남긴 몫): §5.14.3 SceneManager 보조 `GROUP` · `WARMUP_METHOD` · `get_shader_keeper` · `keep_shaders_from(root)` · `get_warmup_log` · `is_holding_cover`(구현 P7-LK · P7-I1 — 지금 코드 그대로) · 화면 계약 `make_warmup() -> Node`(새 · 부모 없는 노드 → 소유 넘김 · 위반이면 경고 + 건너뜀(해제 안 함) · 그 노드가 한 틀 그려진 뒤에만 데워짐 — 단계 6 방어, 구현 P7-F와 같은 계약) · ShaderKeeper 선언(상한 512 · 앱 수명 — BUG-0094) · §7.4 SC-9(셰이더 살려 두기) · SC-10(덮개 틀 차례 · 미리 그리기) · §10.2 모듈 제작 메모 이름 `modules/*/readme.md`(MODULE_SYSTEM 2.1절 v0.7.23과 맞춤 — `export_presets.cfg` · 내보내기 결과 같음) · 저장소 경로 길이 ≤ 230자(CI `C4_paths` · 판정 PL1 경고 — D-145). 공개 계약 시그니처 불변(보조 줄 · 기록만) | P7-T2 |
 | 2026-12-21 | 0.9.22 | **P7-F 구현 반영**(Queen D-159 — P7-F 메모 `docs/phase-reports/PHASE7_NOTES_F.md` 4 · 5절 · 변경 요청 CR-F-4 · 확인 요청 Q-F-1 받음, 반영 P7-T2(Queen 배정) — 메모 `docs/phase-reports/PHASE7_NOTES_T2.md` 9.4절, ADR-0024 2026-12-21 개정 줄 보충): §5.14.3 SceneManager ④ **메뉴 화면 미리 읽기**(`WARM_SCREENS` 설정 · 배움 노트 · 보코 상태 — 앱에서 처음 덮개 연출이 있는 전환의 미리 그리기 차례에 한 번 core 범위 스레드 로딩 · 노드 없음 · 기다리지 않음 · 진단 `get_warmed_screens()` · 배움 노트 탭 쪽은 처음 고를 때 짓기 — ADR-0024 "닫으면 해제"와 부딪히지 않음: 리소스만 core 범위) · 미리 그리기 ③ "그려진 뒤에만 데워짐"의 **headless 예외**(그린 틀 0 = 그린 것) · 시험 손잡이 `frames_drawn_source` · 위반 원인 다섯(`has_parent` · `in_tree` · `reused` · `freed` · `not_a_node` — 경고 code `warmup_contract`) · 진단 기록 칸(`attached` · `drawn` · `skipped`) · §7.4 SC-10 ④. 시그니처는 코드(`presentation/app/scene_manager.gd` — Core 0.3.4) 그대로, 계약 불변 · 더하기만 | P7-T2 |
 | 2026-12-22 | 0.9.23 | **Core 0.3.5 새 공개 이름**(Queen D-176 — 메모 `docs/phase-reports/PHASE8_NOTES_E.md` 4절 · `PHASE8_NOTES_H.md` 5절 · `PHASE8_NOTES_G.md` 5절): §5.11 다음 문장 미리 보기 둘 · §7.2 BlockEditor · BoardOverlay · BoardPresenter 더한 이름 · 상단 바 `bind_stage`(서비스 · 스테이지 · 목표 칩이 부를 곳 — 목표 칩 신호의 인수가 번호 목록이 됨) · §5.14.3 메뉴 · 월드맵의 보코 |
+| 2026-12-22 | 0.9.24 | **Core 0.3.5 단계 5**(Queen D-179 — 메모 `docs/phase-reports/PHASE8_NOTES_J.md` 4절 · `PHASE8_NOTES_K.md` 7절): §5.15 AudioManager `play_result` · `result_key`(BUG-0111) · §7.2 BoardOverlay 성공 말풍선 · 조립 루트 `CompositionRoot.missing_block_icons`(CODING_ENGINE REG-04 — 없는 아이콘 = 부팅 오류) |
 
 ---
 

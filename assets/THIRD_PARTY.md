@@ -62,7 +62,7 @@
 | `assets/audio/sfx/foot_grass.tres` | 발소리 묶음 리소스(AudioStreamRandomizer — 위 Kenney 발소리 5개를 무작위·음높이 ±로 고름) | BoKo · 2026-11-30(P2-A) | 저장소와 같음 · 게임 빌드에 포함(소리 자체는 위 표의 CC0 파일) |
 | `assets/ui/icons/blocks/` | 블록 아이콘 SVG 30개(`<block_id>.svg` — CODING_ENGINE §1.1, UI_UX_SPEC §7.6: 48 격자·둥근 굵은 선·한 색, 참고 서비스 아이콘을 따라 그리지 않음) | BoKo · 2026-12-07(P3 척추, 생성 스크립트로 그린 단순 기하 도형) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/ui/icons/editor/` | 블록 편집기 아이콘 SVG(해 보기·기록하기·삭제·되돌리기 등 — UI_UX_SPEC §5·§7.6) — 2026-12-14 51개 | BoKo · 2026-12-07(P3-F `160997c`, 그 뒤 P3-J `af79e6a` · P4-R `49f1b7a`가 더함 — 접두어는 Queen이 미리 등록, D-058) | 저장소와 같음 · 게임 빌드에 포함 |
-| `assets/ui/icons/ui/` | 퍼즐 화면·제어 바·메뉴 아이콘 SVG(UI_UX_SPEC §6·§7.6) — 2026-12-14 75개 | BoKo · 2026-12-07(P3-V `41c16d7`, 그 뒤 P4-U `962e784` 등이 더함 — 접두어는 Queen이 미리 등록, D-058) | 저장소와 같음 · 게임 빌드에 포함 |
+| `assets/ui/icons/ui/` | 퍼즐 화면·제어 바·메뉴 아이콘 SVG(UI_UX_SPEC §6·§7.6) — 2026-12-22 86개 | BoKo · 2026-12-07(P3-V `41c16d7`, 그 뒤 P4-U `962e784` 등이 더함 — 접두어는 Queen이 미리 등록, D-058) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/audio/sfx/boko_synth/` | Core 0.3.0 새 효과음(GAME_DESIGN §9.9 `core.sfx.*` 31개 — 코드로 합성한 16비트 모노 44.1 kHz WAV, 가져오기 기본 QOA 압축. 파일 목록은 아래 문단) | BoKo · 2026-12-13(P6-SN — `tools/development/audio/synth_sfx.py`가 만든다: 파이썬 표준 라이브러리만, 고정 시드·매개변수 → 다시 만들면 같은 바이트, `--check`로 확인. 외부 녹음·샘플을 쓰지 않는다) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/ui/icons/cosmetics/` | 꾸미기 아이콘 SVG(`<name>.svg` — DATA_MODEL "Core 카탈로그 꼴" `icon` 경로, UI_UX_SPEC §7.6 아이콘 규칙) — Core 19개 | BoKo · 2026-12-13(P6-AR `d202ccb` — 48 격자 · 잉크 + 강조 한 색 · `svg/scale` 2.0. 접두어는 P6-S가 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |
 | `assets/ui/icons/achievements/` | 업적 배지 아이콘 SVG(`<name>.svg` — 같은 규칙) — Core 21개 | BoKo · 2026-12-13(P6-AR `d202ccb` — 같은 규칙. 접두어는 P6-S가 미리 등록) | 저장소와 같음 · 게임 빌드에 포함 |

@@ -2,7 +2,7 @@
 """릴리스 도구 자체 시험 — 멀쩡한 견본은 통과하고 **일부러 깨뜨린 견본은 반드시 떨어지는지**(P8-P). 부르는 곳 = tests/unit/tools/test_release_tools.gd.
 
 견본은 실행할 때 임시 폴더에 만든다(커밋된 이진 견본 없음): 작은 git 저장소 + 그 커밋에서 만든 PCK(형식 4 — 엔진 꼴 그대로 손으로 씀) + 깨뜨린 PCK들.
-실물 = 도구(check_release_pck.py · package_release.py · make_notices.py · judge_smoke.py · godot_templates.sh) · git · hdiutil(macOS). 대역 = 저장소 ·
+실물 = 도구(check_release_pck.py · package_release.py · make_notices.py · make_guides.py · judge_smoke.py · godot_templates.sh) · git · hdiutil(macOS). 대역 = 저장소 ·
 PCK · 템플릿 묶음 · 패키지 파일(내용은 짧은 글). 스모크 로그 견본(smoke/)은 실제 내보낸 앱의 헤드리스 실행에서 옮긴 것이다.
 사용: python3 -I tests/fixtures/release/release_checks.py <임시 폴더> [시험 묶음 이름…]   끝 줄 `RELEASE_CHECKS RESULT: PASS|FAIL ran=<n> failed=<n> skipped=<n>`
 """
@@ -691,6 +691,49 @@ class Templates(unittest.TestCase):
         self.assertEqual((code, "template_version_mismatch" in text), (1, True), text)
         code, text = self.tool("install", "--dir", self.folder(skip="macos.zip"), "--home", os.path.join(TMP, "h4"))
         self.assertEqual((code, "extract_failed:macos.zip" in text), (1, True), text)
+
+
+class Guides(unittest.TestCase):
+    """보호자용 PDF의 글(인쇄 앞 단계 — 브라우저 없이): 실제 안내 둘은 통과하고, 깨진 꼴은 글자가 깨진 채 나가지 않고 떨어진다."""
+
+    def root(self, change=None):
+        root = os.path.join(TMP, "guides")
+        shutil.rmtree(root, ignore_errors=True)
+        shutil.copytree(os.path.join(REPO, "docs", "release", "images"), os.path.join(root, "docs", "release", "images"))
+        put(root, "core/domain/common/core_info.gd", open(os.path.join(REPO, "core/domain/common/core_info.gd"), encoding="utf-8").read())
+        for lang in ("ko", "en"):
+            with open(os.path.join(REPO, "docs", "release", "INSTALL_%s.md" % lang), encoding="utf-8") as h:
+                text = h.read()
+            put(root, "docs/release/INSTALL_%s.md" % lang, change(text) if change and lang == "ko" else text)
+        return root
+
+    def make(self, root):
+        out = os.path.join(root, "out")
+        code, text = py("make_guides.py", "--repo", root, "--out", out, "--html-only")
+        return code, text, out
+
+    def test_real_guides(self):
+        code, text, out = self.make(self.root())
+        self.assertEqual((code, "RESULT: PASS" in text, "files=2 pictures=6" in text), (0, True, True), text)
+        for name in sorted(os.listdir(out)):
+            with open(os.path.join(out, name), encoding="utf-8") as h:
+                body = h.read().split("<body>")[1]
+            for left in ("**", "](", "| ", "M-4", "W-", "만드는 사람에게", "For the makers", "그림 자리", "Picture goes here", "INSTALL_ko.md", "INSTALL_en.md", TMP, REPO):
+                self.assertNotIn(left, body, name)
+            self.assertEqual(body.count("<img "), 3)
+            self.assertIn("확인 못 함" if "_ko" in name else "not checked", body)
+
+    def test_broken_guides(self):
+        for change, want in ((lambda t: t.replace("## 만드는 사람에게", "## 메모"), "makers_part_missing"),
+                             (lambda t: t.replace("BoKo-0.", "BoKo-9.", 1), "version_in_guide"),
+                             (lambda t: t.replace("images/mac_1_open_dmg.png", "images/none.png"), "picture_missing"),
+                             (lambda t: t.replace("images/mac_1_open_dmg.png", "../../core/domain/common/core_info.gd"), "picture_missing"),
+                             (lambda t: t.replace("## 먼저 알아 두세요", "## 먼저 **알아 두세요"), "unknown_inline"),
+                             (lambda t: t.replace("## 먼저 알아 두세요", "[누르기](어디로)\n\n## 먼저 알아 두세요"), "unknown_inline"),
+                             (lambda t: t.replace("| 맥(macOS) |", "| 맥 | (macOS) |"), "bad_table"),
+                             (lambda t: t.replace("## 먼저 알아 두세요", "    들여 쓴 글\n\n## 먼저 알아 두세요"), "unknown_indent")):
+            code, text, _out = self.make(self.root(change))
+            self.assertEqual((code, "RESULT: FAIL" in text, want in text), (1, True, True), want + text)
 
 
 def main(argv):

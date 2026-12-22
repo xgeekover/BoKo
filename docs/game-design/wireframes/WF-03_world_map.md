@@ -30,7 +30,7 @@
 | 섬(3D) | 화면 투영 ≥ 240 px 폭 | `map.map_anchor` 자리, 월드 `theme.palette`로 절차 생성 | 열림 / 잠김(구름+🔒) / 완료(깃발 ✓) / 선택(살짝 떠오름+테두리 빛) · **보코는 고른 섬 위**(잠김 · 쉬는 섬이면 마지막에 섰던 섬에서 그쪽을 봄. 섬을 바꾸면 0.55 s 뛰어 건너감, 움직임 줄이기면 즉시 — Core 0.3.5) | 클릭·←→ = 선택(카메라 500 ms 이동, 움직임 줄이기면 즉시) |
 | 섬 이름표 | 2D, 섬 위 | `<module>.world.name`(manifest `display_name`) + ⭐ n/m | 잠김이면 이름 대신 "???"는 쓰지 않고 이름 그대로(기대감) | — |
 | 해금 조건 칩 | 최대 2개 | `core.unlock.<type>`(예 `core.unlock.world_completed` = "{world}을(를) 끝내면 열려", `core.unlock.stars_total_at_least` = "⭐ {stars}개 모으면 열려") | 잠김만 | — |
-| 섬 카드 | 1040×200 | `tagline_key` · 별 · 진행 막대 | 잠김 섬 선택 시 「들어가기」 비활성 + 조건 문장 | 「들어가기」 → `GameManager.enter_world(world_id)` · 「스테이지 목록」 → `UIManager.push(stage_select, {world_id})` |
+| 섬 카드 | 1040×200 | `tagline_key` · **섬 설명**(manifest `description` — 머리줄 아래 제 줄, 잠긴 섬에도 보이고 쉬는 중 섬은 없음. v0.4.25 — REQ-MOD-029) · 별 · 진행 막대 | 잠김 섬 선택 시 「들어가기」 비활성 + 조건 문장 | 「들어가기」 → `GameManager.enter_world(world_id)` · 「스테이지 목록」 → `UIManager.push(stage_select, {world_id})` |
 | 🎬 이야기 보기(v0.4.11 — P4-U N-U03: 버튼 범주 ko ≤ 6자라 「이야기 다시 보기」·「스테이지 목록」을 「이야기 보기」·「스테이지」로) | 240×64 | `core.ui.map.replay_story` | 그 섬에 한 번 들어간 뒤(`progress.worlds.<id>.first_entered_at` 있음)이고 그 월드에 `hub.intro_cutscene`이 있을 때만 보임 — v0.4.13: **또는** 그 월드 완료 기록이 있고 `completion.cutscene`이 있을 때(오른쪽 칸) | → 그 섬 허브로 전환 후 첫 진입 컷신을 다시 재생(W1이면 오프닝 이야기 — WF-01 §3, UI_UX_SPEC §2.4), 끝나면 그 허브에 머묾. 진행·보상 변화 없음. **v0.4.13(P5 — 월드 완료 흐름)**: 그 섬의 완료 컷신(`completion.cutscene`)도 볼 수 있으면(그 월드 완료 기록이 있을 때) 이 단추가 위로 작은 고르기 칸을 연다 — 「처음 이야기」(`core.ui.map.story_intro`) · 「마지막 이야기」(`core.ui.map.story_complete`), 각 240×64, ↑↓·Enter, Esc = 닫기. 「마지막 이야기」 = `GameManager.replay_world_complete`(전이표 T6c — 허브에서 trigger `world_complete`로 틀고 그 허브에 머묾, 끝 화면·월드맵 이동 없음). 하나만 볼 수 있으면 고르기 칸 없이 바로 그것. 보이는 조건 = 둘 중 하나라도 볼 수 있을 때 |
 | 좌우 화살표 | 64×64 | ◀ ▶(아이콘만 — 툴팁 `core.ui.map.prev/next`) | 섬이 한 화면(최대 6개)보다 많을 때만 | 섬 목록 이동 |
 
@@ -55,3 +55,4 @@
 | 2026-12-11 | UI_UX_SPEC v0.4.13(P5-S — Phase 5 착수 계약, Queen D-095 Q-P5-3): 「🎬 이야기 보기」 = 오프닝·완료 컷신 고르기 칸(완료 기록이 있을 때) · 완료 컷신 다시 보기 = `replay_world_complete`(T6c) |
 | 2026-12-13 | UI_UX_SPEC v0.4.18(P6-ID — Phase 6 단계 1.5 정본 동기화, Queen D-114·D-115): 위 막대가 넘칠 때만 👕 → ⚙ → ← 차례로 아이콘만, 그다음 제목 숨김(Q-CS-4 · N-CS-10) |
 | 2026-12-14 | UI_UX_SPEC v0.4.19(P6-ID2 — Phase 6 단계 6 정본 동기화 2, Queen D-116): 위 막대 👕 · 📖 목적지 — 📖 = push(탭 blocks · stage_id 없음)(CR-I0-6) · 👕 글 키 `core.ui.character`(CR-I0-7) |
+| 2026-12-22 | UI_UX_SPEC v0.4.25(Core 0.3.5 — P8-K, Queen D-179): 섬 카드에 섬 설명 한 줄(REQ-MOD-029) |

@@ -147,6 +147,7 @@ func test_the_nickname_field_is_readable() -> void:
 			problems.append("%s: text is %d px, WF-01 says 30" % [where, field.get_theme_font_size(&"font_size")])
 	s.settings.set_value(&"accessibility", &"high_contrast", false)
 	assert_int(fills.size()).is_equal(2)
+	assert_bool(field.context_menu_enabled).is_false()   # 엔진 기본 메뉴(어두운 영어 창)를 띄우지 않는다
 	assert_array(Array(problems)).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(problems)]).is_empty()
 
 

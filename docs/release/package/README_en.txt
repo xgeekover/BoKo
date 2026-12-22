@@ -17,17 +17,20 @@ Follow the steps below only if someone you know gave you the file directly.
 
  1. Double-click the dmg file to open it.
  2. In the window that opens, drag BoKo onto the Applications folder.
+    Do not open the BoKo inside that window.
  3. In the menu at the very top of the screen, click Go, then Applications.
  4. Double-click BoKo. When the "Not Opened" window appears, click Done,
     the lower button. Do not click the blue Move to Trash button.
  5. Click the Apple menu (top left), then System Settings,
     then Privacy & Security.
  6. Scroll down to "Security" and click Open Anyway next to BoKo.
- 7. If you are asked once more, click Open Anyway.
+ 7. If you are asked once more, click Open Anyway or Open.
     If you are asked for a password or fingerprint, do the same as when
     you log in to your Mac. On a child's account you may need a
     grown-up's (administrator) password.
  From now on, just double-click BoKo.
+ On macOS 14 or earlier, instead of 4 to 7: right-click BoKo, click Open,
+ then Open again.
 
 
 * Windows (we have not opened it on Windows yet; your screen may differ)
@@ -47,6 +50,8 @@ Follow the steps below only if someone you know gave you the file directly.
  1. Extract the tar.gz file you received.
  2. In the BoKo folder, double-click BoKo.x86_64.
     It must stay in the same folder as BoKo.pck.
+ 3. If it does not start, open the properties of BoKo.x86_64 and allow it
+    to run as a program.
 
 
 * Stop if you see one of these
@@ -65,8 +70,12 @@ Follow the steps below only if someone you know gave you the file directly.
    Mac      ~/Library/Application Support/BoKo
    Windows  %APPDATA%\BoKo
    Linux    ~/.local/share/BoKo
+ To open it: on a Mac, in Finder choose Go, then Go to Folder; on Windows
+ press the Windows key + R. Then type the text above.
  You can also see the place in the game under Grown-ups.
  The only personal detail in it is the nickname your child picks.
+ There is one set of progress for each computer login. If two children play,
+ give each their own login.
 
 
 * Internet, accounts, ads and payments
@@ -80,6 +89,8 @@ Follow the steps below only if someone you know gave you the file directly.
  In the progress folder above, open the logs folder and send the file
  boko.log to the person who gave you the game.
  It does not contain your child's nickname.
+ If the folder does not exist, the game has never started. Take a photo of
+ the screen and send that instead.
 
 
 * Removing BoKo

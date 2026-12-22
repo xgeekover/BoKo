@@ -1063,8 +1063,8 @@ stateDiagram-v2
 | `core.sfx.npc_voice` | NPC 말풍선 | 알아들을 수 없는 귀여운 옹알이 — 실제 말 녹음 없음. **v0.4.10(P6 단계 0 — 키 하나)**: 옛 초안 `npc_voice_<id>`는 Core 키에 모듈 NPC 이름이 들어가 R-8과 부딪혀 키를 하나로 줄였다. NPC마다 다른 소리 = 음높이만 — `npc_id` 문자열의 결정적 해시로 0.85~1.25배(같은 NPC는 늘 같은 높이, 데이터 필드 없음) |
 | `core.sfx.nothing` | 빈손 상호작용(열쇠 문 = `door_locked`, 스위치로 여는 문 `needs_switch`는 이 소리 — v0.4.11 Queen D-114 Q-SN-1) | 갸웃 "응?" |
 | `core.sfx.goal` | 목표 하나 이룸(`goal_progress`가 `satisfied`로 바뀜 — 목표 칸 도착 포함) | 짧은 팡파르 |
-| `core.sfx.success_1~3` | 성공(별 수별) | 별 1/2/3개마다 다른 마무리 |
-| `core.sfx.fail` | 실패 판정 | "어—오" 두 음 |
+| `core.sfx.success_1~3` | 성공(별 수별) — 마지막 목표 소리가 작아진 뒤 한 번(UI_UX_SPEC 6.14절 ⑤) | 별 1/2/3개마다 다른 마무리 |
+| `core.sfx.fail` | 실패 판정(실패 패널이 뜰 때 한 번 — 떨어짐 · 물이면 그 소리가 끝난 뒤, UI_UX_SPEC 6.14절 ⑤) | "어—오" 두 음 |
 | `core.sfx.star` | 별 하나 켜짐 | "띵" × n (음 올라감) |
 | `core.sfx.rewind` | 편집기 되돌리기·다시 하기(v0.4.4 — P4 구현 키, UI_UX_SPEC §6.14와 같은 이름) | 짧은 되감기 "휘릭" |
 | `core.sfx.level_up` · `achievement` · `unlock_world` | 레벨 업 · 업적 · 월드 열림 | 화려하지만 2 s 이내 |

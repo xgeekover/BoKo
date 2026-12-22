@@ -2,35 +2,37 @@ extends Node
 ## 릴리스 흐름 하네스(TEST_PLAN 7.2절 AUTO-P8-01 · 02 — Queen D-178): 출시 앱 **사본** 옆 override.cfg의 `[autoload]`로 붙는 빌드 밖 스크립트(smoke_probe.gd와 같은 길 —
 ## 출시 바이트는 그대로다). 대본 묶음(run_release_flow.sh가 저장소의 tools/development/auto_playcheck/ · ui_check.gd만 담아 만든 pck)을 읽어, 저장소에서 쓰는 것과
 ## **같은 대본 노드**(p4_driver.gd)를 실제 게임 옆에 붙인다. 입력은 게임 뷰포트 안으로만 넣는다(운영체제 입력을 흉내 내지 않는다).
-## 환경 변수: BOKO_FLOW_PACK(대본 묶음) · BOKO_FLOW_MODE = plan(기본 — 사용자 인수 --out · --plan 그대로) | resume(같은 HOME으로 다시 켠 뒤: 이어하기가 보이고 · 언어를
-##   바꿨다가 되돌리고 · 이어하기로 들어감) | second(이미 켜진 게임이 있을 때 두 번째 실행 — 부팅 결과만 적고 끝냄).
+## 설정: 같은 override.cfg의 `[boko_flow]` — `pack`(대본 묶음) · `args`(대본 인수 --out · --plan) · `mode` = plan(기본) | resume(같은 HOME으로 다시 켠 뒤: 이어하기가 보이고 ·
+##   언어를 바꿨다가 되돌리고 · 이어하기로 들어감) | second(이미 켜진 게임이 있을 때 두 번째 실행 — 부팅 결과만 적고 끝냄). 환경 변수 · 명령줄을 읽지 않는 까닭 = 계층 규칙 R-16.
 ## 표식 줄: `RELEASE_FLOW_PROBE mode=… …`. 판정은 run_release_flow.sh와 analyze_p4_flow.py.
 
 const DRIVER: String = "res://tools/development/auto_playcheck/p4_driver.gd"
 const BOOT_WAIT_MS: int = 60000
 
 var _mode: String = "plan"
+var _args: PackedStringArray = PackedStringArray()
 var _started: int = 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_started = Time.get_ticks_msec()
-	_mode = OS.get_environment("BOKO_FLOW_MODE")
+	_mode = String(ProjectSettings.get_setting("boko_flow/mode", "plan"))
+	_args = PackedStringArray(ProjectSettings.get_setting("boko_flow/args", PackedStringArray()))
 	_run.call_deferred()
 
 
 func _run() -> void:
 	var tree: SceneTree = get_tree()
-	while tree.current_scene == null and Time.get_ticks_msec() - _started < BOOT_WAIT_MS:
+	while (tree.current_scene == null or not tree.current_scene.is_node_ready()) and Time.get_ticks_msec() - _started < BOOT_WAIT_MS:
 		await tree.process_frame
-	await tree.process_frame                       # 메인 씬이 붙는 동안에는 root가 바빠 자식을 받지 않는다
 	await tree.process_frame
-	print("RELEASE_FLOW_PROBE mode=%s debug=%s template=%s" % [_mode, OS.is_debug_build(), OS.has_feature("template")])
+	await tree.process_frame
+	print("RELEASE_FLOW_PROBE mode=%s" % _mode)
 	if _mode == "second":
 		await _second(tree)
 		return
-	if not ProjectSettings.load_resource_pack(OS.get_environment("BOKO_FLOW_PACK"), false):
+	if not ProjectSettings.load_resource_pack(String(ProjectSettings.get_setting("boko_flow/pack", "")), false):
 		print("RELEASE_FLOW_PROBE error=pack_not_loaded")
 		tree.quit(3)
 		return
@@ -41,9 +43,13 @@ func _run() -> void:
 		return
 	var driver: Node = script.new() as Node
 	driver.name = "ReleaseFlow"
-	tree.root.add_child(driver)
+	add_child(driver)                              # root가 아니라 이 노드에: 부팅이 도는 동안 root는 자식을 받지 않고, 그때가 언제 끝나는지는 실행마다 다르다
+	if not driver.is_inside_tree():                # 붙지 못한 채 끝까지 기다리지 않는다
+		print("RELEASE_FLOW_PROBE error=driver_not_attached")
+		tree.quit(3)
+		return
 	if _mode != "resume":
-		driver.call(&"configure", tree.current_scene, OS.get_cmdline_user_args())
+		driver.call(&"configure", tree.current_scene, _args)
 		return
 	await _resume(tree, driver)
 
@@ -59,7 +65,7 @@ func _locale() -> String:
 ## 다시 켠 뒤: 대본 몸통(flow)의 걸음만 빌려 쓴다 — 누르기 · 기다리기 · 그림은 plan과 같은 길
 func _resume(tree: SceneTree, driver: Node) -> void:
 	var args: Dictionary = {}
-	for a: String in OS.get_cmdline_user_args():
+	for a: String in _args:
 		if a.begins_with("--") and a.contains("="):
 			args[a.substr(2, a.find("=") - 2)] = a.substr(a.find("=") + 1)
 	var out: String = String(args.get("out", ""))

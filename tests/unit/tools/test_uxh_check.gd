@@ -282,6 +282,37 @@ func test_h13_catches_a_button_pushed_out_by_large_text() -> void:
 	assert_int(Uxh.COMBOS.size()).is_equal(8)
 
 
+## (BUG-0115 판정 도구 몫 — 결함 태그는 test_first_run_screen.gd 별명 칸 시험 하나) 글자 대비 검사가 **글 칸**(LineEdit)도 잰다: 쓴 글과 빈 칸의 자리 글.
+## 고장 = 엔진 기본 칸(60 % 검정 — 크림색 카드 위에서 회색으로 보임)은 두 글 모두 미달로 잡히고, 게임 테마(보통 · 고대비)는 조용하다
+func test_h13_text_contrast_measures_text_fields() -> void:
+	var card := PanelContainer.new()
+	var cream := StyleBoxFlat.new()
+	cream.bg_color = Color("fff6e3")
+	card.add_theme_stylebox_override("panel", cream)
+	_root.add_child(card)
+	var field := LineEdit.new()
+	field.name = "Nickname"
+	field.placeholder_text = "Nickname"
+	field.custom_minimum_size = Vector2(640, 80)
+	card.add_child(field)
+	for typed: String in ["", "Star"]:
+		field.text = typed
+		await get_tree().process_frame
+		_root.theme = null
+		await get_tree().process_frame
+		var old: Dictionary = UiCheck.text_contrast(_root, "engine default", false)
+		assert_int(int(old["n"])).is_equal(1)
+		assert_int((old["below"] as PackedStringArray).size()).override_failure_message("typed=%s: %s" % [typed, old]).is_equal(1)
+		for hc: bool in [false, true]:
+			var options := ThemeOptions.new()
+			options.high_contrast = hc
+			_root.theme = ThemeFactory.build(options)
+			await get_tree().process_frame
+			var now: Dictionary = UiCheck.text_contrast(_root, "game theme", hc)
+			assert_int(int(now["n"])).is_equal(1)
+			assert_array(Array(now["below"] as PackedStringArray)).is_empty()
+
+
 ## (BUG-0077 판정 도구 몫 — 결함 태그는 test_p6_f1_focus_rings.gd 배움 노트 시험 하나: R2 "한 ID = 한 함수")
 ## (P6-F1 — R-β RB-04) H13 포커스 링이 **초점을 받는 넘기는 글 영역**(FOCUS_ALL ScrollContainer)도 센다: 고장 = 링 상자는 테마에 있어도
 ## draw_focus_border가 꺼져 엔진이 안 그림 → no_ring 줄 · 켜면 조용. 누를 것 셈(hit_controls — D-066 D3)은 그대로(넘김 영역은 누를 것이 아님).

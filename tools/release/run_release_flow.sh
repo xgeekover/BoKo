@@ -4,6 +4,7 @@
 #   1) plan    빈 저장 → 언어 카드 → 첫 섬 12스테이지를 블록으로 조립 · 실행 → 저장 → 상점 · 설정 · 배움 노트 · 보호자 공간(대본 p6_tour — 저장소와 같은 대본)
 #   2) second  1)이 도는 동안 같은 HOME으로 두 번째 실행 → 막히는지(held)
 #   3) resume  끝낸 뒤 같은 HOME으로 다시 켬 → 「이어하기」가 보임 · 언어를 바꿨다가 되돌림 · 이어하기로 들어감
+#   3-1) move  다른 빈 HOME에서 한 번 켰다 끈 뒤 saves 폴더만 옮겨 넣고 다시 켬 → 「이어하기」(설치 안내 5절 "다른 컴퓨터로 기록 옮기기")
 #   4) 도는 동안 2초마다 그 프로세스가 연 인터넷 소켓 수 · 로그 개인정보(사용자 이름 · 집 경로 · 컴퓨터 이름) · 게임 사본 바이트가 앞뒤로 같은지
 #   5) 격리 속성(내려받은 파일 표시)을 붙인 사본을 spctl이 거부하는지 — 앱을 열지는 않는다
 # 창 자물쇠 · 화면 안 잠김 · 사람 입력 없음 90 s가 맞을 때만. 운영체제 입력을 흉내 내지 않는다(대본 입력 = 게임 뷰포트 안).
@@ -62,15 +63,16 @@ case "$SPCTL" in *rejected*) GATE="거부(rejected) — 가이드의 첫 실행 
 
 GODOT_BIN="${GODOT_BIN:-$(command -v godot)}"
 "$GODOT_BIN" --headless --path "$REPO" --script res://tools/release/make_flow_pack.gd -- "$WORK/flow.pck" > "$WORK/pack.log" 2>&1 || fail "flow_pack"
-printf '; BoKo release flow check only - never part of a package\n[autoload]\n\nBoKoReleaseFlow="*%s"\n' "$HERE/flow_probe.gd" > "$BIN/override.cfg"
 printf '(version 1)\n(allow default)\n(deny network*)\n' > "$WORK/offline.sb"
-OUT="$RELEASE/flow"; rm -rf "$OUT"; mkdir -p "$OUT/plan" "$OUT/resume"
-run_game() { # $1 mode, $2 limit, 나머지 = 엔진 인수
-  local mode="$1" limit="$2"; shift 2
-  env -i PATH=/usr/bin:/bin HOME="$WORK/home" TMPDIR="$WORK/home/tmp" LANG=ko_KR.UTF-8 BOKO_FLOW_MODE="$mode" BOKO_FLOW_PACK="$WORK/flow.pck" \
+OUT="$RELEASE/flow"; rm -rf "$OUT"; mkdir -p "$OUT/plan" "$OUT/resume" "$OUT/move"
+run_game() { # $1 mode, $2 limit, $3 대본 인수(override.cfg의 배열 글), 나머지 = 엔진 인수. 게임은 켜질 때 override.cfg를 한 번 읽으므로 도는 게임에는 영향이 없다
+  local mode="$1" limit="$2" script_args="$3"; shift 3
+  printf '; BoKo release flow check only - never part of a package\n[autoload]\n\nBoKoReleaseFlow="*%s"\n\n[boko_flow]\n\nmode="%s"\npack="%s"\nargs=PackedStringArray(%s)\n' \
+    "$HERE/flow_probe.gd" "$mode" "$WORK/flow.pck" "$script_args" > "$BIN/override.cfg"
+  env -i PATH=/usr/bin:/bin HOME="$GAME_HOME" TMPDIR="$GAME_HOME/tmp" LANG=ko_KR.UTF-8 \
     /usr/bin/sandbox-exec -f "$WORK/offline.sb" /usr/bin/perl "$REPO/tools/ci/to" "$limit" "$EXE" "$@" < /dev/null
 }
-SOCK_MAX=0; SOCK_SAMPLES=0; SECOND="none"
+GAME_HOME="$WORK/home"; SOCK_MAX=0; SOCK_SAMPLES=0; SECOND="none"
 watch() { # $1 = 실행 pid — 도는 동안 인터넷 소켓 수를 센다. 첫 표본 20개 뒤 두 번째 실행을 한 번 해 본다
   local n pid
   while kill -0 "$1" 2>/dev/null; do
@@ -79,7 +81,7 @@ watch() { # $1 = 실행 pid — 도는 동안 인터넷 소켓 수를 센다. �
       n="$(lsof -nP -a -i -p "$pid" 2>/dev/null | tail -n +2 | wc -l | tr -d ' ')"
       SOCK_SAMPLES=$((SOCK_SAMPLES + 1)); [ "$n" -le "$SOCK_MAX" ] || SOCK_MAX="$n"
       if [ "$SECOND" = "none" ] && [ "$SOCK_SAMPLES" -ge 20 ]; then
-        run_game second 60 --headless > "$OUT/second.stdout.log" 2>&1
+        run_game second 60 "" --headless > "$OUT/second.stdout.log" 2>&1
         SECOND="$(sed -n 's/.*mode=second outcome=\([a-z]*\).*/\1/p' "$OUT/second.stdout.log" | head -n 1)"; SECOND="${SECOND:-no_line}"
       fi
     fi
@@ -91,7 +93,7 @@ judge() { # $1 폴더 $2 종료 코드
   python3 -I "$REPO/tools/development/auto_playcheck/analyze_p4_flow.py" "$OUT/$1" --exit "$2" | tail -n 1
 }
 T0=$(date +%s)
-run_game plan "$LIMIT" --windowed --resolution "$SIZE" -- --out="$OUT/plan" --plan="$PLAN" --save=empty > "$OUT/plan/stdout.log" 2>&1 &
+run_game plan "$LIMIT" "\"--out=$OUT/plan\", \"--plan=$PLAN\", \"--save=empty\"" --windowed --resolution "$SIZE" > "$OUT/plan/stdout.log" 2>&1 &
 RUN=$!; watch "$RUN"; wait "$RUN"; C1=$?
 V1="$(judge plan "$C1")"; WALL=$(( $(date +%s) - T0 )); echo "[flow] plan exit=$C1 wall=${WALL}s second=$SECOND sockets=$SOCK_MAX/$SOCK_SAMPLES :: $V1"
 USERDIR="$WORK/home/Library/Application Support/BoKo"
@@ -110,20 +112,29 @@ for f in glob.glob(sys.argv[1] + "/**/*.json", recursive=True):
 print(best)
 PY
 )"
-run_game resume 180 --windowed --resolution "$SIZE" -- --out="$OUT/resume" > "$OUT/resume/stdout.log" 2>&1 &
+run_game resume 180 "\"--out=$OUT/resume\"" --windowed --resolution "$SIZE" > "$OUT/resume/stdout.log" 2>&1 &
 RUN=$!; watch "$RUN"; wait "$RUN"; C2=$?
 V2="$(judge resume "$C2")"; RLINE="$(grep -h 'RELEASE_FLOW_PROBE mode=resume locale' "$OUT/resume/stdout.log" | head -n 1)"
 echo "[flow] resume exit=$C2 stages_saved=$STAGES $RLINE :: $V2"
 cp "$USERDIR/logs/boko.log" "$OUT/resume/boko.log" 2>/dev/null
+# --- 기록 옮기기: 새 컴퓨터처럼 빈 HOME에서 한 번 켰다 끄고, saves만 바꿔 넣은 뒤 다시 켠다 ---
+GAME_HOME="$WORK/home2"; mkdir -p "$GAME_HOME/tmp"; NEWDIR="$GAME_HOME/Library/Application Support/BoKo"
+run_game second 60 "" --headless > "$OUT/move/first_open.stdout.log" 2>&1
+FIRST="$(sed -n 's/.*mode=second outcome=\([a-z]*\).*/\1/p' "$OUT/move/first_open.stdout.log" | head -n 1)"
+rm -rf "$NEWDIR/boko.lock" "$NEWDIR/saves"; cp -R "$USERDIR/saves" "$NEWDIR/saves" 2>/dev/null
+run_game resume 180 "\"--out=$OUT/move\"" --windowed --resolution "$SIZE" > "$OUT/move/stdout.log" 2>&1 &
+RUN=$!; watch "$RUN"; wait "$RUN"; C3=$?
+V3="$(judge move "$C3")"; MLINE="$(grep -h 'RELEASE_FLOW_PROBE mode=resume locale' "$OUT/move/stdout.log" | head -n 1)"
+echo "[flow] move exit=$C3 first_open=${FIRST:-none} $MLINE :: $V3"
 rm -f "$BIN/override.cfg"
 AFTER="$("${TOOL[@]}" --tree-hash "$GAME")"; SAME="$([ "$AFTER" = "$BEFORE" ] && echo 예 || echo 아니오)"
 ME="$(id -un)"; HOSTN="$(hostname -s)"
 LEAKS="$(grep -hicE "$ME|/Users/|$HOSTN" "$OUT/plan/boko.log" "$OUT/resume/boko.log" 2>/dev/null | awk '{s+=$1} END {print s+0}')"
 ERRS="$(grep -hcE '\bERROR\b' "$OUT/plan/boko.log" "$OUT/resume/boko.log" 2>/dev/null | awk '{s+=$1} END {print s+0}')"
 SAVED="$(cd "$USERDIR" && ls -d saves logs settings.json 2>/dev/null | tr '\n' ' ')"
-for d in plan resume; do sed -i '' -e "s#$WORK#<work>#g" -e "s#$RELEASE#<release>#g" -e "s#$REPO#<repo>#g" "$OUT/$d/stdout.log" "$OUT/$d/events.jsonl" "$OUT/$d/summary.json" "$OUT/$d/summary.md" 2>/dev/null; done
-P2=PASS; case "$V1$V2" in *FAIL*|*INCOMPLETE*) P2=FAIL ;; esac
-[ "$C1" = 0 ] && [ "$C2" = 0 ] && [ "$SOCK_MAX" = 0 ] && [ "$SOCK_SAMPLES" -ge 20 ] && [ "$STAGES" -ge 12 ] || P2=FAIL
+for d in plan resume move; do sed -i '' -e "s#$WORK#<work>#g" -e "s#$RELEASE#<release>#g" -e "s#$REPO#<repo>#g" "$OUT/$d/stdout.log" "$OUT/$d/events.jsonl" "$OUT/$d/summary.json" "$OUT/$d/summary.md" 2>/dev/null; done
+P2=PASS; case "$V1$V2$V3" in *FAIL*|*INCOMPLETE*) P2=FAIL ;; esac
+[ "$C1" = 0 ] && [ "$C2" = 0 ] && [ "$C3" = 0 ] && [ "$FIRST" = started ] && [ "$SOCK_MAX" = 0 ] && [ "$SOCK_SAMPLES" -ge 20 ] && [ "$STAGES" -ge 12 ] || P2=FAIL
 P1=PASS; case "$SPCTL" in *rejected*) ;; *) P1=FAIL ;; esac
 [ "$SECOND" = held ] && [ "$LEAKS" = 0 ] && [ "$SAME" = 예 ] && [ "$C2" = 0 ] && [ "$ERRS" = 0 ] || P1=FAIL
 NOW="$(date '+%Y-%m-%d %H:%M')"; DAY="$(date +%Y-%m-%d)"
@@ -149,7 +160,8 @@ cell() { [ "$1" = PASS ] && echo 통과 || echo 실패; }
   echo "| 1 | 시작 · 언어 카드 · 월드 선택 · 블록 조립 · 실행 · 보상 · 상점 · 설정 · 배움 노트 · 보호자 공간(대본 $PLAN, ${WALL}초) | \`$V1\` |"
   echo "| 2 | 저장된 끝낸 스테이지 수 | $STAGES |"
   echo "| 3 | 다시 켜 「이어하기」 · 언어 바꾸고 되돌리기 | \`$V2\` · \`$RLINE\` |"
-  echo "| 4 | 네트워크 | sandbox-exec로 모두 막음 · 도는 동안 연 인터넷 소켓 최대 $SOCK_MAX(표본 $SOCK_SAMPLES) |"; echo
+  echo "| 4 | 다른 빈 폴더에서 한 번 켠 뒤 saves 폴더만 옮김 → 「이어하기」 | \`$V3\` · \`$MLINE\` |"
+  echo "| 5 | 네트워크 | sandbox-exec로 모두 막음 · 도는 동안 연 인터넷 소켓 최대 $SOCK_MAX(표본 $SOCK_SAMPLES) |"; echo
   echo "입력은 게임 화면 안으로 넣은 자동 입력이다. 재미 · 읽힘 · 손맛은 보지 못한다 — 사람 확인(MAN-P8-02)을 대신하지 않는다."
 } > "$RELEASE/AUTO-P8-02_macos_$DAY.md"
 R=PASS; [ "$P1$P2" = PASSPASS ] || R=FAIL

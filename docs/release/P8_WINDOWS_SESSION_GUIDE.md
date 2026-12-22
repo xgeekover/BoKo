@@ -44,8 +44,8 @@
 | 패키지 크기(바이트) | (비어 있음) |
 | 패키지 SHA-256 | (비어 있음) |
 | 패키지를 받는 곳 | (비어 있음 — USB 또는 사용자 본인 클라우드 폴더) |
-| 스모크 도구 이름 · 명령 | (비어 있음 — P8-P가 `.ps1` 초안을 만든다. Windows에서 돌려 보지 않은 초안) |
-| 스모크 끝 줄의 꼴 | (비어 있음) |
+| 스모크 도구 이름 · 명령 | `tools/release/smoke_release.ps1` — `powershell.exe -NoProfile -ExecutionPolicy Bypass -File smoke_release.ps1 -Package <zip 경로> -Sha256 <2절 값> -KeepWork` (Windows에서 돌려 보지 않은 초안) |
+| 스모크 끝 줄의 꼴 | `RELEASE_SMOKE RESULT: PASS 또는 FAIL os=windows loaded=<수> quarantined=<수> errors=<수> reasons=<까닭> draft=never_verified` |
 | 결과를 돌려주는 법 · 가지 이름 | (비어 있음) |
 | SD-T24 · IT-SL-11을 이 PC에서 돌릴지 | (비어 있음 — 사용자에게 묻는다, PHASE8_PLAN Queen 결정 12. 돌리려면 Godot 편집기가 필요해 1절 3번과 부딪힌다) |
 
@@ -60,9 +60,9 @@
 
 ## 4. 자동 스모크(SMOKE-WINDOWS)
 
-1. 압축을 `C:\BoKo_p8\smoke` 폴더에 푼다. 5절의 사람 점검용 폴더와 섞지 않는다.
+1. 압축을 풀지 않는다 — 도구가 zip을 받아 시험용 폴더에 스스로 푼다. 5절의 사람 점검용 폴더와 섞이지 않는다.
 2. 2절의 스모크 명령을 돌린다. 저장 폴더는 게임 프로세스의 `APPDATA`만 시험용 폴더로 돌려 격리한다(측정 때 이 방법이 됐다 — `RD_SESSION_GUIDE.md` 1절 6번).
-3. 읽을 것: 모듈 적재 4 · 격리 0 · 부팅 끝 줄 · `ERROR` 0. Windows 릴리스 빌드는 콘솔 출력이 없어서 `logs\boko.log`를 읽는다.
+3. 읽을 것: 모듈 적재 4 · 격리 0 · 부팅 끝 줄 · `ERROR` 0 — 도구의 끝 줄에 모두 나온다. 시험용 폴더의 `logs\boko.log`는 도구가 읽고, `-KeepWork`를 붙였을 때만 `%TEMP%\boko_smoke_…` 폴더에 남는다(다 본 뒤 지운다).
 4. 끝 줄을 그대로 기록에 옮긴다(부록 A-1).
 5. 부팅하지 못하면 여기서 멈추고 기록만 돌려준다.
 
@@ -77,7 +77,7 @@
 | 3 | 안내대로 보안 창 지나가기 | 메인 메뉴의 「시작하기」 |
 | 4 | 끝내기 → 다시 켜기 | 경고 없이 켜짐 |
 | 5 | 켜진 채 한 번 더 두 번 클릭 | "보코가 이미 켜져 있어!" |
-| 6 | 저장 위치 | `%APPDATA%\BoKo`에 `saves` · `settings.json` · `logs` |
+| 6 | 저장 위치 | `%APPDATA%\BoKo`에 `logs`(아직 놀지 않았으므로 `saves` · `settings.json`은 없을 수 있다 — 6절이 끝난 뒤 다시 본다) |
 | 7 | 압축을 풀지 않고 zip 안에서 켜 보기(마지막에) | 어떤 말이 나오는지 그대로 적음 |
 
 ## 6. 사람 점검 2 — 핵심 기능(MAN-P8-02)

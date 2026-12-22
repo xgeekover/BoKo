@@ -155,6 +155,7 @@ func _build_nickname() -> PanelContainer:
 	_field.custom_minimum_size = FIELD_SIZE
 	_field.placeholder_text = "core.ui.first_run.nick_placeholder"
 	_field.focus_mode = Control.FOCUS_ALL
+	_field.context_menu_enabled = false          # 엔진 기본 오른쪽 클릭 메뉴(어두운 영어 창)를 띄우지 않는다 — 복사 · 붙여 넣기는 키보드로 된다(BUG-0115)
 	_field.text_submitted.connect(_on_submitted)
 	col.add_child(_field)
 	var chips: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)

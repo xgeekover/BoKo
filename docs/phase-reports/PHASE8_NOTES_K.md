@@ -98,8 +98,8 @@ P8-J가 가진 파일(상단 바 · 보드 위 · 퍼즐)에서 그림 없는 �
 **BUG-0113.md** — 원인 분석 끝에 "(P8-K) 훑어 보니 미션 패널 · 꾸미기 칸 · 설정 고르기 단추에도 없었다" · 수정 "(P8-K — Core 0.3.5) 같은 일에는 있는 그림을 다시 쓰고 새 그림 11개를 그림. 확인 상자는 상자가 하는 일로 그림을 고름" · 회귀 테스트 "`test_every_visible_button_has_an_icon`(`## @test-id BUG-0113`)" · 상태 "`수정됨`". **INDEX 155줄** 상태 `분석됨` → `수정됨`.
 
 **INDEX 새 두 줄** — 결함 파일은 만들었다(`BUG-0114.md` · `BUG-0115.md`, 상태 수정됨):
-- `| [BUG-0114](BUG-0114.md) | Phase 8 단계 5 P8-K | 섬을 끝내고 받는 모자 · 배지의 그림이 비어 있음 | 하(추정 — P8-K) | 수정됨 | P8-K · Core 0.3.5 | `docs/phase-reports/PHASE8_NOTES_K.md` |`
-- `| [BUG-0115](BUG-0115.md) | Phase 8 단계 5 P8-K | 첫 실행 별명 칸이 어두운 엔진 기본 모양이라 글이 잘 안 읽힘 | 중(추정 — P8-K) | 수정됨 | P8-K · Core 0.3.5 | `docs/phase-reports/PHASE8_NOTES_K.md` |`
+- `| BUG-0114 | Phase 8 단계 5 P8-K | 섬을 끝내고 받는 모자 · 배지의 그림이 비어 있음 | 하(추정 — P8-K) | 수정됨 | P8-K · Core 0.3.5 | `docs/phase-reports/PHASE8_NOTES_K.md` |`
+- `| BUG-0115 | Phase 8 단계 5 P8-K | 첫 실행 별명 칸이 어두운 엔진 기본 모양이라 글이 잘 안 읽힘 | 중(추정 — P8-K) | 수정됨 | P8-K · Core 0.3.5 | `docs/phase-reports/PHASE8_NOTES_K.md` |`
 
 **정본**
 - WF-10 그림과 표: "🏠 출발점으로" → "⤓ 출발점으로(발판 위로 내려오는 화살표 — 메인 메뉴 🏠와 겹치지 않게)".

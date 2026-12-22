@@ -1,4 +1,4 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.12, Phase 8 — 다음 단계 미리 보기 · 묶은 조건의 까닭)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.13, Phase 8 — 다음 단계 미리 보기 · 묶은 조건의 까닭 · 블록 아이콘 확인 자리)
 
 | 항목 | 내용 |
 |---|---|
@@ -263,7 +263,7 @@ var debug_build: bool = false   # true면 experimental 블록도 허용
 | REG-01 | `block_id`가 CoreId 형식(DM §1.3) | BlockRegistry | 등록 거부 |
 | REG-02 | `block_id` 유일 | BlockRegistry | 거부 (REQ-BLOCK-027) |
 | REG-03 | `name_key`·`description_key`·`help_key`·`label_key`가 LocKey 형식, **ko·en 카탈로그에 존재** | 형식: BlockRegistry / 존재: 부팅 후 `LocalizationManager` 검사 + CI `i18n_check` | 형식 위반 거부 / 키 누락은 CI 실패(REQ-BLOCK-028·029) |
-| REG-04 | `icon`이 `res://`이고 `ResourceLoader.exists()` | CoreDataLoader(infrastructure — domain은 파일을 모름) | 부팅 오류(REQ-BLOCK-030) |
+| REG-04 | `icon`이 `res://`이고 `ResourceLoader.exists()` | 조립 루트 `CompositionRoot.missing_block_icons`(등록 바로 뒤 — domain은 파일을 모름. v0.4.13 — P8-K: 그전에는 CoreDataLoader라고 적혀 있었으나 구현이 없었다) | 부팅 오류(REQ-BLOCK-030) — 어느 블록인지 기록 |
 | REG-05 | `block_type`·`category`가 DM §4.3 열거 안 | BlockRegistry | 거부(REQ-BLOCK-031) |
 | REG-06 | `output`이 유형 표(DM §4.3)와 일치 | BlockRegistry | 거부 |
 | REG-07 | `placement.contexts`: output=none → statement(정의 블록만 top_level), 그 밖 → expression | BlockRegistry | 거부 |
@@ -2269,6 +2269,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-12-13 | 0.4.10 | **Phase 6 단계 1.5 정본 동기화**(Queen D-114 Q-ED-1 · D-115 Q-CS-2 — `docs/phase-reports/PHASE6_STEP15_BRIEF.md` 5절 1, 반영 P6-ID(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`, 구현 P6-ED CR-ED-5): 6.10절 `replay(program)` 한 줄(ARCHITECTURE v0.9.18 §5.11과 같은 시그니처) · `run_started` 줄에 "즉시 실행·다시 보여 주기는 내지 않는다" · 6.11절 `started_by` += `replay` · 11.3절 끝 "다시 보여 주기" 문단(받는 상태 · 보통 검증 · reset 먼저 · 평가·보상·통계 없음). 블록·검증 규칙·편집 연산·시험 ID 불변 | P6-ID |
 | 2026-12-18 | 0.4.11 | **Phase 6 단계 6 통합 정본 줄**(Queen D-119 · D-120 Q-F2-2 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 8절 4 · 5, 반영 P6-I1(Queen 배정) — F2 메모 5절 요청): §1.5 로캘 블록 설명 `desc` · `help` = 반말(줄인 문장 표 넷도) · `help` ≠ `desc`(desc와 같던 21개 = 「더 알아보기」 한 줄, BUG-0068) · 글자 수 규칙 문장. §1.3 표 · 블록 ID · `blocks.catalog.json` 값 · 검증 규칙 · 시험 ID 불변 | P6-I1 |
 | 2026-12-22 | 0.4.12 | **Core 0.3.5**(Queen D-176 — P8-E 메모 6 · 11절): §6.10 다음 문장 미리 보기 · §9.3 묶은 조건은 판단이 나온 쪽의 까닭(BUG-0108) · §9.4 `callers` · `tick_cloud` |
+| 2026-12-22 | 0.4.13 | **Core 0.3.5 단계 5**(Queen D-179 — P8-K 메모 4절): §2.3 REG-04 검사 자리 = 조립 루트(그전에는 적혀만 있고 구현이 없었다) |
 
 ## 부록 A. REQ 추적표 (QD-5)
 

@@ -54,6 +54,10 @@ func test_notices_fail_on_gaps() -> void:
 	_group("Notices", 2)
 
 
+func test_parent_guides_never_ship_broken_text() -> void:
+	_group("Guides", 2)
+
+
 func test_smoke_judge_catches_broken_runs() -> void:
 	_group("Smoke", 2)
 
