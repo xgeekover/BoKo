@@ -16,6 +16,7 @@ const W4_S06: StringName = &"space_adventure.s06"
 
 var _p: P4Shell = null
 var _sh: ShellFixture = null
+var _stall_ms: int = 0              # 칩을 지켜보는 동안 가장 길었던 한 틀 — 컴퓨터가 바쁘면 본 때가 그만큼 어긋난다
 
 
 func after_test() -> void:
@@ -137,6 +138,8 @@ func _run_and_watch_chips() -> Array:
 		out.append([-1, 1.0, 1.0])
 	_p.press_run()
 	var t0: int = _ms()
+	var last: int = t0
+	_stall_ms = 0
 	while _ms() - t0 < 20000 and not (out as Array).all(func(r: Array) -> bool: return int(r[0]) >= 0 and _ms() - int(r[0]) > 300):
 		for i: int in range(chips.size()):
 			var k: float = chips[i].offset_transform_scale.x if chips[i].offset_transform_enabled else 1.0
@@ -146,7 +149,16 @@ func _run_and_watch_chips() -> Array:
 				out[i][0] = _ms()
 			assert_vector(chips[i].get_global_rect().size).is_equal(chips[i].size)          # 뒤집히는 동안에도 누를 곳은 그대로
 		await get_tree().process_frame
+		_stall_ms = maxi(_stall_ms, _ms() - last)
+		last = _ms()
 	return out
+
+
+## 칩과 칩 사이 = 150 ms(§6.11-1) — 가장 길었던 틀만큼은 봐준다. 차례는 언제나 왼쪽부터
+func _assert_one_by_one(seen: Array) -> void:
+	var gap: int = int(seen[1][0]) - int(seen[0][0])
+	assert_int(int(seen[0][0])).is_greater(0)
+	assert_int(gap).override_failure_message("%s, longest frame %d ms" % [str(seen), _stall_ms]).is_between(maxi(0, 130 - _stall_ms), 180 + _stall_ms)
 
 
 func test_goal_chips_jump_and_turn_into_checks_one_by_one() -> void:
@@ -158,7 +170,7 @@ func test_goal_chips_jump_and_turn_into_checks_one_by_one() -> void:
 	for r: Array in seen:
 		assert_float(float(r[1])).override_failure_message(str(seen)).is_between(1.05, 1.17)
 		assert_float(float(r[2])).override_failure_message("the chip did not turn over: %s" % str(seen)).is_less(0.6)
-	assert_int(int(seen[1][0]) - int(seen[0][0])).override_failure_message(str(seen)).is_between(120, 200)
+	_assert_one_by_one(seen)
 	assert_bool(await _p.wait_state(ExecutionController.State.SUCCEEDED)).is_true()
 	_p.screen.control_bar.reset_pressed.emit()
 	await _p.sh.frames(2)
@@ -193,7 +205,7 @@ func test_goal_chips_without_motion() -> void:
 	for r: Array in seen:
 		assert_float(float(r[1])).is_equal(1.0)
 		assert_float(float(r[2])).is_equal(1.0)
-	assert_int(int(seen[1][0]) - int(seen[0][0])).override_failure_message(str(seen)).is_between(120, 200)
+	_assert_one_by_one(seen)
 
 
 # ------------------------------------------------------------------ ③
