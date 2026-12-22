@@ -13,7 +13,8 @@ extends Control
 ## - 조작 안내 카드 760×96(왼쪽 아래): 월드 첫 방문에만(허브가 show_controls_card) · ✕ 닫기.
 ##   (P6-F1 BUG-0079) 키보드 길: 카드가 떠 있으면 Esc(뒤로 규칙 — 맨 위 것부터)가 먼저 카드를 닫는다(handle_back), 그다음 Esc = 일시정지.
 ##   길 안내 켜기/끄기 키 = G(InputManager.GUIDE_TOGGLE — 허브가 받음) — 카드 둘째 줄 `core.ui.hub.controls_guide`(「G 길 안내」 — 첫 줄은
-##   UX-A07 줄 상한 ko 30자가 차서 따로).
+##   UX-A07 줄 상한 ko 30자가 차서 따로). (P8-K) 같은 둘째 줄 앞에 달리기 「Shift 누른 채 걸으면 달리기」 — 되는데 어디에도 안 적혀 있었다.
+##   둘은 옆으로 나란히, 자리가 모자라면(긴 말 · 큰 글자) 다음 줄로.
 ## - 허브(WorldHubController)와는 그룹으로 서로 찾는다(HUD_GROUP·WorldHubController.HUB_GROUP — 어느 쪽이 먼저 트리에 붙어도 된다).
 ##   허브는 이 HUD를 통해 모달(대화·컷신·미션 패널)을 연다(open_overlay — UIManager). 컷신 동안 HUD 숨김, 끝나면 300 ms 페이드로 나타남.
 ## R-14 ②: 이 폴더(presentation/hud)는 세션·레지스트리의 그 이름(월드 꺼내기)을 쓰지 않는다 — 섬 이름은 WorldManager 카드로.
@@ -36,6 +37,7 @@ const KEY_TALK: String = "core.ui.hub.talk"
 const KEY_USE: String = "core.ui.hub.use"
 const KEY_CONTROLS: String = "core.ui.hub.controls"
 const KEY_CONTROLS_GUIDE: String = "core.ui.hub.controls_guide"   # (P6-F1 BUG-0079) 「G 길 안내」
+const KEY_CONTROLS_RUN: String = "core.ui.status.controls_run"     # (P8-K — REQ-CHAR-003 · WF-04 「⇧ 달리기」) 글자 수 = 한 줄 안내 범주
 const KEY_WORLD_MAP: String = "core.ui.hub.world_map"
 const KEY_COINS: String = "core.ui.hub.coins"
 const KEY_PROGRESS: String = "core.ui.hub.mission_progress"
@@ -68,6 +70,7 @@ var _bell_chip: PanelContainer = null
 var _bells: LocText = null
 var _bell_count: String = ""
 var _boko: Button = null
+var _fit_pending: bool = false        # 다음 틀 위 띠 맞춤이 걸려 있음
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -194,6 +197,53 @@ func is_controls_card_visible() -> bool:
 	return _controls != null and _controls.visible
 
 
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_RESIZED) and _world_map != null:
+		_queue_fit()
+
+
+## (P8-K — BUG-0113 덤) 위 띠 맞춤: 단추에 그림이 생겨 긴 번역(의사 로캘 xx) × Compact에서 오른쪽 묶음이 섬 이름 칩을 더 덮었다(그림 전에도 겹침).
+## 월드맵 위 막대와 같은 규칙(WF-03 "위 막대가 넘칠 때"): 다 들어가면 그림 + 글, 넘칠 때만 👕 → 🗺 차례로 그림만(풍선 도움말 = 그 글). ko · en은 큰 글자에서도 글 그대로
+func fit_top_band() -> void:
+	if _world_map == null or not is_inside_tree() or size.x <= 0.0:
+		return
+	var rows: Array = [[_boko, KEY_BOKO, BOKO_SIZE], [_world_map, KEY_WORLD_MAP, WORLD_MAP_SIZE]]
+	for r: Array in rows:
+		var full: Button = r[0]
+		full.text = String(r[1])
+		full.tooltip_text = ""
+		full.custom_minimum_size = r[2] as Vector2
+	_world_chip.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	_world_chip.custom_minimum_size.x = 0.0
+	var left: Control = _pause.get_parent() as Control
+	var right: Control = _world_map.get_parent() as Control
+	var room: float = size.x - 2.0 * EDGE - float(UiTokens.GAP_M)
+	for r2: Array in rows:
+		if left.get_combined_minimum_size().x + right.get_combined_minimum_size().x <= room + 0.5:
+			return
+		var b: Button = r2[0]
+		if b.visible:
+			b.text = ""
+			b.tooltip_text = String(r2[1])
+			b.custom_minimum_size = Vector2(float(UiTokens.TARGET_MIN), float(UiTokens.TARGET_MIN))
+	var over: float = left.get_combined_minimum_size().x + right.get_combined_minimum_size().x - room
+	if over > 0.0:                                                 # 그래도 넘치면 섬 이름 끝을 줄임표로(그 이름은 월드맵 · 섬 카드에 다 보인다)
+		var w: float = _world_chip.get_combined_minimum_size().x
+		_world_chip.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_world_chip.custom_minimum_size.x = maxf(float(UiTokens.TARGET_MIN), w - ceilf(over))
+
+
+## 언어 · 테마가 바뀐 틀에는 글 폭이 아직 옛 값일 수 있어(WorldMapScreen._refit_top_bar_next_frame과 같은 까닭) 다음 틀에 한 번 맞춘다
+func _queue_fit() -> void:
+	if _fit_pending or not is_inside_tree():
+		return
+	_fit_pending = true
+	await get_tree().process_frame
+	_fit_pending = false
+	if is_inside_tree():
+		fit_top_band()
+
+
 ## 섬 이름·코인·미션 추적 카드 다시 그리기
 func refresh() -> void:
 	if _pause == null:
@@ -210,6 +260,7 @@ func refresh() -> void:
 	_coins.set_key(KEY_COINS, {"coins": coins})
 	_refresh_bells()
 	_boko.visible = _ui != null and _ui.has_screen(CHARACTER_SCREEN)
+	fit_top_band()
 	var track: Dictionary = tracked_mission()
 	if track.is_empty():
 		_tracker_title.text = KEY_FIND_NPC if _has_new_mission() else KEY_FIND_BOARD
@@ -437,10 +488,18 @@ func _build() -> void:
 	ctext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ctext.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ccol.add_child(ctext)
-	var gtext: Label = UiBuild.wrap_label(KEY_CONTROLS_GUIDE, &"BodyLabel")   # (BUG-0079) 길 안내 키
+	var more := HFlowContainer.new()
+	more.name = "MoreKeys"
+	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	more.add_theme_constant_override(&"h_separation", UiTokens.GAP_L)
+	more.add_theme_constant_override(&"v_separation", 0)
+	var rtext: Label = UiBuild.label(KEY_CONTROLS_RUN, &"BodyLabel")
+	rtext.name = "RunKey"
+	more.add_child(rtext)
+	var gtext: Label = UiBuild.label(KEY_CONTROLS_GUIDE, &"BodyLabel")   # (BUG-0079) 길 안내 키
 	gtext.name = "GuideKey"
-	gtext.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ccol.add_child(gtext)
+	more.add_child(gtext)
+	ccol.add_child(more)
 	crow.add_child(ccol)
 	var close: Button = _icon_button("close.svg")
 	close.name = "Close"

@@ -37,6 +37,7 @@ class Entry:
 	var assumed: bool = false                # 열린 까닭에 간주(U-DM-09)가 있다
 	var name_key: String = ""                # 미등록(resting)이면 ""
 	var tagline_key: String = ""
+	var description_key: String = ""         # manifest description(REQ-MOD-029 — 미등록이면 "")
 	var stars_earned: int = 0
 	var stars_total: int = 0
 	var stages_done: int = 0
@@ -85,6 +86,7 @@ static func _entry(card: WorldCard, w: RegisteredWorld, view: ProgressView) -> E
 	e.world_id = card.world_id
 	e.state = card.state
 	e.name_key = card.display_name_key
+	e.description_key = card.description_key
 	e.stars_earned = card.stars_earned
 	e.stars_total = card.stars_total
 	if card.unlock != null:

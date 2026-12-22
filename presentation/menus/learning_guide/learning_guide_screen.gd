@@ -38,6 +38,8 @@ const STAMP_KEYS: Dictionary = {"used_step": "core.ui.status.stamp_used_step", "
 		"used_hint": "core.ui.status.stamp_used_hint"}       # GAME_DESIGN §7.2 ④ 문장(긍정 도장 — LearningGuideModel.STAMPS 값)
 const CONTROLS_ID: StringName = &"controls"
 const CONTROLS_KEY: String = "core.ui.hub.controls"     # 탐험 조작 안내(허브 카드와 같은 문장 — WF-04)
+## (P8-K) 허브 카드의 나머지 두 줄(달리기 · 길 안내) — 첫 방문 카드를 닫은 뒤 다시 볼 곳은 여기뿐이라 차례로 넘겨 본다
+const CONTROLS_KEYS: Array[String] = [CONTROLS_KEY, "core.ui.status.controls_run", "core.ui.hub.controls_guide"]
 
 
 ## 넘기는 영역(쪽·목록 공통). ① **높이 맞춤**: 바깥 영역(쪽 더미 Pages) 아래 끝까지의 높이 안에서, 맨 위(넘기기 0)에서 **걸쳐 잘리는 누를 것이 없도록** 아래 끝을 그 단추
@@ -731,7 +733,7 @@ func _build_tutorial() -> Control:
 ## 다시 보기(WF-13 「코치 마크 다시 보기」 — REQ-PROG-021): 단계 글을 오른쪽 카드에서 차례로. 저장(seen_tips)은 건드리지 않는다
 func _open_replay(id: StringName) -> void:
 	if id == CONTROLS_ID:
-		_replay_steps = PackedStringArray([CONTROLS_KEY])
+		_replay_steps = PackedStringArray(CONTROLS_KEYS)
 		_replay_title.text = "core.ui.guide.controls"
 	elif _tutorials.has(id) and bool((_tutorials[id] as Dictionary)["open"]):
 		_replay_steps = ((_tutorials[id] as Dictionary)["steps"] as PackedStringArray).duplicate()
