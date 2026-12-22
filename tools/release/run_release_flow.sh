@@ -1,0 +1,157 @@
+#!/bin/bash
+# 릴리스 앱 자동 대리 점검(TEST_PLAN 7.2절 AUTO-P8-01 · AUTO-P8-02 — D-052 · Queen D-178). macOS 전용. MAN-P8-01 · 02(사람)를 대신하지 않는다.
+# 출시 dmg에서 꺼낸 앱 **사본**을 바이트 그대로 두고, 네트워크를 막은 채(sandbox-exec) 격리 HOME에서 실제 창으로 돌린다:
+#   1) plan    빈 저장 → 언어 카드 → 첫 섬 12스테이지를 블록으로 조립 · 실행 → 저장 → 상점 · 설정 · 배움 노트 · 보호자 공간(대본 p6_tour — 저장소와 같은 대본)
+#   2) second  1)이 도는 동안 같은 HOME으로 두 번째 실행 → 막히는지(held)
+#   3) resume  끝낸 뒤 같은 HOME으로 다시 켬 → 「이어하기」가 보임 · 언어를 바꿨다가 되돌림 · 이어하기로 들어감
+#   4) 도는 동안 2초마다 그 프로세스가 연 인터넷 소켓 수 · 로그 개인정보(사용자 이름 · 집 경로 · 컴퓨터 이름) · 게임 사본 바이트가 앞뒤로 같은지
+#   5) 격리 속성(내려받은 파일 표시)을 붙인 사본을 spctl이 거부하는지 — 앱을 열지는 않는다
+# 창 자물쇠 · 화면 안 잠김 · 사람 입력 없음 90 s가 맞을 때만. 운영체제 입력을 흉내 내지 않는다(대본 입력 = 게임 뷰포트 안).
+# 사용: tools/release/run_release_flow.sh --release build/release/<판> [--plan p6_tour] [--keep-home]
+# 산출물: <묶음>/flow/{plan,resume}/(사건 · 그림 · 요약) · <묶음>/AUTO-P8-01_macos_<날짜>.md · AUTO-P8-02_macos_<날짜>.md
+# 마지막 줄: `RELEASE_FLOW RESULT: PASS|FAIL|WAITING …` → 0 · 1 · 5
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
+RELEASE=""; PLAN="p6_tour"; SIZE="1920x1080"; LIMIT=2400
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --release) RELEASE="${2:-}"; shift 2 ;; --plan) PLAN="$2"; shift 2 ;; --size) SIZE="$2"; shift 2 ;;
+    *) echo "usage: run_release_flow.sh --release build/release/<version> [--plan P] [--size WxH]" >&2; exit 2 ;;
+  esac
+done
+[ "$(uname -s)" = "Darwin" ] || { echo "macOS only" >&2; exit 2; }
+TOOL=(python3 -I "$HERE/package_release.py")
+MOUNT=""; WORK=""; LOCK=""
+cleanup() {
+  [ -z "$MOUNT" ] || { hdiutil detach "$MOUNT" -force >/dev/null 2>&1; rmdir "$MOUNT" 2>/dev/null; }
+  [ -z "$LOCK" ] || rmdir "$LOCK" 2>/dev/null
+  [ -z "$WORK" ] || rm -rf "$WORK"
+}
+trap cleanup EXIT
+fail() { echo "RELEASE_FLOW RESULT: FAIL reason=$1"; exit 1; }
+wait_state() { echo "RELEASE_FLOW RESULT: WAITING reason=$1"; exit 5; }
+field() { python3 -I -c 'import json,sys
+v=json.load(open(sys.argv[1],encoding="utf-8"))
+for k in sys.argv[2].split("."): v=v[k]
+print(v)' "$RELEASE/release_manifest.json" "$1"; }
+
+[ -d "$RELEASE" ] || fail "release_folder_missing"
+RELEASE="$(cd "$RELEASE" && pwd)"
+"${TOOL[@]}" --verify "$RELEASE" >/dev/null || fail "package_verify"
+COMMIT="$(field commit)"; VERSION="$(field core_version)"; PACKAGE="$(field packages.macos.name)"; SHA="$(field packages.macos.sha256)"
+! ioreg -n Root -d1 | grep -q '"CGSSessionScreenIsLocked"=Yes' || wait_state "screen_locked"
+IDLE=$(( $(ioreg -c IOHIDSystem -d 4 | sed -n 's/.*"HIDIdleTime" = \([0-9]*\).*/\1/p' | head -n 1) / 1000000000 ))
+[ "$IDLE" -ge 90 ] || wait_state "human_input_${IDLE}s_ago"
+WLOCK="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/boko_windowed.lock"
+mkdir "$WLOCK" 2>/dev/null || wait_state "windowed_lock_held"
+LOCK="$WLOCK"
+
+WORK="$(mktemp -d "$(dirname "$RELEASE")/_flow.XXXXXX")"; mkdir -p "$WORK/game" "$WORK/home/tmp"
+MOUNT="$(mktemp -d)"
+hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$MOUNT" "$RELEASE/$PACKAGE" >/dev/null 2>&1 || fail "dmg_attach"
+ditto "$MOUNT/BoKo.app" "$WORK/game/BoKo.app" || fail "copy_app"
+ditto "$MOUNT/BoKo.app" "$WORK/quarantined/BoKo.app" || fail "copy_app"
+hdiutil detach "$MOUNT" >/dev/null 2>&1 || hdiutil detach "$MOUNT" -force >/dev/null 2>&1; rmdir "$MOUNT"; MOUNT=""
+GAME="$WORK/game/BoKo.app"; BIN="$GAME/Contents/MacOS"; EXE="$(find "$BIN" -type f -maxdepth 1)"
+BEFORE="$("${TOOL[@]}" --tree-hash "$GAME")"
+
+# --- 격리 속성: 내려받은 앱으로 표시한 사본을 Gatekeeper가 거부하는가(열지 않음) ---
+xattr -r -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$WORK/quarantined/BoKo.app"
+SPCTL="$(spctl --assess --type execute -v "$WORK/quarantined/BoKo.app" 2>&1 | sed "s#$WORK/quarantined/##g" | tr '\n' ' ')"
+case "$SPCTL" in *rejected*) GATE="거부(rejected) — 가이드의 첫 실행 경고가 나오는 상태" ;; *) GATE="거부하지 않음" ;; esac
+
+GODOT_BIN="${GODOT_BIN:-$(command -v godot)}"
+"$GODOT_BIN" --headless --path "$REPO" --script res://tools/release/make_flow_pack.gd -- "$WORK/flow.pck" > "$WORK/pack.log" 2>&1 || fail "flow_pack"
+printf '; BoKo release flow check only - never part of a package\n[autoload]\n\nBoKoReleaseFlow="*%s"\n' "$HERE/flow_probe.gd" > "$BIN/override.cfg"
+printf '(version 1)\n(allow default)\n(deny network*)\n' > "$WORK/offline.sb"
+OUT="$RELEASE/flow"; rm -rf "$OUT"; mkdir -p "$OUT/plan" "$OUT/resume"
+run_game() { # $1 mode, $2 limit, 나머지 = 엔진 인수
+  local mode="$1" limit="$2"; shift 2
+  env -i PATH=/usr/bin:/bin HOME="$WORK/home" TMPDIR="$WORK/home/tmp" LANG=ko_KR.UTF-8 BOKO_FLOW_MODE="$mode" BOKO_FLOW_PACK="$WORK/flow.pck" \
+    /usr/bin/sandbox-exec -f "$WORK/offline.sb" /usr/bin/perl "$REPO/tools/ci/to" "$limit" "$EXE" "$@" < /dev/null
+}
+SOCK_MAX=0; SOCK_SAMPLES=0; SECOND="none"
+watch() { # $1 = 실행 pid — 도는 동안 인터넷 소켓 수를 센다. 첫 표본 20개 뒤 두 번째 실행을 한 번 해 본다
+  local n pid
+  while kill -0 "$1" 2>/dev/null; do
+    pid="$(pgrep -f "^$EXE" | head -n 1)"
+    if [ -n "$pid" ]; then
+      n="$(lsof -nP -a -i -p "$pid" 2>/dev/null | tail -n +2 | wc -l | tr -d ' ')"
+      SOCK_SAMPLES=$((SOCK_SAMPLES + 1)); [ "$n" -le "$SOCK_MAX" ] || SOCK_MAX="$n"
+      if [ "$SECOND" = "none" ] && [ "$SOCK_SAMPLES" -ge 20 ]; then
+        run_game second 60 --headless > "$OUT/second.stdout.log" 2>&1
+        SECOND="$(sed -n 's/.*mode=second outcome=\([a-z]*\).*/\1/p' "$OUT/second.stdout.log" | head -n 1)"; SECOND="${SECOND:-no_line}"
+      fi
+    fi
+    sleep 2
+  done
+}
+judge() { # $1 폴더 $2 종료 코드
+  printf '{ "plan": "%s", "fault": "", "headless": false, "size": "%s", "commit": "%s", "exit": %s }\n' "$1" "$SIZE" "${COMMIT:0:7}" "$2" > "$OUT/$1/launch.json"
+  python3 -I "$REPO/tools/development/auto_playcheck/analyze_p4_flow.py" "$OUT/$1" --exit "$2" | tail -n 1
+}
+T0=$(date +%s)
+run_game plan "$LIMIT" --windowed --resolution "$SIZE" -- --out="$OUT/plan" --plan="$PLAN" --save=empty > "$OUT/plan/stdout.log" 2>&1 &
+RUN=$!; watch "$RUN"; wait "$RUN"; C1=$?
+V1="$(judge plan "$C1")"; WALL=$(( $(date +%s) - T0 )); echo "[flow] plan exit=$C1 wall=${WALL}s second=$SECOND sockets=$SOCK_MAX/$SOCK_SAMPLES :: $V1"
+USERDIR="$WORK/home/Library/Application Support/BoKo"
+LOCK_LEFT="$([ -d "$USERDIR/boko.lock" ] && echo 남음 || echo 없음)"; rm -rf "$USERDIR/boko.lock"
+cp "$USERDIR/logs/boko.log" "$OUT/plan/boko.log" 2>/dev/null
+STAGES="$(python3 -I - "$USERDIR" <<'PY'
+import glob, json, sys
+best = -1
+for f in glob.glob(sys.argv[1] + "/**/*.json", recursive=True):
+    try:
+        d = json.load(open(f, encoding="utf-8"))
+    except Exception:
+        continue
+    if isinstance(d, dict) and d.get("format") == "boko.save":
+        best = max(best, sum(1 for s in ((d.get("progress") or d).get("stages") or {}).values() if s.get("completed")))
+print(best)
+PY
+)"
+run_game resume 180 --windowed --resolution "$SIZE" -- --out="$OUT/resume" > "$OUT/resume/stdout.log" 2>&1 &
+RUN=$!; watch "$RUN"; wait "$RUN"; C2=$?
+V2="$(judge resume "$C2")"; RLINE="$(grep -h 'RELEASE_FLOW_PROBE mode=resume locale' "$OUT/resume/stdout.log" | head -n 1)"
+echo "[flow] resume exit=$C2 stages_saved=$STAGES $RLINE :: $V2"
+cp "$USERDIR/logs/boko.log" "$OUT/resume/boko.log" 2>/dev/null
+rm -f "$BIN/override.cfg"
+AFTER="$("${TOOL[@]}" --tree-hash "$GAME")"; SAME="$([ "$AFTER" = "$BEFORE" ] && echo 예 || echo 아니오)"
+ME="$(id -un)"; HOSTN="$(hostname -s)"
+LEAKS="$(grep -hicE "$ME|/Users/|$HOSTN" "$OUT/plan/boko.log" "$OUT/resume/boko.log" 2>/dev/null | awk '{s+=$1} END {print s+0}')"
+ERRS="$(grep -hcE '\bERROR\b' "$OUT/plan/boko.log" "$OUT/resume/boko.log" 2>/dev/null | awk '{s+=$1} END {print s+0}')"
+SAVED="$(cd "$USERDIR" && ls -d saves logs settings.json 2>/dev/null | tr '\n' ' ')"
+for d in plan resume; do sed -i '' -e "s#$WORK#<work>#g" -e "s#$RELEASE#<release>#g" -e "s#$REPO#<repo>#g" "$OUT/$d/stdout.log" "$OUT/$d/events.jsonl" "$OUT/$d/summary.json" "$OUT/$d/summary.md" 2>/dev/null; done
+P2=PASS; case "$V1$V2" in *FAIL*|*INCOMPLETE*) P2=FAIL ;; esac
+[ "$C1" = 0 ] && [ "$C2" = 0 ] && [ "$SOCK_MAX" = 0 ] && [ "$SOCK_SAMPLES" -ge 20 ] && [ "$STAGES" -ge 12 ] || P2=FAIL
+P1=PASS; case "$SPCTL" in *rejected*) ;; *) P1=FAIL ;; esac
+[ "$SECOND" = held ] && [ "$LEAKS" = 0 ] && [ "$SAME" = 예 ] && [ "$C2" = 0 ] && [ "$ERRS" = 0 ] || P1=FAIL
+NOW="$(date '+%Y-%m-%d %H:%M')"; DAY="$(date +%Y-%m-%d)"
+head_rows() {
+  echo "| 항목 | 값 |"; echo "|---|---|"
+  echo "| 커밋 | $COMMIT |"; echo "| 빌드 | Core $VERSION · 출시 $PACKAGE(SHA-256 $SHA)에서 꺼낸 사본 — 바이트 그대로 |"
+  echo "| 기기 | 개발 머신 · macOS $(sw_vers -productVersion) · $(uname -m) · 창 $SIZE |"
+  echo "| 실행자 | 자동(tools/release/run_release_flow.sh) |"; echo "| 일시 | $NOW |"; echo "| 결과 | $1 |"
+}
+cell() { [ "$1" = PASS ] && echo 통과 || echo 실패; }
+{ echo "# AUTO-P8-01 — 릴리스 앱 실행 자동 대리 점검(macOS)"; echo; head_rows "$(cell $P1)"; echo
+  echo "| # | 확인 | 기대 | 결과 |"; echo "|---|---|---|---|"
+  echo "| 1 | 내려받은 것으로 표시한 앱을 Gatekeeper가 막는가(spctl) | 거부 | $GATE |"
+  echo "| 2 | 끝낸 뒤 다시 켜짐 · 저장 자리 | 켜짐 · 집 폴더 아래 Library/Application Support/BoKo | 종료 코드 $C2 · $SAVED |"
+  echo "| 3 | 켜져 있을 때 두 번째 실행 | 막힘(held) | $SECOND |"
+  echo "| 4 | 로그에 사용자 이름 · 집 경로 · 컴퓨터 이름 | 0줄 | ${LEAKS}줄(오류 줄 $ERRS) |"
+  echo "| 5 | 게임 사본 바이트 앞뒤 같음 | 예 | $SAME |"; echo
+  echo "대본이 끝낼 때 앱을 바로 끝내므로 인스턴스 잠금은 $LOCK_LEFT(점검기가 치움 — 창 닫기로 끝내는 길은 스모크가 본다)."
+  echo "자동 기록이다. 사람이 하는 실행 확인(MAN-P8-01)을 대신하지 않는다 — 경고 창을 사람이 지나가는 일은 보지 않았다."
+} > "$RELEASE/AUTO-P8-01_macos_$DAY.md"
+{ echo "# AUTO-P8-02 — 릴리스 앱 핵심 기능 자동 대리 점검(macOS · 네트워크 막음)"; echo; head_rows "$(cell $P2)"; echo
+  echo "| # | 확인 | 결과 |"; echo "|---|---|---|"
+  echo "| 1 | 시작 · 언어 카드 · 월드 선택 · 블록 조립 · 실행 · 보상 · 상점 · 설정 · 배움 노트 · 보호자 공간(대본 $PLAN, ${WALL}초) | \`$V1\` |"
+  echo "| 2 | 저장된 끝낸 스테이지 수 | $STAGES |"
+  echo "| 3 | 다시 켜 「이어하기」 · 언어 바꾸고 되돌리기 | \`$V2\` · \`$RLINE\` |"
+  echo "| 4 | 네트워크 | sandbox-exec로 모두 막음 · 도는 동안 연 인터넷 소켓 최대 $SOCK_MAX(표본 $SOCK_SAMPLES) |"; echo
+  echo "입력은 게임 화면 안으로 넣은 자동 입력이다. 재미 · 읽힘 · 손맛은 보지 못한다 — 사람 확인(MAN-P8-02)을 대신하지 않는다."
+} > "$RELEASE/AUTO-P8-02_macos_$DAY.md"
+R=PASS; [ "$P1$P2" = PASSPASS ] || R=FAIL
+echo "RELEASE_FLOW RESULT: $R auto_p8_01=$P1 auto_p8_02=$P2 stages=$STAGES second=$SECOND sockets=$SOCK_MAX leaks=$LEAKS errors=$ERRS wall=${WALL}s"
+[ "$R" = PASS ]

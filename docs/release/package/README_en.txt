@@ -13,7 +13,7 @@ verify" the game. It does not mean something bad was found.
 Follow the steps below only if someone you know gave you the file directly.
 
 
-* Mac (macOS)
+* Mac (macOS 11 or later; Macs with an Apple chip need macOS 13 or later)
 
  1. Double-click the dmg file to open it.
  2. In the window that opens, drag BoKo onto the Applications folder.
@@ -37,6 +37,9 @@ Follow the steps below only if someone you know gave you the file directly.
  2. In the BoKo folder, double-click BoKo.exe.
     It must stay in the same folder as BoKo.pck.
  3. If "Windows protected your PC" appears, click More info, then Run anyway.
+    If it is blocked with no Run anyway button (Smart App Control on newer
+    Windows 11 PCs), BoKo cannot run on that PC. Do not switch off your
+    security; tell the person who gave you the file.
 
 
 * Linux (we have not opened it on Linux yet; your screen may differ)

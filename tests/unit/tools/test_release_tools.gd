@@ -47,7 +47,7 @@ func test_packing_is_repeatable_and_compared_by_content() -> void:
 
 
 func test_release_records_are_rechecked() -> void:
-	_group("Records", 4)
+	_group("Records", 5)
 
 
 func test_notices_fail_on_gaps() -> void:
@@ -75,7 +75,8 @@ func test_notices_from_this_engine_and_ledger() -> void:
 			"--src", SubprocessRunner.repo_root(), "--engine", engine_json, "--out", out_dir, "--copyright", "© 2026 BoKo. All rights reserved."]), 60)
 	assert_int(int(r["exit"])).override_failure_message(String(r["output"])).is_equal(0)
 	var text := FileAccess.get_file_as_string(out_dir.path_join("THIRD_PARTY.txt"))
-	for word: String in ["Godot Engine", "The FreeType Project", "Jua", "Pretendard", "Kenney Impact Sounds"]:
+	for word: String in ["Godot Engine", "The FreeType Project", "Jua", "Pretendard", "Kenney Impact Sounds",
+			"in part on the work of the FreeType Team", "in part on the work of the Independent JPEG Group", "https://github.com/godotengine/godot/tree/"]:
 		assert_str(text).contains(word)
 	assert_str(FileAccess.get_file_as_string(out_dir.path_join("licenses/font-Jua-OFL.txt"))) \
 			.is_equal(FileAccess.get_file_as_string("res://assets/fonts/Jua-OFL.txt"))

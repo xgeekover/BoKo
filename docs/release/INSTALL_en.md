@@ -140,6 +140,8 @@ If you see the main menu with a **Start** button, you are done. If the text is i
 2. Click **More info**.
 3. Click **Run anyway**.
 
+**Is it blocked with no Run anyway button?** Newer Windows 11 PCs may have Smart App Control switched on. It blocks every program that is not registered, so BoKo cannot run on that PC. Please do not switch off your security; tell the person who gave you the file.
+
 If your antivirus says it found a "virus" or a "threat", do not open the game. Tell the person who gave you the file.
 
 ## 4. Install on Linux — check postponed

@@ -104,6 +104,15 @@ def make_repo(name):
     return root
 
 
+def gdc(body):
+    """엔진이 싣는 스크립트 꼴(GDSC · 판 · 푼 크기 · zstd). 파이썬에 zstd가 없으면 누르지 않은 꼴(크기 0)."""
+    try:
+        from compression import zstd
+        return b"GDSC" + struct.pack("<II", 101, len(body)) + zstd.compress(body)
+    except ImportError:
+        return b"GDSC" + struct.pack("<II", 101, 0) + body
+
+
 def good_entries():
     raw = {k: v if isinstance(v, bytes) else v.encode("utf-8") for k, v in SOURCE.items()}
     e = {k: raw[k] for k in raw if k.endswith(".json") or k in ("assets/fonts/Test-OFL.txt", "modules/alpha/licenses/pack.txt")}
@@ -112,8 +121,8 @@ def good_entries():
         "modules/alpha/assets/icon.png.import": b'[remap]\n\nimporter="texture"\nuid="uid://icon"\npath="res://.godot/imported/icon.png-1.ctex"\n',
         ".godot/imported/icon.png-1.ctex": b"GST2 converted",
         "modules/alpha/scenes/hub.tscn.remap": b'[remap]\n\npath="res://.godot/exported/1/export-1-hub.scn"\n', ".godot/exported/1/export-1-hub.scn": b"RSRC hub",
-        "modules/alpha/scripts/cut.gd.remap": b'[remap]\n\npath="res://modules/alpha/scripts/cut.gdc"\n', "modules/alpha/scripts/cut.gdc": b"GDSC cut",
-        "core/shared/core_info.gd.remap": b'[remap]\n\npath="res://core/shared/core_info.gdc"\n', "core/shared/core_info.gdc": b"GDSC info",
+        "modules/alpha/scripts/cut.gd.remap": b'[remap]\n\npath="res://modules/alpha/scripts/cut.gdc"\n', "modules/alpha/scripts/cut.gdc": gdc(b"cut \0/home/\0"),
+        "core/shared/core_info.gd.remap": b'[remap]\n\npath="res://core/shared/core_info.gdc"\n', "core/shared/core_info.gdc": gdc(b"info"),
     })
     return e
 
@@ -202,7 +211,9 @@ class PckCheck(unittest.TestCase):
                                 ("modules/alpha/scripts/cut.gd", b"extends RefCounted\n", "forbidden_type"),
                                 ("modules/alpha/stages/untracked.json", b"{}", "not_from_commit"), (".godot/extra.bin", b"x", "not_from_commit"),
                                 ("modules/alpha/notes.txt", b"hello", "text_not_allowed"),
-                                (".godot/exported/1/export-1-hub.scn", b"RSRC /Users/someone/hub", "local_path_inside")):
+                                (".godot/exported/1/export-1-hub.scn", b"RSRC /Users/someone/hub", "local_path_inside"),
+                                ("core/shared/core_info.gdc", gdc(b"open(/Users/someone/x)"), "local_path_inside"),
+                                ("core/shared/core_info.gdc", gdc(b"info")[:-3], "script_not_readable")):
             with self.subTest(name):
                 self.fails("forbidden", (name, why), dict(good_entries(), **{name: data}))
 
@@ -372,6 +383,7 @@ class Packing(unittest.TestCase):
         m = load_packager()
         self.assertEqual(m.for_windows("가\n나\n".encode()), b"\xef\xbb\xbf" + "가\r\n나\r\n".encode())
         self.assertEqual(m.for_windows(m.for_windows(b"a\n")), m.for_windows(b"a\n"))
+        self.assertEqual(m.for_windows(b"a\n\x0cb\n"), b"\xef\xbb\xbfa\r\n\x0cb\r\n")          # 쪽 나눔 문자는 줄이 아니다
         self.assertEqual(m.for_unix(m.for_windows(b"a\nb\n")), b"a\nb\n")
 
     def test_wrong_executables(self):
@@ -387,6 +399,34 @@ class Packing(unittest.TestCase):
 
 class Records(unittest.TestCase):
     COMMIT = "0123456789abcdef0123456789abcdef01234567"
+    made, contents = {}, {}
+
+    def package(self, m, o):
+        """진짜로 열리는 작은 패키지(한 번만 만든다) — verify가 속까지 열어 보므로 글 조각으로는 대신할 수 없다."""
+        if o not in self.made:
+            stage, out = os.path.join(TMP, "mini_" + o), os.path.join(TMP, "mini." + {"windows": "zip", "linux": "tar.gz", "macos": "dmg"}[o])
+            if o == "macos":
+                put(stage, "BoKo.app/Contents/Info.plist", '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleExecutable</key><string>boko</string>'
+                    '<key>CFBundleIdentifier</key><string>test.boko</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>')
+                put(stage, "README_ko.txt", "x")
+                if sys.platform == "darwin":
+                    os.makedirs(os.path.join(stage, "BoKo.app/Contents/MacOS"))
+                    shutil.copyfile("/usr/bin/true", os.path.join(stage, "BoKo.app/Contents/MacOS/boko"))
+                    os.chmod(os.path.join(stage, "BoKo.app/Contents/MacOS/boko"), 0o755)
+                    self.assertEqual(run(["codesign", "--force", "--sign", "-", os.path.join(stage, "BoKo.app")])[0], 0)
+                    m.make_dmg(stage, out, m.VOLUME)
+                    self.contents[o] = m.list_dmg(out)
+                else:
+                    put(TMP, "mini.dmg", "dmg")
+                    self.contents[o] = []
+            else:
+                put(stage, "BoKo/game", "game " + o)
+                put(stage, "BoKo/BoKo.pck", "pck")
+                (m.pack_zip if o == "windows" else m.pack_targz)(stage, out, 1700000000)
+                self.contents[o] = {"windows": m.list_zip, "linux": m.list_targz}[o](out)
+            with open(out, "rb") as h:
+                self.made[o] = h.read()
+        return self.made[o]
 
     def release(self, name="rel", **over):
         m = load_packager()
@@ -395,9 +435,11 @@ class Records(unittest.TestCase):
         packages, sums = {}, ""
         for o in m.OSES:
             package = "BoKo-%s-%s" % (VERSION, m.SUFFIX[o])
-            sha = hashlib.sha256(open(put(folder, package, "package " + o), "rb").read()).hexdigest()
+            put(folder, package, self.package(m, o))
+            size, contents = os.path.getsize(os.path.join(folder, package)), self.contents[o]
+            sha = m.sha256_of(os.path.join(folder, package))
             sums += "%s  %s\n" % (sha, package)
-            packages[o] = {"preset": o, "export_exit": 0, "log_errors": 0, "file": "x", "name": package, "size": len("package " + o), "sha256": sha,
+            packages[o] = {"preset": o, "export_exit": 0, "log_errors": 0, "file": "x", "name": package, "size": size, "sha256": sha, "contents": contents,
                            "pck_check": {"result": "PASS"}, "pck_sha256": "f" * 64, "repack_same_hash": o != "macos", "repack_same_content": True}
         manifest = {"format": "boko.release_manifest", "commit": over.pop("commit", self.COMMIT), "git_dirty": False, "test_only": [], "core_version": VERSION,
                     "module_full": "MODULE_VALIDATOR RESULT: PASS modules=1", "packages": packages, "pck_check": {"result": "PASS", "record": "PCK-CHECK_2026-01-01.json"}}
@@ -434,6 +476,23 @@ class Records(unittest.TestCase):
         os.remove(os.path.join(folder, manifest["packages"]["macos"]["name"]))
         self.problems(folder, "package_missing:macos")
 
+    def test_gutted_package_with_matching_records(self):
+        """패키지에서 게임 자료를 빼고 해시 · 크기 · 확인값 목록까지 맞춰 고쳐도 떨어진다(R-α 3 — 전에는 통과했다)."""
+        m = load_packager()
+        for o, pack in (("windows", m.pack_zip), ("linux", m.pack_targz)):
+            with self.subTest(o):
+                folder, manifest, sums, _pck = self.release()
+                stage = os.path.join(TMP, "gutted_" + o)
+                put(stage, "BoKo/game", "game " + o)
+                path = os.path.join(folder, manifest["packages"][o]["name"])
+                old = manifest["packages"][o]["sha256"]
+                pack(stage, path, 1700000000)
+                new = m.sha256_of(path)
+                manifest["packages"][o].update(sha256=new, size=os.path.getsize(path))
+                put(folder, "release_manifest.json", json.dumps(manifest))
+                put(folder, "BoKo-%s-SHA256SUMS.txt" % VERSION, sums.replace(old, new))
+                self.problems(folder, "contents:" + o)
+
     def test_broken_manifest_values(self):
         base = self.release()[1]
         for key, value, want in (("export_exit", 1, "export:windows"), ("log_errors", 6, "export:windows"), ("repack_same_hash", False, "repack:windows"),
@@ -457,10 +516,16 @@ class Records(unittest.TestCase):
         head = git(repo, "rev-parse", "HEAD")
         folder, manifest, _sums, _pck = self.release(commit=head)
         sha = manifest["packages"]["macos"]["sha256"]
+        code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
+        self.assertEqual((code, "smoke_record_missing:macos" in text), (1, True), text)
         put(folder, "SMOKE_macos_2026-01-01.md", "| 커밋 | %s |\n| 패키지 SHA-256 | %s |\n| 결과 | 실패 |\n" % (head, sha))
         code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
         self.assertEqual((code, "smoke_record_not_usable" in text), (1, True), text)
         put(folder, "SMOKE_macos_2026-01-01.md", "| 커밋 | %s |\n| 패키지 SHA-256 | %s |\n| 결과 | 통과 |\n" % (head, sha))
+        put(folder, "AUTO-P8-02_macos_2026-01-01.md", "| 커밋 | %s |\n| 빌드 | %s |\n| 결과 | 실패 |\n" % (head, sha))
+        code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
+        self.assertEqual((code, "auto_record_not_usable" in text), (1, True), text)
+        os.remove(os.path.join(folder, "AUTO-P8-02_macos_2026-01-01.md"))
         code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
         self.assertEqual(code, 0, text)
         self.assertEqual(sorted(os.listdir(os.path.join(repo, "docs/release", VERSION))), ["BoKo-%s-SHA256SUMS.txt" % VERSION, "release_manifest.json"])
@@ -477,7 +542,7 @@ class Notices(unittest.TestCase):
         root = os.path.join(TMP, name)
         shutil.rmtree(root, ignore_errors=True)
         ledger = "# 대장\n\n| 경로 | 이름 | 출처 | 무결성 | 라이선스 | 저작권 | 용도 | 날 |\n|---|---|---|---|---|---|---|---|\n"
-        ledger += self.ROW % ("assets/fonts/T.ttf", "Test Font", "SIL OFL 1.1", "Copyright 2020 T") + self.ROW % ("assets/fonts/T-OFL.txt", "Text", "SIL OFL 1.1", "T")
+        ledger += self.ROW % ("assets/fonts/T.ttf", "Test Font", "SIL OFL 1.1", "Copyright 2020 T") + (self.ROW % ("assets/fonts/T-OFL.txt", "Text", "SIL OFL 1.1", "T")).replace("| sha |", "| SHA-256 `%s` |" % hashlib.sha256(b"OFL text\n").hexdigest())
         ledger += self.ROW % ("assets/audio/song.ogg", "Song", "CC0 1.0", "Someone — CC0") + extra
         ledger += "\n## 자체 제작\n\n| 접두어 | 무엇 |\n|---|---|\n| `assets/audio/own/` | 우리 소리(위 `assets/audio/` 설명) |\n"
         for rel, data in (("assets/THIRD_PARTY.md", ledger), ("assets/fonts/T.ttf", b"f"), ("assets/fonts/T-OFL.txt", "OFL text\n"), ("assets/audio/song.ogg", b"o"),
@@ -503,12 +568,25 @@ class Notices(unittest.TestCase):
         for word in ("© 2026 BoKo. All rights reserved.", "Bullet", "Test Font", "Song — Someone", "licenses/font-T-OFL.txt"):
             self.assertIn(word, body)
         self.assertEqual(open(os.path.join(out, "licenses/font-T-OFL.txt"), "rb").read(), b"OFL text\n")
+        self.assertNotIn("Independent JPEG Group", body)                       # 그 구성요소가 없으면 적지 않는다
+        parts = [{"name": "Godot Engine", "parts": [{"files": ["*"], "copyright": ["G"], "license": "Expat"}]},
+                 {"name": "Pictures and fonts", "parts": [{"files": ["j"], "copyright": ["J"], "license": "IJG"}, {"files": ["f"], "copyright": ["F"], "license": "FTL"},
+                                                          {"files": ["c"], "copyright": ["C"], "license": "MPL-2.0"}]}]
+        code, text, out = self.make(root, {"license_info": {"Expat": "x", "IJG": "i", "FTL": "f", "MPL-2.0": "m"}, "copyright_info": parts})
+        self.assertEqual(code, 0, text)
+        asked = open(os.path.join(out, "THIRD_PARTY.txt"), encoding="utf-8").read()
+        for word in ("based in part on the work of the Independent JPEG Group", "based in part on the work of the FreeType Team",
+                     "https://github.com/godotengine/godot/tree/4.7.2-stable"):
+            self.assertIn(word, asked)
+        self.make(root)
         self.assertIn("Zlib", open(os.path.join(out, "licenses/godot-engine-components.txt"), encoding="utf-8").read())
 
     def test_gaps_fail(self):
         for label, change, engine, line, want in (
                 ("sound not listed", lambda r: put(r, "assets/audio/stray.ogg", b"o"), None, None, "asset_not_in_ledger:assets/audio/stray.ogg"),
                 ("licence text gone", lambda r: os.remove(os.path.join(r, "assets/fonts/T-OFL.txt")), None, None, "ledger_file_missing"),
+                ("licence text emptied", lambda r: put(r, "assets/fonts/T-OFL.txt", b""), None, None, "licence_text_changed:assets/fonts/T-OFL.txt"),
+                ("engine licence nobody read", lambda r: None, {"license_info": {"Expat": "x", "Zlib": "z", "New-1.0": "n"}}, None, "engine_licence_not_reviewed:New-1.0"),
                 ("module licences", lambda r: put(r, "modules/alpha/licenses/p.txt", "x"), None, None, "module_ledger_not_handled:alpha"),
                 ("engine licence unknown", lambda r: None, {"license_info": {"Expat": "x"}}, None, "engine_licence_text_missing:Zlib"),
                 ("other engine", lambda r: None, {"engine": "4.6.0"}, None, "engine_info_unexpected"),

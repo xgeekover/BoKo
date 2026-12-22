@@ -307,7 +307,8 @@ def pe_strings(path):
 
 def for_windows(data):
     """안내 글을 Windows 메모장 꼴로: UTF-8 BOM + CRLF."""
-    return b"\xef\xbb\xbf" + "\r\n".join(data.decode("utf-8-sig").splitlines()).encode("utf-8") + b"\r\n"
+    text = data.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")      # splitlines()는 쪽 나눔 문자(이용 조건 글에 있다)까지 줄로 자른다
+    return b"\xef\xbb\xbf" + (text[:-1] if text.endswith("\n") else text).replace("\n", "\r\n").encode("utf-8") + b"\r\n"
 
 
 def for_unix(data):
@@ -535,6 +536,13 @@ class Packager:
                 with open(os.path.join(body, file_name), "wb") as h:
                     h.write(for_windows(data) if name == "windows" else for_unix(data))
             shutil.copytree(os.path.join(self.notice_dir, "licenses"), os.path.join(body, "licenses"), copy_function=shutil.copyfile)
+            if name == "windows":                                 # 이용 조건 글도 옛 메모장에서 읽히게(줄 끝 · BOM — 다른 안내 글과 같음)
+                for file_name in os.listdir(os.path.join(body, "licenses")):
+                    with open(os.path.join(body, "licenses", file_name), "rb+") as h:
+                        data = for_windows(h.read())
+                        h.seek(0)
+                        h.write(data)
+                        h.truncate()
             runs = {os.path.join(body, EXPORT_FILE[name])} if name != "macos" else set()
             for _rel, full, st in walk_sorted(top):
                 if name == "macos" and "/BoKo.app/" in full:      # 앱 안 권한은 내보내기가 정한 그대로(서명과 함께)
@@ -691,6 +699,13 @@ def verify(folder):
             bad.append("manifest_hash:" + name)
         if sums.get(want) != sha:
             bad.append("sums_hash:" + name)
+        if name == "macos" and sys.platform != "darwin":       # 다른 OS에서는 dmg를 붙여 볼 수 없다 — 해시까지만
+            continue
+        try:                                                    # 기록끼리만 맞추지 않고 패키지를 실제로 열어 본다(속이 빠진 묶음이 통과하지 않게 — R-α 3)
+            if {"windows": list_zip, "linux": list_targz, "macos": list_dmg}[name](path) != p.get("contents"):
+                bad.append("contents:" + name)
+        except (Stop, OSError, ValueError, zipfile.BadZipFile, tarfile.TarError) as e:
+            bad.append("unreadable:%s(%s)" % (name, str(e).split(":")[0][:40] or type(e).__name__))
     record = os.path.join(folder, str((m.get("pck_check") or {}).get("record")))
     try:
         with open(record, encoding="utf-8") as h:
@@ -732,8 +747,15 @@ def install_records(folder, repo):
     os.makedirs(release, exist_ok=True)
     os.makedirs(evidence, exist_ok=True)
     copied = []
+    if not [n for n in os.listdir(folder) if n.startswith("SMOKE_macos_")]:
+        raise Stop("smoke_record_missing:macos")
     for name in sorted(os.listdir(folder)):
-        to = release if name == "release_manifest.json" or name.endswith("-SHA256SUMS.txt") else evidence if re.match(r"^(PCK-CHECK|SMOKE)_", name) else ""
+        to = release if name == "release_manifest.json" or name.endswith("-SHA256SUMS.txt") else evidence if re.match(r"^(PCK-CHECK|SMOKE|AUTO-P8-0[12])_", name) else ""
+        if name.startswith("AUTO-P8-"):
+            with open(os.path.join(folder, name), encoding="utf-8") as h:
+                text = h.read()
+            if "| 결과 | 통과 |" not in text or m["commit"] not in text or m["packages"]["macos"]["sha256"] not in text:
+                raise Stop("auto_record_not_usable:" + name)
         if name.startswith("SMOKE_"):                  # 통과하지 못한 스모크를 증거 자리에 두지 않는다(E 게이트는 있는지만 본다)
             with open(os.path.join(folder, name), encoding="utf-8") as h:
                 text = h.read()

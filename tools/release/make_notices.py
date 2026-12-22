@@ -10,6 +10,7 @@
 사용: python3 -I tools/release/make_notices.py --src <저장소 사본> --engine <engine_notices JSON> --out <폴더> --copyright <저작권 줄>
 마지막 줄: `RELEASE_NOTICES RESULT: PASS|FAIL components=<n> engine_licenses=<n> fonts=<n> audio=<n> files=<n> reasons=<…|->`. 종료 0 · 1 · 2.
 """
+import hashlib
 import json
 import os
 import re
@@ -20,6 +21,18 @@ ENGINE_VERSION = "4.7.2"
 COPYRIGHT_MARK = "© 2026 BoKo"            # ADR-0027 결정 7 — 전체 글은 내보낸 앱 정보에서 받는다(--copyright)
 RULE = "=" * 78
 NOT_IN_BUILD = "게임 빌드에 넣지 않는다"       # 대장 "용도 · 배포" 칸의 문구(빌드 밖 도구)
+# 이용 조건이 "문서에 이 말을 적어라"라고 요구하는 것(엔진 구성요소의 조건 이름 → 적을 말). 엔진에 그 조건이 있는데 여기 없으면 사람이 봐야 하므로,
+# 조건 글을 읽고 정한 이름만 STATEMENT_FREE에 둔다 — 둘 다 아니면 FAIL(엔진 판을 올릴 때 조용히 빠지지 않게).
+ENGINE_SOURCE = "https://github.com/godotengine/godot/tree/%s-stable" % ENGINE_VERSION
+STATEMENTS = {
+    "FTL": "Portions of this software are copyright The FreeType Project (https://freetype.org). All rights reserved.\n"
+           "  This software is based in part on the work of the FreeType Team.",
+    "IJG": "This software is based in part on the work of the Independent JPEG Group.",
+    "MPL-2.0": "The Mozilla CA certificate bundle is under the Mozilla Public License 2.0. Its source form is available in the Godot Engine source code:\n"
+               "  " + ENGINE_SOURCE + " (thirdparty/certs)",
+}
+STATEMENT_FREE = {"Apache-2.0", "BSD-2-clause", "BSD-3-clause", "BSL-1.0", "CC-BY-4.0", "CC0-1.0", "Expat", "glslang", "HarfBuzz", "MIT-0", "OFL-1.1", "Unicode",
+                  "Unlicense", "WOL", "X11", "Zlib"}
 AUDIO_EXTS, FONT_EXTS = (".ogg", ".wav", ".mp3"), (".ttf", ".otf", ".woff", ".woff2")
 
 
@@ -38,7 +51,7 @@ def ledger_rows(text):
             cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
             if len(cells) != 8:
                 raise ValueError("ledger_row_shape:%s" % cells[0][:60])
-            rows.append({"path": cells[0].strip("`"), "name": cells[1], "source": cells[2], "license": cells[4], "holder": cells[5], "use": cells[6]})
+            rows.append({"path": cells[0].strip("`"), "name": cells[1], "source": cells[2], "integrity": cells[3], "license": cells[4], "holder": cells[5], "use": cells[6]})
     return rows
 
 
@@ -100,6 +113,12 @@ def build(src, engine, out, copyright_line):
         if os.path.exists(os.path.join(modules, name, "third_party.md")) or os.path.isdir(os.path.join(modules, name, "licenses")):
             reasons.append("module_ledger_not_handled:" + name)
     texts = sorted(p for p in listed if p.endswith(".txt"))
+    for r in shipped:                                  # 이용 조건 글 = 대장에 적은 바로 그 글(빈 파일 · 잘린 파일 · 바뀐 글을 싣지 않는다)
+        if r["path"] in texts and os.path.isfile(os.path.join(src, r["path"])):
+            with open(os.path.join(src, r["path"]), "rb") as h:
+                got = hashlib.sha256(h.read()).hexdigest()
+            if got not in re.findall(r"SHA-256 `([0-9a-f]{64})`", r["integrity"]):      # 칸에는 묶음 · 원본 · 저장소 사본의 해시가 함께 있다
+                reasons.append("licence_text_changed:" + r["path"])
     if not [t for t in texts if t.startswith("assets/fonts/")] or not texts:
         reasons.append("font_licence_text_missing")
 
@@ -115,6 +134,9 @@ def build(src, engine, out, copyright_line):
                 parts_licenses.add(name)
                 if name not in infos:
                     reasons.append("engine_licence_text_missing:%s(%s)" % (name or "-", c.get("name", "-")))
+    for name in sorted(set(infos) | parts_licenses):
+        if name and name not in STATEMENTS and name not in STATEMENT_FREE:
+            reasons.append("engine_licence_not_reviewed:" + name)
     if len(components) < 2 or not engine.get("license_text"):
         reasons.append("engine_info_empty")
     counts = {"components": len(components), "engine_licenses": len(infos), "fonts": len(fonts), "audio": len(audio), "files": 0}
@@ -131,7 +153,7 @@ def build(src, engine, out, copyright_line):
         if names[t] in list(names.values())[:-1]:
             return ["licence_name_clash:" + t], counts
         shutil.copyfile(os.path.join(src, t), os.path.join(folder, names[t]))
-    write(os.path.join(out, "THIRD_PARTY.txt"), third_party(shipped, components, names, copyright_line))
+    write(os.path.join(out, "THIRD_PARTY.txt"), third_party(shipped, components, names, copyright_line, sorted(parts_licenses & set(STATEMENTS))))
     counts["files"] = len(os.listdir(folder)) + 1
     return [], counts
 
@@ -168,7 +190,7 @@ def engine_components(components, infos):
     return "\n".join(lines) + "\n"
 
 
-def third_party(shipped, components, names, copyright_line):
+def third_party(shipped, components, names, copyright_line, statements):
     lines = ["BoKo – Coding Adventure", copyright_line, "",
              "이 프로그램에는 다른 사람들이 만든 것이 함께 들어 있습니다. 아래는 그 이름과 이용 조건입니다.",
              "This program includes work made by other people. Their names and terms are listed below.",
@@ -180,6 +202,9 @@ def third_party(shipped, components, names, copyright_line):
              "Godot Engine 안의 구성요소 %d개 / components inside the engine:" % len(components),
              "licenses/godot-engine-components.txt"]
     lines += ["  - " + c["name"] for c in components]
+    if statements:
+        lines += ["", "위 구성요소의 이용 조건이 적도록 정한 말 / statements these components ask for:"] + ["  " + STATEMENTS[s] for s in statements]
+    lines += ["  Source code of the engine and of the components above: " + ENGINE_SOURCE]
     lines += ["", RULE, "2. 글꼴 / Fonts — SIL Open Font License 1.1", RULE]
     for r in shipped:
         if r["kind"] == "OFL" and not r["path"].endswith(".txt"):

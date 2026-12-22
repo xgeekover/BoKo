@@ -31,6 +31,11 @@ import struct
 import subprocess
 import sys
 
+try:
+    from compression import zstd                       # 파이썬 3.14부터 표준 — 없으면 스크립트 속을 볼 수 없으므로 떨어뜨린다
+except ImportError:
+    zstd = None
+
 OSES = ("windows", "linux", "macos")
 PACK_FORMAT = 4
 ENGINE = (4, 7, 2)
@@ -252,11 +257,36 @@ def compare(entries, tree, import_cache):
             why = "text_not_allowed"
         elif name not in explained:
             why = "not_from_commit"
-        elif any(mark in blob for mark in LOCAL_PATH_MARKS):
+        elif readable(name, blob) is None:
+            why = "script_not_readable"
+        elif has_local_path(name, readable(name, blob)):
             why = "local_path_inside"
         if why:
             forbidden.append({"path": name, "reason": why})
     return {"compared": len(exact), "mismatch": mismatch, "forbidden": forbidden, "derived": derived}
+
+
+def readable(name, blob):
+    """개인 경로를 찾을 바이트. `.gdc`(토큰으로 바꾼 스크립트)는 zstd로 눌려 있어 그대로 보면 아무것도 안 보인다 → 풀어서 본다. 풀지 못하면 None(떨어뜨림)."""
+    if not name.endswith(".gdc"):
+        return blob
+    if len(blob) < 12 or blob[:4] != b"GDSC" or zstd is None:
+        return None
+    size = struct.unpack("<I", blob[8:12])[0]
+    if size == 0:                                      # 누르지 않은 꼴
+        return blob[12:]
+    try:
+        body = zstd.decompress(blob[12:])
+    except zstd.ZstdError:
+        return None
+    return body if len(body) == size else None
+
+
+def has_local_path(name, body):
+    """스크립트에는 로그에서 개인 경로를 지우는 코드(boko_log)의 조각 "/home/"이 있다 — 거기서는 뒤에 이름이 이어질 때만 경로로 본다."""
+    if name.endswith(".gdc"):
+        return re.search(rb"(?:/(?:Users|Volumes|private|home)/|:\\Users\\)[A-Za-z0-9_.-]", body) is not None
+    return any(mark in body for mark in LOCAL_PATH_MARKS)
 
 
 def check(pcks, repo, rev, import_cache):
