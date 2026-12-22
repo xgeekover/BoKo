@@ -26,12 +26,6 @@ func after_test() -> void:
 	assert_array(errs).override_failure_message(str(errs)).is_empty()
 
 
-## 화면 배선 한 줄(coding_editor_screen.gd `_load_stage` — Queen이 병합 때 넣는다). 병합 때 이 함수와 부르는 줄을 지우면 이 시험이 배선도 지킨다
-static func wire_if_missing(sh: ShellFixture, screen: CodingEditorScreen, stage: StageDefinition) -> void:
-	if screen.top_bar.get_reward().is_empty():
-		screen.top_bar.bind_stage(sh.services, stage, screen.board_frame.get_overlay().show_goals)
-
-
 func _stages() -> Array[StageDefinition]:
 	var out: Array[StageDefinition] = []
 	for w: RegisteredWorld in _sh.services.worlds.list_worlds():
@@ -41,7 +35,6 @@ func _stages() -> Array[StageDefinition]:
 
 func _open_stage(st: StageDefinition) -> CodingEditorScreen:
 	var screen: CodingEditorScreen = L.open_screen(_sh, L.stage_session(_sh, st))
-	wire_if_missing(_sh, screen, st)
 	await _sh.frames(2)
 	return screen
 
@@ -124,7 +117,6 @@ func test_preview_updates_after_the_first_clear_on_the_same_screen() -> void:
 	assert_bool(p.game().open_test_scene(ShellFixture.TEST_SCENE).ok).is_true()
 	await p.idle()
 	assert_bool(await p.enter_stage(S01, p.reference_program(S01))).is_true()
-	wire_if_missing(_sh, p.screen, p.session().stage)
 	await _sh.frames(2)
 	assert_dict(_drawn(p.screen.top_bar)).is_equal({"stars": 0, "coins": "+10"})
 	p.set_speed(3.0)

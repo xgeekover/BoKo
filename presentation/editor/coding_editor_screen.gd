@@ -449,6 +449,7 @@ func _load_stage() -> void:
 						"label_key": String((g as Dictionary).get("label_key", "")) if (g as Dictionary).get("label_key", null) is String else "",
 						"amount": int((g as Dictionary).get("amount", 0))})    # (P6-ED) Core 요약 resource_at_least 양(TopBar.summary_args_of)
 	top_bar.set_stage(st.title_key, st.briefing_key, goals)
+	top_bar.bind_stage(_services, st, overlay.show_goals)
 	_hints.clear()
 	var hs: Variant = d.get("hints", [])
 	if hs is Array:
