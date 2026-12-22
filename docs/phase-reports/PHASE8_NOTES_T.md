@@ -10,7 +10,7 @@
 | ① ④ | `EVIDENCE_SPEC[8]` 항목 20 · 행 5 · manifest 겹친 키 · SHA256SUMS 3줄 + 같은 폴더 manifest와 이름 · 해시 같음 · PCK 대조 키 · 노트 칸 · 가이드 제목 줄 | `tools/ci/check_required_tests.py` |
 | ② ⑤ | 게이트 커밋(PASS · 깨끗한 트리 · 그 Phase · 창 run 중 run_id 마지막 — 6절) · 앞부분 대조(숫자뿐인 짧은 꼴도 낱말) · run_id 대조 · "하나 이상 맞으면 PRESENT" — P8 전부 + P7 `SCN06-3RUN` | 같은 파일 |
 | ③ | `UNDECIDABLE_<항목 id>_<날짜>.md` — "됨" 아홉 항목만 · 실제 기록 먼저 · 항목 줄 끝 ` basis=record\|undecidable` · JSON `items[].basis` · `counts.undecidable` | 같은 파일 |
-| ⑥ | 견본 12 + 한 곳만 틀리게 고친 경우 25 + 판정 불가 기록 11 + 망가뜨린 검사기 10 | `tests/fixtures/ci_selftest/` · `tests/unit/tools/test_ci_tools_p8.gd` · `tools/ci/judge_ci.py`(자기 시험만 — 겹치는 견본 `base` · `remove`, `basis` 대조. 판정 규칙은 그대로) |
+| ⑥ | 견본 14 + 한 곳만 틀리게 고친 경우 29 + 판정 불가 기록 11 + 망가뜨린 검사기 15 | `tests/fixtures/ci_selftest/` · `tests/unit/tools/test_ci_tools_p8.gd` · `tools/ci/judge_ci.py`(자기 시험만 — 겹치는 견본 `base` · `remove`, `basis` 대조. 판정 규칙은 그대로) |
 | ⑦ | SD-T24 + 판별력 시험 하나 | `tests/integration/save/test_platform_rename_semantics.gd` |
 | ⑧ | 시간 한도 | 3절 |
 
@@ -34,10 +34,12 @@
 | `ev_p8_gate_failed`(구멍 2) | 칸이 완전한 게이트 run이 모두 FAIL | INCOMPLETE — GATE-RUN `verdict_fail` · 대조 항목 모두 `gate_commit` |
 | `ev_p8_commit_in_remark`(구멍 3) | 게이트 커밋을 비고에만 · 커밋 칸에 두 커밋 · 커밋 칸 없음 | INCOMPLETE — `commit_match` 둘 · `build` 하나 |
 | `ev_p8_notes_wrong_hash`(구멍 4) | 노트의 Linux 해시 한 자 다름 | INCOMPLETE — `manifest_match` |
+| `ev_p8_run_id_in_history`(구멍 5) | 노트는 게이트 run_id를 회차 기록에만 적음 · 보고서는 게이트 실행 칸 둘이 서로 다른 run | INCOMPLETE — 노트 `gate_run` · 보고서 `run_id_match` |
+| `ev_p8_manifest_failed`(구멍 6) | manifest의 Linux 내보내기 종료 1 · 로그 오류 3 · macOS 다시 묶기 해시 다름 | COMPLETE이지만 `outcome=FAIL repack_same_hash=windows:true,linux:true,macos:false` |
 
 `ev_p7_partial`의 기대도 바뀜: `SCN06-3RUN` 빠진 칸 = `executor` · `gate_commit`(그 견본의 게이트는 창 실행이 아니다).
 
-**판별력**: `test_broken_checkers_are_caught_by_fixtures`가 검사기 사본에서 규칙 하나를 빼고 그 견본을 돌려 자기 시험이 실패하는지 매번 본다 — 구멍 1 둘(판정 불가를 기록으로 셈 · 결말 숨김) · 2 하나 · 3 둘(아무 줄에서나 커밋을 읽음 · 하나만 맞아도 됨) · 4 하나, 앞의 규칙 넷(커밋 대조 · "됨" 항목 제한 · basis · run_id 대조). 열 가지 모두 잡힌다. 한 곳만 틀리게 고친 견본 25 · 판정 불가 기록 11 · 결과 글 23가지도 함께 본다.
+**판별력**: `test_broken_checkers_are_caught_by_fixtures`가 검사기 사본에서 규칙 하나를 빼고 그 견본을 돌려 자기 시험이 실패하는지 매번 본다 — 구멍 1 둘(판정 불가를 기록으로 셈 · 결말 숨김) · 2 하나 · 3 둘(아무 줄에서나 커밋을 읽음 · 하나만 맞아도 됨) · 4 하나 · 5 셋(아무 줄에서나 run_id를 읽음 · 그 칸 뒤쪽의 run_id도 셈 · 칸 하나만 맞아도 됨) · 6 둘(manifest 결말 무시 · 다시 묶기 값 숨김), 앞의 규칙 넷(커밋 대조 · "됨" 항목 제한 · basis · run_id 대조). 열다섯 가지 모두 잡힌다. 한 곳만 틀리게 고친 견본 29 · 판정 불가 기록 11 · 결과 글 23 · manifest 결말 7가지도 함께 본다.
 
 ## 3. 시간 한도(Queen 확인 끝 — TEST_PLAN에 붙일 글은 10절)
 
@@ -97,6 +99,8 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 | 2 | FAIL · `dirty: true` · 다른 Phase의 run도 게이트 커밋을 정함 | PASS · `dirty: false` · 그 Phase(P7 명세는 7) · 창 · 40자인 run만. 그런 run이 없으면 GATE-RUN이 까닭을 말한다(`verdict_fail` · `dirty` · `phase` · `commit_40`) |
 | 3 | 비고에 게이트 커밋을 적은 다른 커밋의 기록이 맞음 | 그 기록의 커밋 칸(JSON `commit` 키)만 읽고, 그 칸의 커밋이 모두 맞아야 한다 |
 | 4 | 노트의 해시가 manifest와 달라도 모름 | 노트의 SHA-256은 모두 그 패키지의 manifest 값과 같고 셋 다 있어야 한다 |
+| 5 | 노트 · Phase 보고서의 게이트 run_id를 아무 줄에서나 찾음 | 그것을 이름으로 적은 칸(`게이트 실행` · `Phase N 게이트 실행` · `게이트 run_id` · `gate_run`)의 **첫** run_id만. 그런 칸이 여럿이면 모두 게이트 run이어야 한다. P7 `PHASE-REPORT`도 같다 |
+| 6 | manifest의 `export_exit: 1` · `log_errors: 3`이 항목 줄에 안 보임 | manifest도 `outcome=PASS\|FAIL` — 모듈 FULL이 PASS 줄, 세 패키지 모두 종료 0 · 로그 오류 0 · PCK 대조 통과가 아니면 FAIL. `repack_same_hash`는 결말에 넣지 않고 값만 줄에 적는다 |
 
 고르면서 정한 것:
 
@@ -104,11 +108,9 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 - 결말은 가장 나쁜 낱말이 이긴다("PASS 3 · FAIL 1" = FAIL). `FAIL=0` · `실패 0건`은 세지 않는다. 체크리스트의 `문제[…]` · "문제 2건" · "3번 단계에서 멈춤"은 `PROBLEM`이다.
 - 해시가 어느 패키지 것인지는 같은 줄의 파일 이름이나 OS 말(맥 · Windows · Linux)로 안다. P8-D 초안의 "맥 파일 SHA-256" 줄이 그대로 맞는다.
 
-**남은 것**(이번에 고치지 않음):
+- 게이트 run_id 칸은 **첫** run_id를 값으로 본다. `PHASE7_REPORT.md` 머리 줄이 게이트 run을 먼저 적고 같은 줄 뒤쪽에서 1회차를 말하기 때문이다. 그래서 P8 보고서도 그 칸에는 게이트 run을 먼저 적는다("1회차 … 다음 2회차 …" 순서로 쓰면 `run_id_match`).
 
-1. `run_id`는 아직 아무 줄에서나 찾는다(릴리스 노트 · Phase 보고서). 다른 run을 적고 비고에 게이트 run_id를 말해도 맞는다 — 구멍 3과 같은 꼴이다.
-2. manifest의 `export_exit: 1` · `log_errors: 3` · `repack_same_hash: false`도 `PRESENT`이고 항목 줄에 결말이 없다. 181 행 판정 때 사람이 값을 봐야 한다.
-3. manifest 표의 "각각"은 `pck_check` · `repack_same_hash`까지 **패키지마다**로 읽었다(맨 위에 두면 `packages.<os>.repack_same_hash` 빠짐).
+**남은 것**: manifest 표의 "각각"은 `pck_check` · `repack_same_hash`까지 **패키지마다**로 읽었다(맨 위에 두면 `packages.<os>.repack_same_hash` 빠짐). `pck_check`가 객체면 그 안의 `result`를 본다.
 
 ## 7. 돌린 명령과 결과
 
@@ -116,12 +118,12 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 |---|---|
 | `tools/ci/run_ci.sh --phase 8`(headless · 자물쇠 · 깨끗한 커밋 `554a041`) | run `20261221T234111Z-554a041-gjc3` — `CI_VERDICT RESULT: FAIL failed_checks=3`, 모두 예상한 것: PR1 `not_run` · R3 `not_executed=10 failed=0`(창 ID 9 + BUG-0064 창 몫) · R5 BUG-0064 창 몫(나머지 36건 ok). **R1 `required=665 missing=0`** · V6 `xml=1979 static=1979` |
 | 같은 run ↔ `hnq4`(P7 끝 병합 CI) | testcase 1,970 → 1,979(새 9 · 사라진 것 0) · `SD_T24_HOST` 줄 하나 · `--phase 8`이라서 생긴 다른 차이 없음 |
-| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=67 mismatches=0`(앞 55) |
-| 관련 시험 묶음 8 파일(CI 도구 P7 · P8 · 자기 시험 · 성능 판정 · 리허설 · 게이트 증거 · SD-T24 · 저장) | 82 testcase 실패 0(구멍을 막고 한도를 다시 올린 뒤). 한도를 고치기 전에는 `test_time_limits_follow_measurements`가 5곳에서 실패했다(판별력) |
+| `python3 -I tools/ci/judge_ci.py --selftest` | `CI_SELFTEST RESULT: PASS cases=69 mismatches=0`(앞 55) |
+| 관련 시험 묶음 8 파일(CI 도구 P7 · P8 · 자기 시험 · 성능 판정 · 리허설 · 게이트 증거 · SD-T24 · 저장) | 83 testcase 실패 0(구멍 여섯을 막고 main `00121693`을 합친 트리). 한도를 고치기 전에는 `test_time_limits_follow_measurements`가 5곳에서 실패했다(판별력) |
 | `--evidence --phase 7 --repo .` | `REQUIRED_EVIDENCE RESULT: COMPLETE phase=7 items=10 present=10 incomplete=0 not_run=0` — 표준 출력이 고치기 전과 한 글자도 같다. JSON은 `spec` 글과 `100e797` 기록 둘의 빠진 칸 `commit_match`만 다름 |
 | R1 · R2 · 추출기 | 종료 0 · 종료 0(`out/` 되돌림) · `total=665 r4=pass` |
 
-- **위 CI(`gjc3`)는 구멍 넷을 막기 전 · C6 한도 16,000일 때의 커밋에서 돌았다.** 그 뒤 바뀐 것은 E 게이트 검사기 · 그 견본 · 시험과 한도 값이다. 두 번째 전체 CI는 돌리지 않았다(Queen이 병합 뒤 main에서 한 번 — 지시).
+- **위 CI(`gjc3`)는 구멍 여섯을 막기 전 · C6 한도 16,000일 때의 커밋에서 돌았다.** 그 뒤 바뀐 것은 E 게이트 검사기 · 그 견본 · 시험과 한도 값이다. 두 번째 전체 CI는 돌리지 않았다(Queen이 병합 뒤 main에서 한 번 — 지시).
 - P8-D의 병합된 노트 · 가이드 초안에 값을 채우고 Windows 지시서 부록 A-1 · A-2 · A-3 양식으로 쓴 기록을 견본 저장소에 넣어 봤다 — 모두 `PRESENT`(결말 PASS · PROBLEM · PROBLEM).
 - 10절의 글을 TEST_PLAN에 임시로 적용한 트리에서 R1 종료 0(`checks=192 passed=192 findings=0`) · R2 종료 0 · 추출기 `total=665 r4=pass` — 되돌림.
 - `--phase 7` CI는 돌리지 않았다: `--phase 8` 실행이 같은 시험을 모두 돌고 요구 집합이 더 넓다(P7 요구 ID 전부 + SD-T24).
@@ -130,7 +132,7 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 
 ## 8. `--evidence --phase 8` — 지금 없는 것
 
-`REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=8 items=20 present=0 incomplete=0 not_run=20`. 스무 항목 모두 파일이 아직 없다(정상).
+`REQUIRED_EVIDENCE RESULT: INCOMPLETE phase=8 items=20 present=2 incomplete=1 not_run=17`(main을 합친 트리 — 정상). 있음 = `INSTALL-KO` · `INSTALL-EN`, 불완전 = `RELEASE-NOTES`(`gate_commit` · `gate_run` · `sha256` — 게이트 뒤에 채울 칸), 나머지 열일곱은 파일이 아직 없다.
 
 | 항목 | 누가 · 언제 |
 |---|---|
@@ -138,21 +140,21 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 | `RELEASE-MANIFEST` · `SHA256SUMS` · `PCK-CHECK` | P8-P 도구를 게이트 커밋에서 돌린 뒤 |
 | `SMOKE-MACOS` · `AUTO-P8-01-MACOS` · `AUTO-P8-02-MACOS` | 맥 스모크 · 대리 점검(P8-M) — 판정 불가 기록으로 채울 수 없다 |
 | `SMOKE-WINDOWS` · `SMOKE-LINUX` · `MAN-P8-01-*` 셋 · `MAN-P8-02-*` 셋 · `MAN-P8-03` | 판정 불가 기록 아홉(D-165 · D-167 U-P8-4) — 게이트 커밋이 정해진 뒤 |
-| `RELEASE-NOTES` · `INSTALL-KO` · `INSTALL-EN` | P8-D(노트의 run_id · 해시는 게이트 뒤) |
+| `RELEASE-NOTES` | 초안 있음(P8-D) — run_id · 해시 셋은 게이트 뒤 |
 | `PHASE-REPORT` | 게이트 뒤 |
 
 ## 9. 변경 요청
 
 | 받는 쪽 | 요청 |
 |---|---|
-| Queen | 10절의 글을 병합 커밋에서 TEST_PLAN에. 6절 "남은 것" 1 · 2를 닫을지 결정 |
-| P8-P | manifest `module_full` = `MODULE_VALIDATOR RESULT: …` 줄 그대로 · `core_version` = 판 폴더 이름 · `export_exit` · `log_errors` · `size`는 정수 · `repack_same_hash`는 참거짓 · `pck_check`와 `repack_same_hash`는 패키지마다(6절 남은 것 3) · SHA256SUMS는 줄 셋, 끝 줄바꿈 하나, 해시와 이름 사이 빈칸 둘 |
+| Queen | 10절의 글을 병합 커밋에서 TEST_PLAN에. `PHASE8_REPORT.md`의 게이트 실행 칸에는 게이트 run을 먼저 적는다 |
+| P8-P | manifest `module_full` = `MODULE_VALIDATOR RESULT: …` 줄 그대로 · `core_version` = 판 폴더 이름 · `export_exit` · `log_errors` · `size`는 정수 · `repack_same_hash`는 참거짓 · `pck_check`와 `repack_same_hash`는 패키지마다(6절 남은 것) · SHA256SUMS는 줄 셋, 끝 줄바꿈 하나, 해시와 이름 사이 빈칸 둘 |
 | P8-D | 가이드에 `macOS` · `Windows` · `Linux`가 **혼자** 든 제목 줄 하나씩(영어판도) · 노트에 `\| 판 \| 0.3.4 … \|` 꼴 줄(제목 줄의 판은 세지 않음) — 병합된 초안이 이미 맞다. 노트에 패키지 셋 말고 다른 파일의 SHA-256은 적지 않는다. 판이 0.3.5가 되면 폴더 · 노트의 판도 함께 |
 | 기록 작성자(P8-M · P8-P 스모크 도구) | 커밋은 40자 전체로, 첫 칸 이름 `커밋` · `빌드(커밋)` 줄에 그 커밋 **하나만**. 결과 줄에는 결말만(다른 몫의 판정 불가 · 단서는 비고에) |
 
 ## 10. TEST_PLAN에 붙일 글(Queen 병합 커밋용)
 
-판 번호는 `v0.7.36`으로 적었다 — 다른 번호면 그 글자만 바꾼다. "줄" = 그 글로 **시작하는 줄 전체**를 바꿈, "조각" = 그 글만 바꿈. 찾을 글은 모두 지금 TEST_PLAN(`7a18e3fb` · main 같음)에 한 번만 나온다. 이 글들을 임시로 적용해 R1 · R2 · 추출기를 돌려 보고 되돌렸다(7절).
+판 번호는 `v0.7.36`으로 적었다 — 다른 번호면 그 글자만 바꾼다. "줄" = 그 글로 **시작하는 줄 전체**를 바꿈, "조각" = 그 글만 바꿈. 찾을 글은 모두 지금 TEST_PLAN(main `00121693`까지 바뀌지 않음)에 한 번만 나온다. 이 글들을 임시로 적용해 R1 · R2 · 추출기를 돌려 보고 되돌렸다(7절).
 
 **A1** — 5.6절 P8 항목 표 · 줄
 
@@ -193,7 +195,7 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 바꿀 글:
 
 ````text
-| `RELEASE-NOTES` | 판 폴더 `RELEASE_NOTES.md` | 판(semver — 판 폴더 이름과 같음) · "알려진 문제"가 든 제목 줄 · 게이트 run_id · 세 패키지의 SHA-256(64자) — **모두 같은 폴더 manifest의 그 패키지 값과 같음**(v0.7.36 — 아래 "릴리스 노트의 해시") | 안 됨 | run_id · manifest와 | 184 |
+| `RELEASE-NOTES` | 판 폴더 `RELEASE_NOTES.md` | 판(semver — 판 폴더 이름과 같음) · "알려진 문제"가 든 제목 줄 · 게이트 run_id 칸 · 세 패키지의 SHA-256(64자) — **모두 같은 폴더 manifest의 그 패키지 값과 같음**(v0.7.36 — 아래 "릴리스 노트의 해시") | 안 됨 | run_id · manifest와 | 184 |
 ````
 
 **A4** — 5.6절 커밋 대조 · 줄
@@ -236,7 +238,7 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 
 ````text
   - **실제 기록의 결말**(v0.7.36 — P8의 `SMOKE-*` · `AUTO-P8-*` · `MAN-P8-*` · `PCK-CHECK`): 결과는 실제 결말이어야 한다(PASS · FAIL · 통과 · 실패 · 문제 n건 · 끝까지 혼자 함 · n번 단계에서 멈춤 등). 결과 줄이 없는 7.1절 양식은 결과 열을 보고, 한 칸이라도 비면 `result` 빠짐(미실행)이다. 결과가 `판정 불가`인 파일은 실제 기록으로 세지 않는다 — 빠진 칸 `result_undecidable`. "됨" 항목은 아래 판정 불가 기록 파일로만 채우고, "안 됨" 항목은 `INCOMPLETE`다. 결과 칸에는 결말만 적는다(다른 몫의 판정 불가는 비고에).
-  - **항목 줄의 결말**: 실제 기록으로 채운 위 항목은 줄 끝에 ` outcome=PASS|PROBLEM|FAIL`이 붙는다(JSON `items[].outcome`). `PROBLEM` = 문제가 적힌 체크리스트. 실패한 기록도 증거로는 "있음"이라 `COMPLETE`가 될 수 있다 — **있음은 통과가 아니다**. 게이트 커밋의 기록이 여럿이면 가장 나쁜 결말을 보인다.
+  - **항목 줄의 결말**: 실제 기록으로 채운 위 항목은 줄 끝에 ` outcome=PASS|PROBLEM|FAIL`이 붙는다(JSON `items[].outcome`). `PROBLEM` = 문제가 적힌 체크리스트. 실패한 기록도 증거로는 "있음"이라 `COMPLETE`가 될 수 있다 — **있음은 통과가 아니다**. 게이트 커밋의 기록이 여럿이면 가장 나쁜 결말을 보인다. `RELEASE-MANIFEST`도 결말을 보인다: `module_full`이 PASS 줄이 아니거나 어느 패키지든 `export_exit`가 0이 아님 · `log_errors`가 0이 아님 · `pck_check`가 통과가 아니면 `outcome=FAIL`. `repack_same_hash`는 결말에 넣지 않고 같은 줄에 값만 적는다(` repack_same_hash=windows:true,linux:true,macos:false`).
   - "됨"인 항목에서 실제 기록(칸 완전 · 실제 결말 · 대조 맞음)이 없을 때만 본다. 판정 불가 기록이 칸 완전(항목 · 결과 · 결정 ID · 커밋 · 일시 · 실행자) · 항목 id 같음 · 결과가 `판정 불가`로 시작 · 커밋 대조 맞음이면 → `PRESENT`이고 항목 줄 끝에 ` basis=undecidable`(실제 기록이면 ` basis=record`, P8 항목만). 실제 기록과 판정 불가 기록이 같이 있으면 실제 기록이 이긴다.
 ````
 
@@ -253,7 +255,21 @@ SD-T21(세 번 저장 → 본 · bak · tmp) · SD-T22(tmp만 쓰고 멈춤 / �
 ````text
 - **릴리스 노트의 해시**(v0.7.36): 노트에 나오는 64자 16진은 **모두** 어느 패키지 것인지 같은 줄에 하나만 적혀 있어야 하고(파일 이름 또는 맥 · Windows · Linux), 같은 폴더 manifest의 그 패키지 `sha256`과 같아야 한다. 다르거나 어느 것인지 모르면 `manifest_match`, 셋 가운데 없는 것이 있으면 `sha256`.
 - **빠진 칸 이름**(v0.7.36 — 위에 없는 것): `run_id_match` · `item` · `item_match` · `decision` · `version` · `known_issues` · `lines` · `contents` · `heading_macos` · `heading_windows` · `heading_linux`, manifest는 점 경로(`packages.windows.sha256`). `--phase 8` JSON에는 `gate`(`run_id` · `commit`)도 있다.
-- **견본**(자기 검증 — 새 계획 ID 아님, 합계 불변): `tests/fixtures/ci_selftest/` 아래 `ev_p8_complete`(다 있음) · `ev_p8_partial`(일부 빠짐) · `ev_p8_undecidable`(판정 불가 기록 아홉으로 채움) · `ev_p8_other_commit`(커밋 다름) · `ev_p8_undecidable_not_allowed`("안 됨" 항목의 판정 불가 기록) · `ev_p8_no_gate`(게이트 run 없음) · `ev_p7_scn06_old_commit`(지난 커밋 기록만). v0.7.36 규칙마다 하나: `ev_p8_record_undecidable`(결과가 판정 불가인 실제 기록) · `ev_p8_failed_record`(FAIL 기록 — COMPLETE + `outcome=FAIL`) · `ev_p8_gate_failed`(FAIL 게이트 run뿐) · `ev_p8_commit_in_remark`(게이트 커밋을 비고에만 적음) · `ev_p8_notes_wrong_hash`(노트 해시 한 자 다름). 시험 `tests/unit/tools/test_ci_tools_p8.gd` — 규칙 하나만 뺀 검사기 사본을 견본이 잡는지도 매번 본다.
+- **견본**(자기 검증 — 새 계획 ID 아님, 합계 불변): `tests/fixtures/ci_selftest/` 아래 `ev_p8_complete`(다 있음) · `ev_p8_partial`(일부 빠짐) · `ev_p8_undecidable`(판정 불가 기록 아홉으로 채움) · `ev_p8_other_commit`(커밋 다름) · `ev_p8_undecidable_not_allowed`("안 됨" 항목의 판정 불가 기록) · `ev_p8_no_gate`(게이트 run 없음) · `ev_p7_scn06_old_commit`(지난 커밋 기록만). v0.7.36 규칙마다 하나: `ev_p8_record_undecidable`(결과가 판정 불가인 실제 기록) · `ev_p8_failed_record`(FAIL 기록 — COMPLETE + `outcome=FAIL`) · `ev_p8_gate_failed`(FAIL 게이트 run뿐) · `ev_p8_commit_in_remark`(게이트 커밋을 비고에만 적음) · `ev_p8_notes_wrong_hash`(노트 해시 한 자 다름) · `ev_p8_run_id_in_history`(게이트 run_id가 회차 기록에만 · 칸 둘이 서로 다름) · `ev_p8_manifest_failed`(내보내기 실패 manifest — COMPLETE + `outcome=FAIL`). 시험 `tests/unit/tools/test_ci_tools_p8.gd` — 규칙 하나만 뺀 검사기 사본을 견본이 잡는지도 매번 본다.
+````
+
+**A8** — 5.6절 커밋 대조 · 줄
+
+찾을 글:
+
+````text
+  - **run_id 대조**:
+````
+
+바꿀 글:
+
+````text
+  - **run_id 대조**(v0.7.36 — P8 `RELEASE-NOTES` · `PHASE-REPORT`, P7 `PHASE-REPORT`): 게이트 run_id는 **그것을 이름으로 적은 칸**에서만 읽는다 — 표 첫 칸이나 `이름: 값` 줄의 이름이 `게이트 실행` · `Phase N 게이트 실행` · `게이트 run_id` · `gate_run`. 값은 그 칸의 첫 run_id이고, 그런 칸이 여럿이면 모두 게이트 커밋을 정한 run_id와 같아야 한다(다르면 `run_id_match`, 칸이 없으면 `gate_run`). "게이트 1회차" 같은 회차 기록 · 본문 · 같은 칸 뒤쪽에 나온 run_id는 세지 않는다.
 ````
 
 **B1** — 4.1절 단계 표 C6 줄 · 타임아웃 칸 머리 · 조각
