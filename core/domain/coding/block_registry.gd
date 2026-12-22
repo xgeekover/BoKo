@@ -2,7 +2,7 @@ class_name BlockRegistry
 extends RefCounted
 ## 블록 정의 레지스트리(CODING_ENGINE §2 — 공개 API §2.2). 부팅 때 CompositionRoot가 core/data/blocks/blocks.json을 register_catalog → freeze.
 ## P3 척추(단계 1): register·register_catalog(형식 머리 + BlockDefinition 꼴 + 중복, 전부 아니면 전무)·freeze·조회.
-## P3-A(단계 2): 등록 규칙 REG-01~REG-14(§2.3 — register·register_catalog 안. REG-04 아이콘 존재는 CoreDataLoader, REG-15·16은 CI 시험) ·
+## P3-A(단계 2): 등록 규칙 REG-01~REG-14(§2.3 — register·register_catalog 안. REG-04 아이콘 존재는 조립 루트(CompositionRoot.missing_block_icons — 부팅 오류), REG-15·16은 CI 시험) ·
 ## 연결 질의 can_place·can_place_in_input(§2.5 CP-1~4) · 팔레트 build_palette(§2.6).
 ## 레지스트리는 프로그램 상태를 모른다(무상태 질의 — §2.1). 프로그램에 따라 달라지는 제약은 ProgramModel(§3.4)·ProgramValidator(§4).
 

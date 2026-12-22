@@ -388,7 +388,7 @@ func _buttons_row() -> Control:
 			var note: LocText = UiBuild.loc_text("core.ui.banner.mission_locked", {}, &"BodyLabel")
 			note.name = "Locked"
 			row.add_child(note)
-		var later: Button = _button("Later", "core.ui.mission.later", "", "", false)
+		var later: Button = _button("Later", "core.ui.mission.later", "back.svg", ICON_UI, false)   # (BUG-0113) 하던 곳으로
 		later.pressed.connect(_close)
 		row.add_child(later)
 		var start: Button = _button("Start", "core.ui.mission.start", "next.svg", ICON_EDITOR, true)

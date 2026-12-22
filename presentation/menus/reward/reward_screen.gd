@@ -526,16 +526,16 @@ func _cards_row() -> Control:
 				_undrawn.append(id)
 				continue
 			items.append(id)
-			row.add_child(_name_card("Item_" + id.replace(".", "_"), _def_icon(cd.icon, ICON_EDITOR + "sparkle.svg"), "core.ui.reward.item",
-					cd.name_key))
+			row.add_child(_name_card("Item_" + id.replace(".", "_"), _def_icon(UiBuild.def_icon_path(_services, cd.cosmetic_id, cd.icon),
+					ICON_EDITOR + "sparkle.svg"), "core.ui.reward.item", cd.name_key))
 		for id2: String in _grant.achievements:
 			var ad: AchievementDefinition = _achievement_def(StringName(id2))
 			if ad == null:
 				_undrawn.append(id2)
 				continue
 			badges.append(id2)
-			row.add_child(_name_card("Badge_" + id2.replace(".", "_"), _def_icon(ad.icon, ICON_EDITOR + "badge.svg"), "core.ui.reward.badge",
-					ad.name_key))
+			row.add_child(_name_card("Badge_" + id2.replace(".", "_"), _def_icon(UiBuild.def_icon_path(_services, ad.achievement_id, ad.icon),
+					ICON_EDITOR + "badge.svg"), "core.ui.reward.badge", ad.name_key))
 	_shown["items"] = items
 	_shown["badges"] = badges
 	return row

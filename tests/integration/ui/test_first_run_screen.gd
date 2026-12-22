@@ -5,6 +5,9 @@ extends GdUnitTestSuite
 ## **대역**: TestServices 기본(test_menu_p4.gd Rig — FakePlatform 로케일 ko).
 
 const Rig = preload("res://tests/integration/ui/test_menu_p4.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
+## 글이 아닌 것(칸 테두리 · 커서)의 하한 — 큰 글자 · 포커스 링과 같은 3:1
+const MARK_MIN: float = UiCheck.CONTRAST_LARGE
 
 var _rig: Dictionary = {}
 
@@ -94,3 +97,63 @@ func test_no_world_shows_notice_and_closes() -> void:
 	assert_object(s.game.get_pending_route()).is_null()
 	assert_array(Array(ui.get_toast_keys())).contains(["core.ui.notice.no_world"])
 	assert_str(String(ui.top_screen_id())).is_equal("main_menu")
+
+
+## @test-id BUG-0115
+## 별명 칸(아이가 처음 글을 쓰는 자리 — 게임의 하나뿐인 LineEdit)이 읽힌다: 실제 화면의 실제 테마에서 보통 · 고대비마다 칸 바탕(반투명이면 카드 색과 섞은 색) 위
+## 글 · 자리 글 · 끈 글 · 고른 글의 대비 ≥ UX-R11(보통 4.5 · 고대비 7.0 — UI_UX_SPEC §1.2, UX-A05와 같은 상수). 별명 칸 글은 30 px이지만 굵지 않아 3:1 완화를
+## 쓰지 않는다. 자리 글은 쓴 글과 다른 색(이미 쓴 것처럼 보이지 않게). 칸은 밝고 모서리가 둥글며, 테두리(카드와) · 커서(칸과) ≥ 3:1, 커서 ≥ 2 px, 글 30 px(WF-01).
+## 포커스 링 숫자는 test_p6_f1_focus_rings.gd(BUG-0074)가 본다. 고치기 전 테마(엔진 기본 — 60 % 검정 칸 · 회색 글)에서 실패한다
+func test_the_nickname_field_is_readable() -> void:
+	var screen: FirstRunScreen = _open()
+	var s: AppServices = _rig["services"]
+	screen.press_next()
+	var field: LineEdit = screen.get_field()
+	var problems := PackedStringArray()
+	var fills: Array[Color] = []
+	for hc: bool in [false, true]:
+		s.settings.set_value(&"accessibility", &"high_contrast", hc)
+		for i: int in range(3):
+			await get_tree().process_frame
+		assert_bool(field.is_visible_in_tree()).is_true()
+		var where: String = "high contrast" if hc else "normal"
+		var need: float = UiCheck.CONTRAST_HIGH if hc else UiCheck.CONTRAST_TEXT
+		var card: Color = UiCheck.backdrop_color(field, true) as Color
+		var fill: Color = _over(_box_of(field, &"normal").bg_color, card)
+		var off: Color = _over(_box_of(field, &"read_only").bg_color, card)
+		var selected: Color = _over(field.get_theme_color(&"selection_color"), fill)
+		fills.append(fill)
+		for row: Array in [["text", &"font_color", fill, need], ["placeholder", &"font_placeholder_color", fill, need],
+				["uneditable text", &"font_uneditable_color", off, need], ["selected text", &"font_selected_color", selected, need],
+				["caret", &"caret_color", fill, MARK_MIN]]:
+			var seen: Color = _over(field.get_theme_color(row[1] as StringName), row[2] as Color)
+			var ratio: float = UiCheck.contrast_ratio(seen, row[2] as Color)
+			print("BUG-0115 %s %s %.2f (%s on %s)" % [where, row[0], ratio, seen.to_html(false), (row[2] as Color).to_html(false)])
+			if ratio < float(row[3]):
+				problems.append("%s: %s contrast %.2f < %.1f (%s on %s)" % [where, row[0], ratio, float(row[3]), seen.to_html(false), (row[2] as Color).to_html(false)])
+		var box: StyleBoxFlat = _box_of(field, &"normal")
+		var edge: float = UiCheck.contrast_ratio(_over(box.border_color, card), card) if box.border_width_left > 0 else 1.0
+		if edge < MARK_MIN:
+			problems.append("%s: field edge against the card %.2f < %.1f" % [where, edge, MARK_MIN])
+		if UiCheck.relative_luminance(fill) < 0.8:
+			problems.append("%s: the field is dark (%s)" % [where, fill.to_html(false)])
+		if box.corner_radius_top_left < UiTokens.RADIUS_S:
+			problems.append("%s: corners are not rounded (%d px)" % [where, box.corner_radius_top_left])
+		if field.get_theme_constant(&"caret_width") < 2:
+			problems.append("%s: the caret is %d px wide" % [where, field.get_theme_constant(&"caret_width")])
+		if field.get_theme_color(&"font_placeholder_color").is_equal_approx(field.get_theme_color(&"font_color")):
+			problems.append("%s: the placeholder looks like typed text" % where)
+		if field.get_theme_font_size(&"font_size") != 30:
+			problems.append("%s: text is %d px, WF-01 says 30" % [where, field.get_theme_font_size(&"font_size")])
+	s.settings.set_value(&"accessibility", &"high_contrast", false)
+	assert_int(fills.size()).is_equal(2)
+	assert_array(Array(problems)).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(problems)]).is_empty()
+
+
+static func _box_of(field: LineEdit, state: StringName) -> StyleBoxFlat:
+	return field.get_theme_stylebox(state) as StyleBoxFlat
+
+
+## 반투명 색을 뒤 색 위에 얹은 보이는 색
+static func _over(top: Color, under: Color) -> Color:
+	return under.lerp(Color(top.r, top.g, top.b, 1.0), clampf(top.a, 0.0, 1.0))

@@ -15,6 +15,7 @@
     "core.ui.hub.talk": "E · Click to talk",
     "core.ui.hub.use": "E · Click to look",
     "core.ui.hub.controls": "WASD or click to walk · Space jump · E talk",
+    "core.ui.status.controls_run": "Hold Shift to run",
     "core.ui.hub.controls_guide": "G show the way",
     "core.ui.hub.boko_name": "Boko",
     "core.ui.dialogue.next": "Next",

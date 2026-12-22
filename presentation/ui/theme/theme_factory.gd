@@ -132,6 +132,8 @@ static func build(options: ThemeOptions = null) -> Theme:
 	var fill_hi: StyleBoxFlat = fill.duplicate() as StyleBoxFlat
 	fill_hi.bg_color = (p[&"brand_blue"] as Color).darkened(0.25)
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill_hi)
+	# --- 글 칸(별명 — WF-01 `LineEdit` 640×80 · 30 px)
+	_field_styles(t, "LineEdit", p, body, o)
 	# --- (P6-F1 BUG-0074 · BUG-0077) 단추 밖 Tab 정지점의 포커스 링(§7.1 `focus` — 단추와 같은 링: 보통 잉크 3 px · 고대비 검정 4 px)
 	#   LineEdit(별명 칸 — 엔진 기본은 옅은 회색 2 px) · HSlider(엔진이 Slider에 focus 상자를 그리지 않는다 — UIManager가 FocusRing을 붙여 이 상자를 그린다) ·
 	#   ScrollContainer(초점 받는 넘기는 글 영역 — draw_focus_border가 켜진 것만 엔진이 그린다. 안쪽 링: 넘김 영역은 자기 사각형으로 자르므로 밖으로 내지 않는다)
@@ -213,6 +215,30 @@ static func _button_styles(t: Theme, type_name: String, bg: Color, font: Font, o
 	t.set_stylebox("hover_pressed", type_name, pressed)
 	t.set_stylebox("disabled", type_name, disabled)
 	t.set_stylebox("focus", type_name, focus)
+
+
+## (BUG-0115) 글 칸: 밝은 칸 + 잉크 글자 · 둥근 모서리 · 굵은 커서 · 파랑 고르기. 전에는 포커스 링만 걸고 나머지는 엔진 기본(60 % 검정 칸 + 회색 글)이라
+## 아이가 처음 글을 쓰는 칸이 꺼진 것처럼 어둡고 글도 흐렸다. 자리 글(placeholder)은 쓴 글과 헷갈리지 않게 한 단계 옅게: 보통 `ink.soft`(흰 칸 7.03) ·
+## 고대비 `ink.disabled`(7.0 — 고대비의 `ink.soft`는 글자와 같은 검정이라 이미 쓴 글로 보인다). 고대비 = 3 px 검정 테두리, 안쪽 여백은 같음(배치 불변).
+## 포커스 링은 build()의 `focus` 상자 그대로 — 칸 테두리 바깥에 그려진다. 글자 30 = WF-01(토큰 단계 28과 32 사이)
+static func _field_styles(t: Theme, type_name: String, p: Dictionary, font: Font, o: ThemeOptions) -> void:
+	var hc: bool = o.high_contrast
+	var ink: Color = p[&"ink"]
+	t.set_font("font", type_name, font)
+	t.set_font_size("font_size", type_name, o.font_size(UiTokens.FONT_H3 + 2))
+	t.set_color("font_color", type_name, ink)
+	t.set_color("font_placeholder_color", type_name, p[&"ink_disabled"] if hc else p[&"ink_soft"])
+	t.set_color("font_uneditable_color", type_name, p[&"ink_soft"])
+	t.set_color("caret_color", type_name, ink)
+	t.set_constant("caret_width", type_name, 3)                        # 엔진 기본 1 px은 큰 글자 옆에서 안 보인다
+	t.set_color("selection_color", type_name, p[&"brand_blue"])        # §7.1 brand.blue = 선택(흰 글자)
+	t.set_color("font_selected_color", type_name, p[&"paper"])
+	for state: String in ["normal", "read_only"]:
+		var b := _box(p[&"paper"] if state == "normal" else p[&"disabled_bg"], UiTokens.RADIUS_M, p[&"ink_disabled"], 0, UiTokens.GAP_L)
+		b.set_border_width_all(UiTokens.HC_BORDER if hc else UiTokens.BORDER)
+		if hc:
+			b.border_color = ink
+		t.set_stylebox(state, type_name, b)
 
 
 ## 포커스 링 상자(§7.1 `focus`): 채움 없음 · 네 변 px · 색. outside = 컨트롤 밖으로(expand_margin — 단추·글 칸·슬라이더), 아니면 안쪽(자기 사각형으로

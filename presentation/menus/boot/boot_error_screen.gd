@@ -36,12 +36,14 @@ func setup(services: AppServices, args: Dictionary) -> void:
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(hint)
 		_button = UiBuild.button("core.ui.ok", &"PrimaryButton", Vector2(UiTokens.DIALOG_BUTTON_W, UiTokens.DIALOG_BUTTON_H))
+		UiBuild.set_icon(_button, "check", 48)   # (BUG-0113) 「알겠어」는 어디서나 같은 그림
 	else:
 		var log_hint: LocText = UiBuild.loc_text("core.ui.notice.boot_failed.log_hint", {"path": LOG_PATH_SHOWN})
 		log_hint.name = "LogHint"
 		log_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(log_hint)
 		_button = UiBuild.button("core.ui.menu.quit", &"PrimaryButton", Vector2(UiTokens.DIALOG_BUTTON_W, UiTokens.DIALOG_BUTTON_H))
+		UiBuild.set_icon(_button, "power", 48)   # (BUG-0113) 메인 메뉴 「끝내기」와 같은 그림
 	_button.name = "Quit"
 	_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_button.pressed.connect(_on_quit)

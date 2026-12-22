@@ -174,6 +174,7 @@ func _build_nickname() -> PanelContainer:
 	col.add_child(buttons)
 	_skip = UiBuild.button("core.ui.skip", &"PrimaryButton", NEXT_SIZE)
 	_skip.name = "Skip"
+	UiBuild.set_icon(_skip, "skip", 48)   # (BUG-0113) 대화 · 컷신 · 안내의 「건너뛰기」와 같은 그림
 	_skip.pressed.connect(_on_skip)
 	buttons.add_child(_skip)
 	_use = UiBuild.button("core.ui.first_run.use_nick", &"SecondaryButton", NEXT_SIZE)

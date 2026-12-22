@@ -4,8 +4,10 @@ extends Control
 ## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {}(§5.14.3 WORLD_MAP 행).
 ## 데이터 = WorldMapModel.build(services)(WorldManager.list_world_cards + 레지스트리 + 진행 읽기). **등록된 월드만** 섬 이름표가 된다.
 ## 구성(WF-03): 위 막대(← 뒤로 · 제목 · ⭐ 별 합 · 🪙 코인 · 👕 보코 · ⚙ 설정 — 📖 배움 노트는 P6 다른 일꾼 몫이라 아직 없음) · 가운데 섬 이름표 줄(섬마다 버튼 —
-##   이름·⭐ n/m·상태 표식, 한 쪽 최대 6개 — 넘으면 ◀▶) · 아래 선택한 섬 카드(이름·태그라인·별·진행 · 상태 줄 · [🎬 이야기 보기] [📋 스테이지]
+##   이름·⭐ n/m·상태 표식, 한 쪽 최대 6개 — 넘으면 ◀▶) · 아래 선택한 섬 카드(이름·태그라인·별·진행 · 섬 설명 · 상태 줄 · [🎬 이야기 보기] [📋 스테이지]
 ##   [들어가기 ▶](주 행동)).
+## **섬 설명(P8-K — REQ-MOD-029 Must)**: 모듈 작가가 꼭 쓰는 manifest `description`(이 섬에서 무엇을 하나 — 한 줄 소개 = 구호와 다른 글)을 머리줄 아래 **제 줄**에
+##   카드 폭 그대로 보인다: 태그라인 칸을 좁히지 않고, 상태 줄(잠김 조건 · 완료)보다 먼저 읽힌다. 잠긴 섬에도 보인다(다음에 가고 싶게). 쉬는 중 섬은 숨김.
 ## 카드 상태: 열림 · 잠김(남은 조건 최대 2줄 — WorldMapModel.unlock_line, 들어가기 비활성) · 완료(✓) · 쉬는 중(core.module.resting.* — SV-2,
 ##   들어가기 비활성) · 간주(열림과 같게 — 아이에게 차이 없음). "새 섬이 열렸어!" = 그 섬이 is_new일 때만(등록된 다음 월드가 있을 때만 생긴다).
 ## 흐름(R-19 — GameManager 흐름 요청·읽기 질의만): 들어가기 = enter_world(T6) · 스테이지 = UIManager.push(stage_select, {world_id}) ·
@@ -99,6 +101,7 @@ var _coins_label: Label = null
 var _card: PanelContainer = null
 var _card_name: Label = null
 var _card_tagline: Label = null
+var _card_desc: Label = null               # 섬 설명(manifest description) — 머리줄 아래 제 줄
 var _card_stars: Label = null
 var _card_progress: LocText = null
 var _status_box: VBoxContainer = null
@@ -459,6 +462,9 @@ func _build_card() -> void:
 	_card_progress.name = "Progress"
 	_card_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(_card_progress)
+	_card_desc = UiBuild.wrap_label("", &"BodyLabel")
+	_card_desc.name = "Description"
+	col.add_child(_card_desc)
 	_status_box = UiBuild.vbox(UiTokens.GAP_S)
 	_status_box.name = "Status"
 	col.add_child(_status_box)
@@ -573,6 +579,7 @@ func _refresh_card() -> void:
 	if i < 0:
 		_card_name.text = "core.ui.map.title"
 		_card_tagline.text = ""
+		_card_desc.visible = false
 		_card_stars.text = "0/0"
 		_card_progress.visible = false
 		_status_box.add_child(UiBuild.wrap_label("core.ui.notice.no_world", &"BodyLabel"))
@@ -584,6 +591,8 @@ func _refresh_card() -> void:
 	_card_name.text = e.name_key if not e.name_key.is_empty() else RESTING_TAG_KEY   # 쉬는 중 제목·본문은 아래 상태 줄에(되풀이하지 않음)
 	_fit_names()
 	_card_tagline.text = e.tagline_key
+	_card_desc.text = e.description_key
+	_card_desc.visible = not e.description_key.is_empty()
 	_card_stars.text = "%d/%d" % [e.stars_earned, e.stars_total]
 	_card_progress.visible = e.state != &"resting"
 	_card_progress.set_key("core.ui.status.map_progress", {"done": e.stages_done, "total": e.stages_total})

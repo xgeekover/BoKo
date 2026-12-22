@@ -392,20 +392,20 @@ func _build_sound() -> Control:
 func _build_display() -> Control:
 	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
 	_choice_row(v, "display", "window_mode", "core.settings.window", [
-			{"value": "windowed", "key": "core.settings.window.windowed"},
-			{"value": "fullscreen", "key": "core.settings.window.fullscreen"}], Callable(), _apply_display)
-	var scale_opts: Array = [{"value": "auto", "key": "core.settings.ui_scale.auto"}]
+			{"value": "windowed", "key": "core.settings.window.windowed", "icon": "window"},
+			{"value": "fullscreen", "key": "core.settings.window.fullscreen", "icon": "fullscreen"}], Callable(), _apply_display)
+	var scale_opts: Array = [{"value": "auto", "key": "core.settings.ui_scale.auto", "icon": "auto"}]
 	var scale_keys: Array[String] = ["core.settings.ui_scale.normal", "core.settings.ui_scale.large", "core.settings.ui_scale.larger"]
 	for i: int in range(UI_SCALES.size()):
-		scale_opts.append({"value": str(UI_SCALES[i]), "key": scale_keys[i]})
+		scale_opts.append({"value": str(UI_SCALES[i]), "key": scale_keys[i], "icon": "size_%d" % (i + 1)})
 	_choice_row(v, "display", "ui_scale", "core.settings.ui_scale", scale_opts, _read_ui_scale, Callable(), _write_ui_scale)
 	_at_least_auto = UiBuild.wrap_label("core.settings.at_least_auto.desc", &"CaptionLabel")
 	_at_least_auto.name = "AtLeastAuto"
 	v.add_child(_at_least_auto)
 	_choice_row(v, "display", "quality", "core.settings.quality", [
-			{"value": "low", "key": "core.settings.quality.low"},
-			{"value": "medium", "key": "core.settings.quality.medium"},
-			{"value": "high", "key": "core.settings.quality.high"}])
+			{"value": "low", "key": "core.settings.quality.low", "icon": "level_1"},
+			{"value": "medium", "key": "core.settings.quality.medium", "icon": "level_2"},
+			{"value": "high", "key": "core.settings.quality.high", "icon": "level_3"}])
 	_choice_row(v, "display", "vsync", "core.settings.vsync", _on_off(), Callable(), _apply_display)
 	var fps: Array = []
 	for f: int in FPS_CHOICES:
@@ -437,8 +437,8 @@ func _build_accessibility() -> Control:
 	_choice_row(v, "accessibility", "reduce_motion", "core.settings.reduce_motion", _on_off())
 	_desc(v, "core.settings.reduce_motion.desc")
 	_choice_row(v, "accessibility", "text_size", "core.settings.text_size", [
-			{"value": "normal", "key": "core.settings.text_size.normal"},
-			{"value": "large", "key": "core.settings.text_size.large"}])
+			{"value": "normal", "key": "core.settings.text_size.normal", "icon": "size_1"},
+			{"value": "large", "key": "core.settings.text_size.large", "icon": "size_2"}])
 	_desc(v, "core.settings.text_size.desc")
 	# (P6-AX) 고대비(2D 테마 — UIManager) · 색 무늬(블록 왼쪽 띠·칩) · 읽어 주기(음성이 있을 때만 보임)
 	_choice_row(v, "accessibility", "high_contrast", "core.settings.high_contrast", _on_off())
@@ -479,7 +479,7 @@ func _build_gameplay() -> Control:
 	_fit_sliders.append({"slider": _speed, "row": row, "tab": &"gameplay", "max": SPEED_SLIDER_WIDTH})
 	_choice_row(v, "gameplay", "show_step_numbers", "core.settings.step_numbers", _on_off())
 	_desc(v, "core.settings.step_numbers.desc")
-	var hints: Array = [{"value": "0", "key": "core.settings.off", "int": true}]
+	var hints: Array = [{"value": "0", "key": "core.settings.off", "int": true, "icon": "toggle_off"}]
 	for n: int in range(1, 6):
 		hints.append({"value": str(n), "key": str(n), "int": true})
 	_choice_row(v, "gameplay", "offer_hints_after_failures", "core.settings.offer_hints", hints, Callable(), Callable(), Callable(),
@@ -575,8 +575,8 @@ func _build_licenses() -> void:
 		_licenses.add_child(body)
 
 
-## 선택 줄: 이름 + 버튼 묶음(SegmentedButtons — 고른 것 = SelectedButton, 아이콘 없이 글만 — 색만이 아니라 바탕 모양이 바뀐다).
-## opts = [{value(문자열), key(글 키 또는 숫자), int(값을 정수로)}]. read = 지금 값 → 값 문자열(없으면 설정 값 str), write = 값 문자열 → 저장
+## 선택 줄: 이름 + 버튼 묶음(SegmentedButtons — 고른 것 = SelectedButton — 색만이 아니라 바탕 모양이 바뀐다).
+## opts = [{value(문자열), key(글 키 또는 숫자), int(값을 정수로), icon((BUG-0113) 그림 이름 — 숫자 값은 없음: 숫자가 그림)}]. read = 지금 값 → 값 문자열(없으면 설정 값 str), write = 값 문자열 → 저장
 ## (없으면 set_value), after = 저장 뒤 부를 것(화면 적용 등)
 ## (Core 다음 PATCH BUG-0093) 줄 = [이름 칸 240(넘치면 줄바꿈) | 단추 묶음 HFlow(남은 폭 — 넘치면 다음 줄로)]. 전에는 이름 + 단추를 HBox 한 줄로 놓아
 ## 큰 글자 · 긴 번역 · 좁은 창에서 줄이 줄바꿈 없이 넓어져 쪽이 카드 안쪽 폭 밖 · 화면 오른쪽 밖으로 밀렸다(en · large 1280×720 「1.5」 끝 1298 > 1280).
@@ -601,6 +601,7 @@ func _choice_row(parent: VBoxContainer, section: String, key: String, label_key:
 		var od: Dictionary = o
 		var b: Button = UiBuild.button(String(od["key"]), &"SecondaryButton", button_size)
 		b.name = "Choice_%s_%s" % [key, String(od["value"]).replace(".", "_")]
+		_set_icon(b, String(od.get("icon", "")))
 		b.pressed.connect(_on_choice.bind(section, key, String(od["value"]), bool(od.get("int", false)), write, after))
 		flow.add_child(b)
 		buttons[String(od["value"])] = b
@@ -615,7 +616,7 @@ func _desc(parent: VBoxContainer, key: String) -> void:
 
 
 static func _on_off() -> Array:
-	return [{"value": "true", "key": "core.settings.on"}, {"value": "false", "key": "core.settings.off"}]
+	return [{"value": "true", "key": "core.settings.on", "icon": "toggle"}, {"value": "false", "key": "core.settings.off", "icon": "toggle_off"}]
 
 
 # ------------------------------------------------------------------------------------------------ 값

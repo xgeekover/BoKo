@@ -299,6 +299,8 @@ func _build_settings() -> Control:
 	for m: int in BREAK_CHOICES:
 		var b: Button = UiBuild.button(String(BREAK_KEYS[m]), &"SecondaryButton", CHOICE_SIZE)
 		b.name = "Break_%d" % m
+		if m == 0:
+			UiBuild.set_icon(b, "toggle_off", 40)   # (BUG-0113) 「끔」 = 설정 「끄기」와 같은 그림. 20 · 30 · 45분은 숫자가 그림
 		b.pressed.connect(_on_break_choice.bind(m))
 		flow.add_child(b)
 		_break_buttons[m] = b
