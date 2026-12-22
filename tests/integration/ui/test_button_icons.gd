@@ -13,6 +13,7 @@ const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
 const P4Shell = preload("res://tests/support/p4_shell.gd")
 const UiCheck = preload("res://tools/development/ui_check.gd")
+const Windowed = preload("res://tests/ui/test_puzzle_layout_windowed.gd")
 const ConfirmDialog = preload("res://presentation/ui/overlays/confirm_dialog.gd")
 
 ## "<화면 ID>|<노드 이름 꼴(String.match)>" → 까닭. 글 · 숫자 자체가 그림이거나, 스스로 그림을 그리거나, 단추가 아닌 누름 자리
@@ -37,6 +38,11 @@ const EXEMPT: Dictionary = {
 }
 ## 뒤쪽 섬의 퍼즐(숫자 칩 · 이름 칩 · 조건 · 함수 · 변수 블록이 있는 스테이지 — 첫 섬 s01에는 없다). 프로그램 = 그 스테이지 ★3 기준 해답
 const LATER_STAGES: Array[StringName] = [&"adventure_island.s08", &"robo_factory.s06", &"mystery_forest.s08", &"space_adventure.s09"]
+## 그림이 생긴 화면들 — 글이 그림 옆에 그대로 들어가는지 크기 둘 × 글자 둘 × 언어 셋(xx = 긴 말)에서 잰다
+const FIT_STOPS: Array[String] = ["explore_hud:w1_hub", "mission_panel:w1_lumi_available", "pause:w1_hub", "pause:w1_puzzle", "character_status:wardrobe",
+		"character_status:achievements", "first_run:nickname", "boot_error:boot_failed", "boot_error:already_running", "settings:sound", "settings:display",
+		"settings:accessibility", "settings:gameplay", "parent_corner:content", "notice:read_only", "confirm:quit", "coach:default", "world_map:w1_cards",
+		"world_map:w1_locked_card"]
 const SHOP_ITEM: StringName = &"core.cos_hat_straw"
 
 var _sh: ShellFixture = null
@@ -246,6 +252,63 @@ func test_every_visible_button_has_an_icon() -> void:
 		if not _used.has(k):
 			stale.append(String(k))
 	assert_array(Array(stale)).override_failure_message("exception rows that matched nothing (remove them): %s" % str(stale)).is_empty()
+
+
+## 그림이 생겨도 글이 잘리거나 단추끼리 겹치거나 화면 밖으로 나가지 않는다: Compact 1280×720 · Regular 1920×1080 × 보통 · 큰 글자 × ko · en · xx,
+## 큰 글자 · Compact에서는 고대비도. 확인 상자는 순회가 여는 끝내기 상자에 나머지 셋(지우기 · 모두 빼기 · 기본값)과 살까 상자 · 안내 「다음」을 더한다
+func test_labels_still_fit_beside_the_icons() -> void:
+	var ui: UIManager = _sh.ui()
+	var s: AppServices = _sh.services
+	assert_bool(s.localization.register_pseudo_locale().ok).is_true()
+	var problems := PackedStringArray()
+	var combos: Array[int] = [0]
+	var measure := func(where: String, root: Callable) -> void:
+		for size: Vector2i in ScreenTour.SIZES:
+			ui.window_size_override = size
+			ui.recompute_scale()
+			for look: String in ["normal", "large", "large_hc"]:
+				if look == "large_hc" and size != Vector2i(1280, 720):
+					continue
+				s.settings.set_value(&"accessibility", &"text_size", "large" if look.begins_with("large") else "normal")
+				s.settings.set_value(&"accessibility", &"high_contrast", look == "large_hc")
+				for lang: String in ["ko", "en", "xx"]:
+					s.localization.set_locale(lang)
+					await _sh.frames(4)
+					problems.append_array(Windowed.clip_problems(root.call() as Node, ui.get_viewport().get_visible_rect(),
+							"%s %dx%d/%s/%s" % [where, size.x, size.y, look, lang]))
+					combos[0] += 1
+		ui.window_size_override = Vector2i.ZERO
+		ui.recompute_scale()
+		s.settings.set_value(&"accessibility", &"text_size", "normal")
+		s.settings.set_value(&"accessibility", &"high_contrast", false)
+		s.localization.set_locale("ko")
+		await _sh.frames(2)
+	var seen: Dictionary = {}
+	var at_stop := func(stop: Dictionary) -> void:
+		var key: String = "%s:%s" % [stop["id"], stop["state"]]
+		if not FIT_STOPS.has(key):
+			return
+		seen[key] = true
+		var root: Node = ScreenTour.root_of(stop)
+		await measure.call(key, func() -> Node: return root)
+		if key == "coach:default":
+			(root as CoachOverlay).show_step("core.editor.coach.step_first", null, true)
+			await measure.call("coach:next", func() -> Node: return (root as CoachOverlay).bubble())
+			(root as CoachOverlay).hide_coach()
+		elif key == "character_status:wardrobe":
+			(root as CharacterStatusScreen).open_confirm(SHOP_ITEM)
+			await measure.call("character_status:buy_confirm", func() -> Node: return root.get_node_or_null(^"BuyConfirm"))
+			(root as CharacterStatusScreen).close_confirm()
+	await _tour.walk(_sh, at_stop)
+	for id: String in ["erase", "clear_all", "defaults"]:
+		ui.open_modal(&"confirm", {"title_key": "core.dialog.%s.title" % id, "body_key": "core.parent.erase.body" if id == "erase" else "core.dialog.%s.body" % id,
+				"confirm_key": "core.dialog.%s.confirm" % id, "cancel_key": "core.dialog.%s.cancel" % id})
+		await _sh.frames(2)
+		await measure.call("confirm:" + id, func() -> Node: return ui.get_top_screen())
+		ui.close_modal(&"confirm")
+	assert_array(FIT_STOPS.filter(func(k: String) -> bool: return not seen.has(k))).override_failure_message("stops that did not come").is_empty()
+	assert_int(combos[0]).is_equal((FIT_STOPS.size() + 5) * 15)
+	assert_array(Array(problems)).override_failure_message("%d problems:\n%s" % [problems.size(), "\n".join(problems)]).is_empty()
 
 
 ## 예외는 좁다: 숫자 줄의 「끄기」 · 「끔」과 켜기 · 끄기는 예외가 아니고 그림이 있다. 표의 꼴이 다른 단추를 삼키지 않는다
