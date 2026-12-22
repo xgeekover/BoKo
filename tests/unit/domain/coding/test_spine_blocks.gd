@@ -129,3 +129,35 @@ func test_composition_root_registers_and_freezes_core_blocks() -> void:
 	assert_bool(empty.blocks.is_frozen()).is_true()
 	assert_int(empty.blocks.get_all().size()).is_equal(0)
 	empty.dispose()
+
+
+## REG-04(REQ-BLOCK-030 Must — P8-K): 부팅이 블록을 읽을 때 아이콘 리소스가 있는지 확인한다 — 없는 파일 · res://가 아닌 경로면 부팅 오류(정본 CODING_ENGINE
+## §2.3)이고 어느 블록인지 적는다. 고치기 전에는 그대로 부팅해 블록이 빈 그림으로 나왔다. 멀쩡한 표 30개 = 오류 0 · 걸린 시간은 무시할 만함
+func test_missing_block_icon_is_a_boot_error() -> void:
+	var cat: Dictionary = _catalog()
+	(cat["blocks"][0] as Dictionary)["icon"] = "res://assets/ui/icons/blocks/no_such_icon.svg"
+	(cat["blocks"][5] as Dictionary)["icon"] = "assets/ui/icons/blocks/jump.svg"
+	var data := InMemoryCoreData.new()
+	data.put_text(InMemoryCoreData.DATA_ROOT + "blocks/blocks.json", JSON.stringify(cat))
+	var s: AppServices = TestServices.build({"core_data": data})
+	var hits: Array[BokoError] = []
+	for e: BokoError in s.boot_errors:
+		if String(e.args.get("rule", "")) == "REG-04":
+			hits.append(e)
+	assert_int(hits.size()).override_failure_message("a missing block icon did not reach boot_errors").is_equal(1)
+	if hits.size() == 1:
+		assert_str(String(hits[0].code)).is_equal("core_data_invalid")
+		assert_str(hits[0].user_message_key).is_equal("core.ui.notice.boot_failed")
+		assert_str(String(hits[0].args["blocks"])).is_equal("%s, %s" % [cat["blocks"][0]["block_id"], cat["blocks"][5]["block_id"]])
+	assert_bool(s.blocks.is_frozen()).is_true()
+	s.dispose()
+
+
+func test_block_icon_check_costs_nothing_noticeable() -> void:
+	var reg: BlockRegistry = _registry()
+	var t0: int = Time.get_ticks_usec()
+	var missing: PackedStringArray = CompositionRoot.missing_block_icons(reg)
+	var usec: int = Time.get_ticks_usec() - t0
+	assert_array(Array(missing)).is_empty()
+	print("REG-04 icon check: %d blocks in %d us" % [reg.get_all().size(), usec])
+	assert_int(usec).override_failure_message("%d us for 30 icons" % usec).is_less(50000)   # 실측 1 ms 아래 — 부하가 높은 기계에서도 넉넉한 상한

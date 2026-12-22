@@ -255,7 +255,23 @@ static func _register_blocks(s: AppServices) -> void:
 	if not reg.ok:
 		s.boot_errors.append(BokoError.make(&"core_data_invalid", reg.error.message, "core.ui.notice.boot_failed",
 				{"file": CORE_BLOCKS, "code": String(reg.error.code)}))
+	var no_icon: PackedStringArray = missing_block_icons(s.blocks)
+	if not no_icon.is_empty():
+		s.boot_errors.append(BokoError.make(&"core_data_invalid", "core block icon file is missing", "core.ui.notice.boot_failed",
+				{"file": CORE_BLOCKS, "code": "block_def_invalid", "rule": "REG-04", "blocks": ", ".join(no_icon)}))
 	s.blocks.freeze()
+
+
+## REG-04(CODING_ENGINE §2.3 · REQ-BLOCK-030 Must): 블록 아이콘이 `res://`이고 그 리소스가 있다 — 아니면 부팅 오류(정본: Core 데이터 오류 = 개발 버그.
+## 실제 blocks.json은 CI가 매번 보므로 출시 앱에 들어갈 수 없다). → 아이콘이 없는 블록 ID(카탈로그 순, 빈 = 통과).
+## `ResourceLoader.exists` = 내보낸 게임에서도 맞는 길: 원본 `.svg`는 꾸러미에 없고 가져온 결과로만 있어 파일 검사(FileAccess)는 틀린다.
+## 정의 층(BlockRegistry)은 파일을 모르고 CoreDataLoader는 조립한 경로를 못 쓴다(계층 규칙 R-11) → 파일을 아는 조립 루트가 등록 바로 뒤에 본다
+static func missing_block_icons(blocks: BlockRegistry) -> PackedStringArray:
+	var out := PackedStringArray()
+	for def: BlockDefinition in blocks.get_all():
+		if not def.icon.begins_with("res://") or not ResourceLoader.exists(def.icon):
+			out.append(String(def.block_id))
+	return out
 
 
 ## Core 메커닉 표(§6.1, DATA_MODEL §6 — P3-B): 블록 카탈로그와 같은 규칙 — 읽기·해석·등록 실패 = Core 버그 → boot_errors,
