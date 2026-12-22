@@ -11,7 +11,8 @@ You do not need to be good with computers to follow this guide. Each step is one
 
 - BoKo has not gone through the process that registers its maker with Apple or Microsoft (called signing and notarizing).
 - So your computer says it could not check who made it. It does not mean something bad was found.
-- The warning is there to protect you. Follow the steps below **only if someone you know gave you the BoKo file directly**.
+- The warning is there to protect you. Follow the steps below **only if someone you know gave you the BoKo file directly, or you downloaded it from the BoKo GitHub page**.
+- The only BoKo GitHub page is `https://github.com/xgeekover/BoKo/releases`. Files posted anywhere else were not put there by us.
 - If you do not know where the file came from, do not open it. Delete it.
 
 **Which part do I read?**
@@ -27,6 +28,7 @@ Where you see `[not checked]`, we have not seen that part with our own eyes yet.
 ## 1. Check the file you received
 
 1. Find the file. If it came by email or a messaging app, it is usually in your **Downloads** folder.
+   On the GitHub page, click **only the one file** for your computer in the **Assets** list. The items called **Source code** are not the game.
 2. Look at the file name. It should look like one of these. The number (0.3.5) changes with each new version.
 
    | Computer | File name |
@@ -35,7 +37,9 @@ Where you see `[not checked]`, we have not seen that part with our own eyes yet.
    | Windows | `BoKo-0.3.5-windows-x86_64.zip` |
    | Linux | `BoKo-0.3.5-linux-x86_64.tar.gz` |
 
-3. Think about who gave it to you. If it came directly from someone you know, go on.
+3. Think about where it came from. If someone you know gave it to you directly, or you got it from the GitHub page above, go on.
+
+If you used the GitHub page, "the person who gave you the file" in this guide means **the person who told you about that page**.
 
 If you would like to make sure the file was not changed on the way, see "Extra: compare the file's checksum" at the end. You can skip it.
 
@@ -269,7 +273,7 @@ The small number on the main menu (v0.3.5) tells you which version is open.
 ## Extra: compare the file's checksum (optional)
 
 A checksum (SHA-256) is a long line of letters and numbers that works like a fingerprint. If even one bit of the file changes, the whole line changes.
-Ask the person who gave you BoKo for `BoKo-0.3.5-SHA256SUMS.txt` as well. It is more useful if it reaches you **another way** than the game file, such as by phone or a different app.
+Ask the person who gave you BoKo for `BoKo-0.3.5-SHA256SUMS.txt` as well. The GitHub page has the same file. It is more useful if it reaches you **another way** than the game file, such as by phone or a different app.
 
 - **Mac**
   1. In the Applications folder, open the **Utilities** folder and then **Terminal**. It is a window with only text in it.
