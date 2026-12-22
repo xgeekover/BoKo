@@ -526,7 +526,7 @@ var reason_code: StringName       # DT-1~DT-8 코드, ok면 &""
 
 - `ExecutionController.is_editing_locked()`가 참(RUNNING·STEPPING·WAITING_PRESENTATION·PAUSED·ENDING)인 동안 `ProgramModel.set_read_only(true)` — `apply()`·`undo()`·`redo()`가 `Result.failure(&"edit_locked")`. 화면은 블록을 살짝 흐리게 하고, 끌려고 하면 "멈추고 고쳐 볼까?" 말풍선 + [멈추기] 버튼(= `stop()`).
 - 실행은 복사본으로 돌기 때문에(AR §3.2) 잠금이 없어도 VM은 망가지지 않는다. 잠금의 목적은 **아이의 혼란 방지**(보고 있는 블록과 실행 중인 블록이 달라지지 않게).
-- 끝난 뒤(SUCCEEDED·FAILED·STOPPED)에는 바로 편집 가능. 보드는 끝 자리(실패 표시 포함)를 유지해 "어디서 틀렸는지" 보면서 고친다. 다음 Run 때 자동으로 처음 자리로(§6.3). 실패 표시가 붙은 블록을 지우거나 바꾸면 그 표시는 사라진다.
+- 끝난 뒤(SUCCEEDED·FAILED·STOPPED)에는 바로 편집 가능. 보드는 끝 자리(실패 표시 포함)를 유지해 "어디서 틀렸는지" 보면서 고친다. 다음 Run 때 자동으로 처음 자리로(§6.3). 실패 표시가 붙은 블록을 지우거나 바꾸면 그 표시는 사라진다. 옮겨도 같다. 되돌리면 같은 `node_id` · 같은 내용이니 다시 보인다(ED-R1).
 
 ### 3.6 자동 채움 (블록 수에 영향 없음 — BD-3)
 

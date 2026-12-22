@@ -213,14 +213,20 @@ func test_an_open_reason_does_not_pull_the_view_back() -> void:
 	_clock_ms += 4000                                                     # 손을 뗀 지 3초 — 까닭은 열린 채
 	var lost: int = 0
 	var seen: int = 0
+	var resting_on: String = screen.get_highlighted_node()               # 자동 넘김은 다음 블록으로 넘어갈 때 다시 시작한다 — 그때까지의 블록은 세지 않는다(몇 프레임인지는 컴퓨터 빠르기에 달렸다)
 	for f: int in range(200):
 		if _ended():
 			break
 		_h.frame(FRAME_MS)
 		_clock_ms += FRAME_MS
 		await _tree(4)
+		var glide: Tween = ed.program_area.get(&"_follow_tween")              # 넘기는 200 ms는 실제 시간이다 — 바쁜 컴퓨터에서 넘기는 도중을 재지 않게 끝나기를 기다린다
+		while glide != null and glide.is_running():
+			await get_tree().process_frame
 		var now: Control = ed.block_head(screen.get_highlighted_node()) if not screen.get_highlighted_node().is_empty() else null
-		if now != null:
+		if screen.get_highlighted_node() != resting_on:
+			resting_on = ""
+		if now != null and resting_on.is_empty():
 			seen += 1
 			lost += 0 if ed.program_area.get_scroll().get_global_rect().grow(1.0).encloses(Rect2(now.get_global_rect().position, Vector2(40.0, 64.0))) else 1
 	assert_int(seen).is_greater(50)

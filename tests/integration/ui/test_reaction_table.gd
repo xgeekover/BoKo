@@ -4,8 +4,7 @@ extends GdUnitTestSuite
 ## ① 정본의 표를 읽어 줄 이름을 이 시험의 표(ROWS)와 견준다 — 정본에 줄이 생기면 여기에도 증거를 적어야 통과한다.
 ## ② 줄마다 반응 조각 하나에 **제품 신호**(무엇이 그것을 일으키는가)와 증거(화면에서 실제로 본 것)를 적는다. 증거의 종류:
 ##    LIVE = 이 시험이 실제 셸 · 실제 모듈 · 실제 입력으로 그 자리에서 본다(움직이는 것은 틀마다 표본) · SUITE = 다른 시험이 이미 실제 화면으로 본다(그 시험이 있는지 확인) ·
-##    P8-L = 다른 작업자의 몫 — 결함 번호를 적는다(합칠 때 Queen이 LIVE나 SUITE로 바꾼다. 남아 있으면 아래 ③이 센다)
-## ③ 끝에 표를 찍는다(REACTION …). P8-L 줄은 PENDING에 적힌 것만 허락한다.
+## ③ 끝에 표를 찍는다(REACTION …). 증거 없는 줄은 하나도 허락하지 않는다.
 ## **실물**: 셸 전부 · 실제 모듈 4 · CodingEditorScreen · BoardPresenter · 절차 리그 · 보상 화면 · 월드맵 · 꾸미기 화면 · BlockEditor. **대역**: TestServices · (편집기 줄) EditorDriver.
 
 const P4Shell = preload("res://tests/support/p4_shell.gd")
@@ -14,17 +13,16 @@ const EditorDriver = preload("res://tests/unit/presentation/editor_blocks/editor
 const P := preload("res://tests/support/program_builder.gd")
 const CANON: String = "res://docs/game-design/UI_UX_SPEC.md"
 const SECTION: String = "### 6.14 "
-const PENDING: Dictionary = {"BUG-0131": 2, "BUG-0118": 1, "BUG-0116": 1}         # P8-L이 만드는 조각 수
 
-## 정본 줄 이름 → [[조각, 종류, 제품 신호, 증거 이름(LIVE = _seen의 키 · SUITE = 파일::시험 · P8-L = 결함 번호)]…]
+## 정본 줄 이름 → [[조각, 종류, 제품 신호, 증거 이름(LIVE = _seen의 키 · SUITE = 파일::시험)]…]
 const ROWS: Dictionary = {
 	"버튼 마우스 올림 / 누름": [
 		["올림: 그림 1.03배", "LIVE", "BaseButton.mouse_entered → HoverGrow", "hover grows"],
 		["올림: 밝게", "LIVE", "테마 hover 상자", "hover brighter"],
 		["누름: 옆면이 얇아짐", "LIVE", "BaseButton DRAW_PRESSED · 테마 pressed 상자", "press lip"]],
-	"블록 집기": [["그림자 · 손 모양", "P8-L", "BlockEditor.sfx_cue(pick)", "BUG-0131"]],
+	"블록 집기": [["그림자 · 손 모양", "SUITE", "BlockEditor.sfx_cue(pick)", "res://tests/unit/presentation/editor_blocks/test_pick_and_snap.gd::test_a_picked_block_is_lifted_and_its_new_place_sparkles"]],
 	"놓을 자리 미리 보기": [["점선 윤곽(겹쳐 그림 — §5.2)", "LIVE", "BlockEditor 끌기 → DropMarker", "drop marker"]],
-	"블록 끼움": [["레일 점 반짝", "P8-L", "BlockEditor.sfx_cue(snap)", "BUG-0131"]],
+	"블록 끼움": [["레일 점 반짝", "SUITE", "BlockEditor.sfx_cue(snap)", "res://tests/unit/presentation/editor_blocks/test_pick_and_snap.gd::test_a_tapped_block_sparkles_where_it_lands"]],
 	"놓을 수 없음": [
 		["주황 윤곽 + 까닭", "LIVE", "DropMarker.ok = false · last_notice_key", "refused marker"],
 		["제자리 귀환", "LIVE", "BlockEditor.sfx_cue(reject) → Ghost 트윈", "ghost flies back"]],
@@ -45,7 +43,7 @@ const ROWS: Dictionary = {
 		["보코 콩(앞 칸 쪽으로 갔다 돌아옴)", "LIVE", "actor_blocked → 보코 자리 트윈", "bump"],
 		["짧은 말풍선", "LIVE", "StepInfo.last_warning → BoardOverlay.show_warning", "warning bubble"],
 		["앞 칸 노란 테두리(§6.9)", "LIVE", "BoardOverlay.show_warning → OverlayMarks.show_warning_cells", "warned cell border"],
-		["블록 노란 !", "P8-L", "FailureExplanation(비종료)", "BUG-0118"]],
+		["블록 노란 !", "SUITE", "FailureExplanation(비종료)", "res://tests/integration/coding/test_problem_blocks.gd::test_a_warned_block_keeps_a_small_yellow_mark"]],
 	"떨어짐": [["실패 동작", "LIVE", "actor_fell → 리그 fail + 아래로", "rig fall"]],
 	"컨베이어에 실려 감": [["미끄러짐", "LIVE", "actor_conveyed → 리그 idle인 채 자리 트윈", "slide"]],
 	"줍기": [
@@ -70,7 +68,7 @@ const ROWS: Dictionary = {
 		["실패 패널", "LIVE", "run_concluded(실패) → BoardOverlay.show_failure", "failure panel"],
 		["못 이룬 목표: 그 칸 반짝(§6.8 goals_not_met)", "LIVE", "RunReport.goal_status → BoardOverlay → OverlayMarks.show_goal_cells", "missed goal glints"],
 		["못 이룬 목표: 그 칩 흔들림(§6.8 goals_not_met)", "LIVE", "BoardOverlay.goals_missed → TopBar.shake_goals", "missed goal chip shakes"],
-		["실패한 블록 표시(§6.8-2)", "P8-L", "FailureExplanation.node_id · block_marker", "BUG-0116"]],
+		["실패한 블록 표시(§6.8-2)", "SUITE", "FailureExplanation.node_id · block_marker", "res://tests/integration/coding/test_problem_blocks.gd::test_every_failure_marks_the_block_that_caused_it"]],
 	"별 채움 / 코인 카운트": [["별 튀어 오름", "LIVE", "RewardScreen._fill_star", "star pops"], ["숫자 굴러감", "LIVE", "RewardScreen 카운트업", "coins count up"]],
 	"업적": [["토스트(배지 그림)", "LIVE", "events.achievement_unlocked → UIManager 토스트", "badge toast"]],
 	"레벨 업 · 새 섬 열림 · 꾸미기 입기 · 힌트 열기 · 바람방울 줍기": [
@@ -116,7 +114,6 @@ func test_every_row_of_the_reaction_table_is_seen_on_the_screen() -> void:
 	await _walk_the_board_rows()
 	await _walk_the_shop_row()
 	var missing: Array = []
-	var pending: Dictionary = {}
 	for row: String in ROWS.keys():
 		for part: Array in ROWS[row]:
 			var key: String = part[3]
@@ -126,14 +123,10 @@ func test_every_row_of_the_reaction_table_is_seen_on_the_screen() -> void:
 					state = "seen: %s" % _seen[key] if _seen.has(key) else "missing"
 				"SUITE":
 					state = "seen by %s" % key if _suite_has(key) else "missing"
-				"P8-L":
-					state = "pending %s" % key
-					pending[key] = int(pending.get(key, 0)) + 1
 			print("REACTION %s | %s | %s | %s" % [row, part[0], part[2], state])
 			if state == "missing":
 				missing.append("%s — %s (signal: %s, proof: %s)" % [row, part[0], part[2], key])
 	assert_array(missing).override_failure_message("reactions of UI_UX_SPEC 6.14 that nobody sees on the screen:\n%s" % "\n".join(missing)).is_empty()
-	assert_dict(pending).is_equal(PENDING)
 
 
 # ------------------------------------------------------------------ 표

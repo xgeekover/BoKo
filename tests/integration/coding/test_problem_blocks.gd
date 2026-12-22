@@ -393,7 +393,7 @@ func test_a_warned_block_keeps_a_small_yellow_mark() -> void:
 		var overlay: BoardOverlay = screen.board_frame.get_overlay()
 		assert_bool(overlay.warning_bubble.visible).is_true()
 		assert_bool(overlay.failure_panel.visible).override_failure_message("the failure panel covers the warning bubble").is_false()
-	assert_array(screen.board_frame.get_overlay().marks.get_goal_cells()).override_failure_message("the bumped cell flashes with the block").is_equal([Vector2i(1, 0)])
+	assert_array(screen.board_frame.get_overlay().marks.get_warning_cells()).override_failure_message("the bumped cell flashes with the block").is_equal([Vector2i(1, 0)])
 	await _real_ms(1400)
 	assert_float(_num(ed.block_head("n1") as BlockView.Part, &"warn_ring")).is_equal(0.0)
 	assert_array(_marked(screen, "warn")).is_equal(["n1", "n4"])
