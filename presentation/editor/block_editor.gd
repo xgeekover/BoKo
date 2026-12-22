@@ -1072,7 +1072,7 @@ func _place_cursor() -> void:
 		if rl == null:
 			cur.hide_cursor()
 			return
-		var y: float = rl.gap_y(clampi(at.index, 0, rl.block_count()))
+		var y: float = rl.cursor_y(clampi(at.index, 0, rl.block_count()))
 		var p0: Vector2 = content.get_global_transform_with_canvas().affine_inverse() * (rl.get_global_transform_with_canvas()
 				* Vector2(rl.rail_x(), y))
 		cur.show_bar(p0, _m.min_w + 40.0)
@@ -1375,7 +1375,10 @@ func _collect_candidates(targets: Array[DropTarget]) -> Array[DropResolver.Candi
 			var c: DropResolver.Candidate = DropResolver.Candidate.gap(y, indent, int(by_key[k]), targets[by_key[k]].ok)
 			out.append(c)
 			var mw: float = clampf(_program_rect().end.x - indent - 12.0, 48.0, _m.min_w + 40.0)
-			_drag_geometry[c.key] = {"kind": &"gap", "rect": Rect2(indent, y - 8.0, mw, 16.0), "rail_x": indent - 12.0}
+			var mark := Rect2(indent, y - 8.0, mw, 16.0)
+			if n == 0 and not l.items.is_empty():
+				mark = _rect_of(l.items[0]).grow(2.0)          # (BUG-0107) 빈 자리 = 둘레 — 띠가 안내 글을 가로지르지 않게(자리 판정 y는 그대로)
+			_drag_geometry[c.key] = {"kind": &"gap", "rect": mark, "rail_x": indent - 12.0}
 	for pp: Variant in _ctx.parts:
 		var part: BlockView.Part = pp as BlockView.Part
 		if not is_instance_valid(part) or part.slot == &"" or not part.is_visible_in_tree():

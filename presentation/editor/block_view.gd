@@ -747,6 +747,13 @@ class RailList:
 		var last: Control = blocks[blocks.size() - 1]
 		return last.position.y + last.size.y + sep * 0.5
 
+	## 삽입 커서 띠의 y — 틈 가로선과 같다. 빈 목록이면 빈 자리 **위 틈**(블록이 있을 때 첫 블록 앞과 같은 자리): 가운데에 두면 안내 글 "여기에 넣어요"를
+	## 가로질러 지운 글처럼 보인다(BUG-0107)
+	func cursor_y(i: int) -> float:
+		if block_count() == 0 and not items.is_empty():
+			return items[0].position.y - sep * 0.5
+		return gap_y(i)
+
 	func rail_x() -> float:
 		return pad_left - 12.0
 
