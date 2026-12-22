@@ -1122,6 +1122,7 @@ func _on_run_concluded(report: RunReport) -> void:
 		pass                                      # Q-P4-16: 튜토리얼이 이 실행의 끝을 기다린다 — 실패 패널 대신 코치 마크가 다음을 안내한다
 	elif report.failure != null and report.failure.terminal and _debugger != null:
 		overlay.show_failure(explain_failure(report.failure), not report.exploration)   # 해 보기 실패는 연속 실패에 세지 않음(R-α A5 — IX-4·IX-R2)
+		_play_result(false)
 		if not report.exploration:
 			_after_terminal_failure()                     # (P5-E2) 함께 풀기 권유·마지막 단계 줄(평가 사슬이 시도를 이미 셌다 — 같은 run_concluded 안, 먼저 연결)
 		var offer: int = 2
@@ -1130,8 +1131,17 @@ func _on_run_concluded(report: RunReport) -> void:
 		control_bar.glow_hint(not report.exploration and not _hints.is_empty() and offer > 0 and overlay.get_failure_repeat() >= offer)
 	elif _ending_success:
 		overlay.show_banner("core.ui.success.header")
+		_play_result(true)
 		tutorial.notify(&"stage_succeeded")
 	_refresh_bar()
+
+
+## (BUG-0111 — §6.14) 결과 소리: 실패 패널·성공 말풍선이 뜬 그때만(튜토리얼이 실패 패널을 숨긴 실행 · 둘러보기 성공 · 멈춤 = 소리 없음). 별 수 = 보코의 마지막
+## 포즈가 쓰는 같은 값(평가가 이 신호보다 먼저 넣는다 — PuzzleStage)
+func _play_result(success: bool) -> void:
+	var stage: PuzzleStage = _puzzle_stage()
+	if _audio != null and stage != null:
+		_audio.play_result(success, stage.get_presenter().get_outcome_stars(), stage.get_presenter())
 
 
 func _on_run_finished(report: RunReport) -> void:
