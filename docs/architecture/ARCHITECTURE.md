@@ -3292,6 +3292,30 @@ RigFactory.create(rig_id: "core.rig.boko", cosmetics) -> CharacterRig      (pres
 - 구현체: **`ProceduralBokoRig`**(v1 — Godot 안에서 프리미티브 메시로 만든 로우폴리 보코, 트윈 기반 절차 애니메이션, D-014) / `GltfCharacterRig`(향후 — GLB의 `AnimationPlayer` 클립 이름을 `anim_map`으로 STATES에 대응) / `ProceduralNpcRig`(NPC). 어느 것을 쓸지는 Core 자산 키 `core.rig.*` → `asset_keys.json`이 정한다 — **리그를 바꿔도 PlayerController·BoardPresenter 코드는 바뀌지 않는다**.
 - 퍼즐 결과는 BoardSimulation이 이미 정했으므로 리그는 "보여 주기"만 한다. 애니메이션이 늦거나 빨라도 결과가 바뀌지 않는다(D-005).
 
+### 9.3 마스코트 바꾸는 순서 (REQ-CHAR-012 — v0.9.24, Queen D-180: 구조와 시연 시험은 있었고 순서가 적혀 있지 않았다)
+
+**새 모델이 지킬 것**
+
+| 규약 | 값 |
+|---|---|
+| 크기 | 1 단위 = 1 m. 키 약 0.90 m(GAME_DESIGN 3.1절 — 퍼즐 한 칸 1 m의 3분의 2쯤을 채움). 모자를 뺀 키다 |
+| 원점 | 두 발 사이 바닥(y = 0). 쉬는 자세에서 발바닥이 바닥에 닿는다 |
+| 앞 | −Z. 리그는 앞을 바꾸지 않는다(도는 일은 리그 밖) |
+| 움직임 | 9.1절 표의 여덟 상태(`idle` · `walk` · `run` · `turn` · `jump` · `interact` · `success` · `fail`). 모두 제자리 — 루트 모션 금지 |
+| 붙일 자리 | 소켓 넷 `head` · `back` · `hand_r` · `face` — 꾸미기가 여기에 붙는다 |
+| 색 | `body_color` 꾸미기가 물들일 몸 재질 하나 |
+| 그 밖 | 그룹 `boko_blob_shadow`의 원형 그림자 노드 · 움직임 줄이기에서 멈출 것 · 삼각형과 draw call 예산은 PERFORMANCE_PLAN 5절 |
+
+**순서**
+
+1. `presentation/characters/`에 `CharacterRig`를 잇는 구현을 만든다(GLB면 클립 이름을 상태에 대응시키는 표를 둔다). 추상 메서드를 모두 채운다.
+2. 모델 파일과 저작권을 `assets/THIRD_PARTY.md`에 적는다.
+3. `RigFactory.register_builder(<source>, <만들기 함수>)`로 등록하고, `asset_keys.json`의 `core.rig.boko` `source`를 그 값으로 바꾼다. 부르는 쪽(PlayerController · BoardPresenter · 메뉴의 보코)은 고치지 않는다.
+4. `tests/unit/presentation/characters/`(계약 · 교체 시연 `test_rig_swap_by_data_keeps_consumer_code_unchanged` · `test_rig_swap_by_registered_builder_keeps_consumer_code_unchanged` · 구현 이름을 부르지 않는지)와 꾸미기 시험을 돌린다.
+5. 앱 아이콘과 부팅 그림(`tools/release/icon/make_app_icon.gd`)을 새 모습으로 다시 만든다.
+6. 사람이 본다: 독자 IP 비교(UX-H12) · 네 섬 바탕 위에서 보이는지(BUG-0064와 같은 잣대) · 꾸미기 23개가 어색하지 않은지.
+7. Core MINOR로 판을 올린다(보이는 얼굴이 바뀜).
+
 ---
 
 ## 10. 디렉터리 구조 확정안 (원문 §12 기준, ADR-0011)
@@ -3706,7 +3730,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | 2026-12-21 | 0.9.21 | **Phase 7 단계 6 정본 맞춤**(Queen D-155 — `docs/phase-reports/PHASE7_STEP6_BRIEF.md` P7-T2 4 · 6번 · 3번, 반영 P7-T2(Queen 배정) — 메모 `docs/phase-reports/PHASE7_NOTES_T2.md`, ADR-0024 2026-12-19 · 2026-12-20 개정이 "ARCHITECTURE 표에는 단계 6 정본 맞춤 때 더함"으로 남긴 몫): §5.14.3 SceneManager 보조 `GROUP` · `WARMUP_METHOD` · `get_shader_keeper` · `keep_shaders_from(root)` · `get_warmup_log` · `is_holding_cover`(구현 P7-LK · P7-I1 — 지금 코드 그대로) · 화면 계약 `make_warmup() -> Node`(새 · 부모 없는 노드 → 소유 넘김 · 위반이면 경고 + 건너뜀(해제 안 함) · 그 노드가 한 틀 그려진 뒤에만 데워짐 — 단계 6 방어, 구현 P7-F와 같은 계약) · ShaderKeeper 선언(상한 512 · 앱 수명 — BUG-0094) · §7.4 SC-9(셰이더 살려 두기) · SC-10(덮개 틀 차례 · 미리 그리기) · §10.2 모듈 제작 메모 이름 `modules/*/readme.md`(MODULE_SYSTEM 2.1절 v0.7.23과 맞춤 — `export_presets.cfg` · 내보내기 결과 같음) · 저장소 경로 길이 ≤ 230자(CI `C4_paths` · 판정 PL1 경고 — D-145). 공개 계약 시그니처 불변(보조 줄 · 기록만) | P7-T2 |
 | 2026-12-21 | 0.9.22 | **P7-F 구현 반영**(Queen D-159 — P7-F 메모 `docs/phase-reports/PHASE7_NOTES_F.md` 4 · 5절 · 변경 요청 CR-F-4 · 확인 요청 Q-F-1 받음, 반영 P7-T2(Queen 배정) — 메모 `docs/phase-reports/PHASE7_NOTES_T2.md` 9.4절, ADR-0024 2026-12-21 개정 줄 보충): §5.14.3 SceneManager ④ **메뉴 화면 미리 읽기**(`WARM_SCREENS` 설정 · 배움 노트 · 보코 상태 — 앱에서 처음 덮개 연출이 있는 전환의 미리 그리기 차례에 한 번 core 범위 스레드 로딩 · 노드 없음 · 기다리지 않음 · 진단 `get_warmed_screens()` · 배움 노트 탭 쪽은 처음 고를 때 짓기 — ADR-0024 "닫으면 해제"와 부딪히지 않음: 리소스만 core 범위) · 미리 그리기 ③ "그려진 뒤에만 데워짐"의 **headless 예외**(그린 틀 0 = 그린 것) · 시험 손잡이 `frames_drawn_source` · 위반 원인 다섯(`has_parent` · `in_tree` · `reused` · `freed` · `not_a_node` — 경고 code `warmup_contract`) · 진단 기록 칸(`attached` · `drawn` · `skipped`) · §7.4 SC-10 ④. 시그니처는 코드(`presentation/app/scene_manager.gd` — Core 0.3.4) 그대로, 계약 불변 · 더하기만 | P7-T2 |
 | 2026-12-22 | 0.9.23 | **Core 0.3.5 새 공개 이름**(Queen D-176 — 메모 `docs/phase-reports/PHASE8_NOTES_E.md` 4절 · `PHASE8_NOTES_H.md` 5절 · `PHASE8_NOTES_G.md` 5절): §5.11 다음 문장 미리 보기 둘 · §7.2 BlockEditor · BoardOverlay · BoardPresenter 더한 이름 · 상단 바 `bind_stage`(서비스 · 스테이지 · 목표 칩이 부를 곳 — 목표 칩 신호의 인수가 번호 목록이 됨) · §5.14.3 메뉴 · 월드맵의 보코 |
-| 2026-12-22 | 0.9.24 | **Core 0.3.5 단계 5**(Queen D-179 — 메모 `docs/phase-reports/PHASE8_NOTES_J.md` 4절 · `PHASE8_NOTES_K.md` 7절): §5.15 AudioManager `play_result` · `result_key`(BUG-0111) · §7.2 BoardOverlay 성공 말풍선 · 조립 루트 `CompositionRoot.missing_block_icons`(CODING_ENGINE REG-04 — 없는 아이콘 = 부팅 오류) |
+| 2026-12-22 | 0.9.24 | **Core 0.3.5 단계 5**(Queen D-179 — 메모 `docs/phase-reports/PHASE8_NOTES_J.md` 4절 · `PHASE8_NOTES_K.md` 7절): §5.15 AudioManager `play_result` · `result_key`(BUG-0111) · §7.2 BoardOverlay 성공 말풍선 · 조립 루트 `CompositionRoot.missing_block_icons`(CODING_ENGINE REG-04 — 없는 아이콘 = 부팅 오류) · §9.3 마스코트 바꾸는 순서(REQ-CHAR-012, D-180) |
 
 ---
 

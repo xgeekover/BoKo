@@ -713,14 +713,19 @@ class Guides(unittest.TestCase):
         return code, text, out
 
     def test_real_guides(self):
-        code, text, out = self.make(self.root())
-        self.assertEqual((code, "RESULT: PASS" in text, "files=2 pictures=6" in text), (0, True, True), text)
+        root, want = self.root(), {}
+        for lang in ("ko", "en"):
+            with open(os.path.join(root, "docs", "release", "INSTALL_%s.md" % lang), encoding="utf-8") as h:
+                want[lang] = h.read().count("![")
+        self.assertGreater(min(want.values()), 2)
+        code, text, out = self.make(root)
+        self.assertEqual((code, "RESULT: PASS" in text, "files=2 pictures=%d " % sum(want.values()) in text), (0, True, True), text)
         for name in sorted(os.listdir(out)):
             with open(os.path.join(out, name), encoding="utf-8") as h:
                 body = h.read().split("<body>")[1]
             for left in ("**", "](", "| ", "M-4", "W-", "만드는 사람에게", "For the makers", "그림 자리", "Picture goes here", "INSTALL_ko.md", "INSTALL_en.md", TMP, REPO):
                 self.assertNotIn(left, body, name)
-            self.assertEqual(body.count("<img "), 3)
+            self.assertEqual(body.count("<img "), want["ko" if "_ko" in name else "en"])
             self.assertIn("확인 못 함" if "_ko" in name else "not checked", body)
 
     def test_broken_guides(self):

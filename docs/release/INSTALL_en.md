@@ -106,12 +106,20 @@ You never need to switch off your Mac's security or allow apps from "Anywhere". 
 
 ### 2-4. Did it work?
 
-If you see the main menu with a **Start** button, you are done. If there is earlier progress, the button says **Continue**.
-If you see Start instead of Continue after changing to a new version, the progress was not found. Do not start again; tell the person who gave you the game first.
+**The first time, BoKo asks you to pick a language.** If you see this screen, it worked.
 
-If the text is in Korean, click **설정 → 언어 → English**.
+![The language screen on the first start: 한국어, English and the Next button](images/game_1_language.png)
 
-> Picture goes here (taken in stage 3) — M-f: the main menu
+1. Click **English**, then **Next**.
+2. Pick a nickname, or click **Skip**. Please do not use a real name.
+   → A short story plays and the adventure begins. You can hand it over to your child now.
+
+**From the next time on**, click **Continue** on the main menu to go on from the same place.
+
+![The main menu when you open BoKo again, with the Continue button](images/game_2_menu_en.png)
+
+- **My child has played before, but the language screen came back** → The progress was not found. Do not start again; tell the person who gave you the game first.
+- **I want to change the language** → On the main menu, open **Settings → Language** (설정 → 언어 in Korean).
 
 ## 3. Install on Windows — not checked yet
 
@@ -152,6 +160,8 @@ If the text is in Korean, click **설정 → 언어 → English**.
 
 If your antivirus says it found a "virus" or a "threat", do not open the game. Tell the person who gave you the file.
 
+Once it opens, everything is the same as on a Mac. See "2-4. Did it work?".
+
 ## 4. Install on Linux — check postponed
 
 > **We have never opened this game file on Linux.** All of this part is [not checked].
@@ -160,6 +170,8 @@ If your antivirus says it found a "virus" or a "threat", do not open the game. T
    → A folder named `BoKo` appears.
 2. Double-click **BoKo.x86_64** in that folder. It must stay in the same folder as **BoKo.pck**.
 3. If it does not start, open the properties of BoKo.x86_64, allow it to run as a program, and try again.
+
+Once it opens, everything is the same as on a Mac. See "2-4. Did it work?".
 
 ## 5. Where your child's progress is kept
 
@@ -190,7 +202,7 @@ We checked this on a Mac with an automatic test. On Windows and Linux it is [not
 
 1. Close BoKo on both computers.
 2. On the old computer, copy the **saves** folder from the progress folder to a USB stick.
-3. On the new computer, install the same or a newer version of BoKo, open it once and quit.
+3. On the new computer, install the same or a newer version of BoKo, open it once and quit. You can just close the window when it asks for a language.
 4. Paste **saves** into the new computer's progress folder. If asked, replace it. Anything played on the new computer is lost.
    → When you open BoKo, the button says Continue. Settings such as language and sound do not move, so choose them again on the new computer.
 

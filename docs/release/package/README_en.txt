@@ -54,6 +54,12 @@ Follow the steps below only if someone you know gave you the file directly.
     to run as a program.
 
 
+* Did it work?
+
+ The first time, BoKo asks you to pick a language. If you see that screen,
+ it worked. From the next time on, click Continue on the main menu.
+
+
 * Stop if you see one of these
 
  - "contains malware" or "virus found"
