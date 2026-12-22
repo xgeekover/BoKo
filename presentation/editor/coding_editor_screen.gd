@@ -23,6 +23,8 @@ extends Control
 ##   해 보기 시작에도 같은 초기화(A4). 실행 시각화(D-065 이번 범위 — UI_UX_SPEC §6.2~§6.4): 강조는 보이는 단계마다 **최소 250 ms ÷ 배속**
 ##   (표시 전용 — VM은 기다리지 않는다: 강조 대기열은 [아직 못 보인 첫 단계, 마지막 단계] 둘까지) · 변수 띠는 실행 중·끝난 뒤에도 지금 값(C6-6) ·
 ##   단위 진행 "2/3"·반복 꼬리 "2/3"·"2번째"·"∞ 5번째"·고른 분기 ✔/✘(실행 기록 trace_appended → 편집기 표시 — 프레임마다 한 번 반영).
+## (P8-E) 실행을 따라가는 표시(§5.6 · §6.2~§6.4): 다음 블록 = 컨트롤러 get_next_statement_id(멈춰 있고 강조가 따라잡았을 때만) · 부른 블록 = StepInfo.callers(도는 동안만) ·
+##   판단 까닭 = 편집기 condition_reason_requested → 디버거 get_condition_explanation. 이 화면은 이어 주기만 하고 순서를 스스로 계산하지 않는다.
 ## 키보드(§5.11 Tab 순서 — R-β B1): 화면 루트가 Tab·Shift+Tab 사슬을 정한다(상단 바 → 팔레트 → 프로그램 → 제어 바 → 보드 위 단추·실패 패널 → 처음으로).
 ## 「모두 지우기」(REQ-UI-811 — C6-2): 편집기 ⋯ → 확인 대화 상자(UIManager confirm) → 편집기가 EditOp.composite 하나로 지운다(되돌리기 1칸).
 ## 성능 계측(CR-M1): args.perf_sampler가 있으면 프레임 반영 시간 = 스크립트 구간 editor(PERFORMANCE_PLAN §1.2).
@@ -282,29 +284,40 @@ func show_step_info(info: StepInfo) -> void:
 		return
 	board_frame.get_overlay().show_step_info(info)
 	_note_warning(info)
-	var detail: String = ""
+	var detail: String = rhythm_key(info)
 	var args: Dictionary = {}
-	if not info.next_tick_cloud.is_empty():
-		var appear: bool = false
-		var vanish: bool = false
-		for id: Variant in info.next_tick_cloud.keys():
-			if bool(info.next_tick_cloud[id]):
-				appear = true
-			else:
-				vanish = true
-		detail = "core.ui.rhythm.next_vanish" if vanish and not appear else ("core.ui.rhythm.next_appear" if appear and not vanish else "")
 	if detail.is_empty() and not info.last_events.is_empty():
 		var ev: SimulationEvent = _headline_event(info.last_events)
 		if ev != null:
 			detail = "core.ui.event." + String(ev.type)
 	if detail.is_empty() and info.iteration_total > 0:
 		detail = "core.ui.step.iteration"
-		args = {"n": info.iteration, "total": info.iteration_total}
+		args = {"n": BlockEditor.round_of(info), "total": info.iteration_total}
 	elif detail.is_empty() and info.call_stack.size() > 1:      # call_stack = ["main", 함수…] — main만이면 함수 안이 아니다
 		detail = "core.ui.step.in_function"
 	if _in_step_mode():
 		control_bar.set_detail(detail, args)
 		editor.show_step_info(info)             # 블록 옆 꼬리표(AR v0.9.8 — 한 단계일 때만). 변수 띠는 모드와 상관없이(C6-6 — refresh_run_view)
+	elif _is_run_live():
+		editor.show_step_info(null)             # (P8-E — 이전 결함) 「계속」으로 자동 실행에 들어가면 멈췄던 단계의 꼬리표("3번 중 1번째")가 낡은 채 남지 않게
+
+
+## 다음 박자 예고 키(§6.15) — **바뀔 때만**(BUG-0106: 전에는 다음 박자 상태만 보고 이미 있는 구름에도 "구름이 생겨"라고 했다). 없던 구름이 생김 = next_appear ·
+## 있던 구름이 사라져 다음 박자에 하나도 없음 = next_vanish("구름 없음"). 그대로이거나 구름마다 달라 한 줄로 말하면 틀리는 때 = ""(방금 일어난 일을 보인다 —
+## 구름마다의 예고는 보드 구슬 · 점선이 한다)
+static func rhythm_key(info: StepInfo) -> String:
+	var appears: bool = false
+	var vanishes: bool = false
+	var any_next: bool = false
+	for id: Variant in info.next_tick_cloud.keys():
+		var now: bool = bool(info.tick_cloud.get(id, false))
+		var next: bool = bool(info.next_tick_cloud[id])
+		appears = appears or (next and not now)
+		vanishes = vanishes or (now and not next)
+		any_next = any_next or next
+	if appears and not vanishes:
+		return "core.ui.rhythm.next_appear"
+	return "core.ui.rhythm.next_vanish" if vanishes and not any_next else ""
 
 
 ## 비종료 경고 "앗!"(§6.9): 명령 결과의 경고는 디버거 on_outcome → step_info_changed(StepInfo.last_warning)로 온다 — trace_appended는
@@ -377,6 +390,7 @@ func _build() -> void:
 	editor.instant_requested.connect(_on_instant)
 	editor.program_changed.connect(_on_program_changed)
 	editor.clear_requested.connect(_on_clear_requested)
+	editor.condition_reason_requested.connect(_on_reason_requested)      # (P8-E ④)
 	top_bar.set_targets_available(false, false)
 	var host: SubViewport = board_frame.get_board_viewport()
 	host.child_entered_tree.connect(_on_host_child_entered)
@@ -645,6 +659,7 @@ func _on_prepared(issues: Array[ValidationIssue]) -> void:
 func _on_run_intent(intent: StringName) -> void:
 	if _controller == null:
 		return
+	editor.program_area.end_follow_rest()              # (P8-E ⑦) 실행 · 계속 = 지금 블록을 따라가 보자
 	if intent == &"continue":
 		_controller.run()
 		return
@@ -659,6 +674,7 @@ func _on_run_intent(intent: StringName) -> void:
 func _on_step() -> void:
 	if _controller == null:
 		return
+	editor.program_area.end_follow_rest()              # (P8-E ⑦) 한 단계를 누름 = 이번 블록을 보여 줘
 	match _controller.get_state():
 		ExecutionController.State.RUNNING, ExecutionController.State.PAUSED, ExecutionController.State.WAITING_PRESENTATION:
 			_controller.step()
@@ -1023,8 +1039,24 @@ func refresh_run_view() -> void:
 			editor.show_run_counts(_debugger.get_block_run_counts())
 			editor.show_variable_values(info.variables)
 			editor.flush_run_progress()
+			editor.show_callers(info.callers if _is_run_live() else PackedStringArray())      # (P8-E ⑤) 끝났으면 "실행 중"이 아니다
 			show_step_info(info)
+			if not editor.condition_reason_id().is_empty():                      # (P8-E ④) 열어 둔 까닭 = 그 블록의 마지막 판단
+				editor.show_condition_reason(_debugger.get_condition_explanation(editor.condition_reason_id()))
 		_update_goals()
+	# (P8-E ②) 다음 블록 = 멈춰 있고 강조가 따라잡았을 때만(그 밖에는 컨트롤러가 "" — 아직 모르는 다음을 가리키지 않는다)
+	editor.show_next_step(_controller.get_next_statement_id() if _controller != null and _hl_queue.is_empty() else "")
+
+
+## 프로그램이 아직 도는 중인가(결과 연출 · 끝난 뒤 = 아니다)
+func _is_run_live() -> bool:
+	return _controller != null and _controller.is_editing_locked() and _state != ExecutionController.State.ENDING
+
+
+## (P8-E ④) 판단 블록을 골랐다 — 이번 실행에서 판단한 적이 있으면 그 까닭(CE §9.3 문장 그대로)을 편집기가 보인다
+func _on_reason_requested(statement_id: String) -> void:
+	if _debugger != null and _state != ExecutionController.State.IDLE:
+		editor.show_condition_reason(_debugger.get_condition_explanation(statement_id))
 
 
 ## 강조 대기열 한 칸 앞으로: 지금 강조가 **명령 없는 단계**이고 최소 시간(250 ms ÷ 배속)을 아직 못 채웠으면 기다리고, 아니면 다음 것을 보인다

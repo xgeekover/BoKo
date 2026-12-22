@@ -63,6 +63,7 @@ var _loop_progress: Dictionary = {}         # 반복 node_id → [iteration, ite
 var _innermost_loop: String = ""
 var _variables: Dictionary = {}
 var _call_stack: PackedStringArray = PackedStringArray()
+var _callers: PackedStringArray = PackedStringArray()      # (P8-E) 부른 블록 node_id(바깥부터) — 바뀔 때마다 새 배열(내준 StepInfo 값이 안 바뀐다)
 var _last_events: Array[SimulationEvent] = []
 var _last_warning: FailureInfo = null
 var _command_entries: Dictionary = {}       # command seq → TraceEntry(결과는 on_outcome이 채운다)
@@ -106,6 +107,9 @@ func on_step(result: StepResult, vm: ProgramInterpreter) -> void:
 		_innermost_loop = vm.get_innermost_loop_id()
 		_variables = vm.get_variables()
 	_call_stack = result.call_stack
+	var depth: int = maxi(0, _call_stack.size() - 1)          # 지금 들어와 있는 함수 수
+	if _callers.size() > depth:
+		_callers = _callers.slice(0, depth)                    # 함수에서 나왔다
 	if result.phase == &"expr":
 		_pending_exprs.append({"node_id": result.node_id, "value": result.value, "sense": result.sense})
 		if result.sense != null:
@@ -121,6 +125,10 @@ func on_step(result: StepResult, vm: ProgramInterpreter) -> void:
 		return
 	_visible_index += 1
 	var block_id: StringName = _block_id_of(result.statement_id)
+	if block_id == &"function_call" and depth > 0:             # 방금 부르기 — 앞 함수에서 나오면서 바로 다음 함수를 불러도 그 자리를 바꾼다
+		var called: PackedStringArray = _callers.slice(0, depth - 1)
+		called.append(result.statement_id)
+		_callers = called
 	# 블록별 실행 번호·횟수(§9.5) — 횟수 = 블록에 들어간 수(명령 = 첫 단위, 반복 = 첫 머리, 그 밖 = 문장마다)
 	var c: Dictionary = _counts.get(result.statement_id, {"count": 0, "last_visible_index": 0})
 	var entered: bool = true
@@ -214,11 +222,13 @@ func get_step_info() -> StepInfo:
 		info.iteration_total = lp[1]
 	info.condition = _last_condition
 	info.call_stack = _call_stack
+	info.callers = _callers
 	info.variables = _variables.duplicate()
 	# 박자·보코·다음 박자 구름 = 표현 기준(C6-1): 명령을 적용했지만 아직 표현 중이면 그 앞 값(시뮬레이션이 한 명령 앞선 값을 보이지 않게)
 	info.tick = _shown_tick
 	info.actor = _shown_actor.duplicate(true)
 	for id: Variant in _cloud_params.keys():
+		info.tick_cloud[id] = TimedPlatformRule.is_solid(_cloud_params[id], _shown_tick)
 		info.next_tick_cloud[id] = TimedPlatformRule.is_solid(_cloud_params[id], _shown_tick + 1)
 	info.last_events = _last_events.duplicate()
 	info.last_warning = _last_warning
@@ -332,6 +342,7 @@ func _clear_run() -> void:
 	_innermost_loop = ""
 	_variables = {}
 	_call_stack = PackedStringArray()
+	_callers = PackedStringArray()
 	_last_events.clear()
 	_last_warning = null
 	_command_entries = {}

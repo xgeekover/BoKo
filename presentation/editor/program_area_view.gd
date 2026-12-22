@@ -12,6 +12,8 @@ extends Control
 ##     실행 중(잠금)에는 접어도 변수 띠가 보인다(REQ-BLOCK-020 "실행 중 값" — 끝나면 다시 접힘). 머리줄 자체(블록 수 · 기록하기 · ↶ · ↷)는 그대로.
 ##   · **가로 넘김 단추 ◀ ▶**(64×64 — 팔레트 ▲▼ 꼴): 내용이 보이는 폭보다 넓을 때만 넘김 칸 아래 띠에 보이고, 누르면 보이는 폭 절반(≥ 76)씩 넘긴다.
 ##     끝에 닿으면 그쪽 단추가 흐려진다. 둘 다 머리줄 도구처럼 화면 Tab 사슬의 정지점(Enter·Space = 누름 — BlockEditor.header_tools).
+## (P8-E — UI_UX_SPEC §6.2 · §6.4) 자동 넘김: ensure_visible(지금 블록) · follow_later(한 단계 — 지금 블록과 다음 블록을 함께). 아이가 직접 넘기면(입력으로만 판단)
+##   3초 쉰다(note_user_scroll · is_follow_resting) — 한 단계 · 계속 · 실행을 누르면 바로 다시 따라간다(end_follow_rest).
 
 signal header_action(action: StringName)            # undo · redo · record · make_variable · more(⋯ 메뉴) · fold · scroll_left · scroll_right
 signal variable_pressed(variable_id: String, chip: Control)
@@ -61,6 +63,20 @@ var _record_available: bool = true
 var _var_values: Dictionary = {}        # variable_id → [Label "= n", 처음 값] — show_variable_values(P3-H)
 # (P3-J2 — Queen D-067 K-Q3) 점 격자 = 삼각형 목록 하나(점마다 draw_circle이면 보이는 점 수 ≈ 700만큼 draw call). 스크롤 사각형이 바뀔 때만 다시 만든다
 var _grid_rect: Rect2 = Rect2()
+# (P8-E ⑦ — UI_UX_SPEC §6.2) 아이가 직접 넘기면 자동 넘김을 쉬는 시간. 판단 = **입력**(휠 · 두 손가락 · 막대 · ◀ ▶ · 키보드 ↑↓)만 본다 — 넘김 값의
+# 바뀜은 보지 않으므로 자동 넘김 · 꼬리표 틈 · 고른 칩 보이기가 낸 움직임은 직접 넘김으로 세지 않는다
+const FOLLOW_REST_MS: int = 3000
+const STEP_MARGIN: float = 20.0                     # 지금 · 다음 블록 위아래에 남기는 자리(머리 위로 18 나온 "다음" 꼬리표가 잘리지 않게)
+var now_ms: Callable = Time.get_ticks_msec          # 시계(시험이 바꿔 넣는다)
+var _user_scrolled_at: int = -1                     # 마지막으로 직접 넘긴 때(−1 = 없음)
+var _follow_tween: Tween = null                     # 지금 자동 넘김 움직임(아이가 넘기면 멈춘다)
+var _follow_target: float = 0.0                     # 그 움직임이 끝날 자리
+# (P8-E ②) follow_later — 한 단계에서 지금 블록과 다음 블록을 함께 보이게
+var _step_now: Control = null
+var _step_next: Control = null
+var _step_gap: float = 0.0
+var _step_still: bool = true
+var _step_force: bool = false
 var _reveal_pending: Control = null      # (0.2.2 — RB-06) 다시 만든 뒤 배치가 끝나면 보이게 할 머리
 var _reveal_frames: int = 0
 const REVEAL_MARGIN: float = 16.0        # (0.2.2 — RB-06) 보이게 넘길 때 넘김 칸 가장자리 여백
@@ -174,6 +190,9 @@ func _init() -> void:
 	_scroll.add_child(_content)
 	_content.minimum_size_changed.connect(_queue_hscroll)
 	_scroll.resized.connect(_queue_hscroll)
+	_scroll.gui_input.connect(_on_scroll_input)            # (P8-E ⑦) 휠 · 두 손가락 — 블록 위에서 굴려도 여기까지 올라온다
+	_scroll.get_v_scroll_bar().gui_input.connect(_on_bar_input)
+	_scroll.get_h_scroll_bar().gui_input.connect(_on_bar_input)
 	_scroll.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _refresh_hscroll_dim())
 	_scroll.get_h_scroll_bar().changed.connect(_refresh_hscroll_dim)
 	cursor = InsertCursor.new()
@@ -350,8 +369,10 @@ func _on_tool_input(part: Control, event: InputEvent) -> void:
 			&"fold":
 				set_folded(not _folded)
 			&"scroll_left":
+				note_user_scroll()
 				scroll_h(-1)
 			&"scroll_right":
+				note_user_scroll()
 				scroll_h(1)
 		header_action.emit(action)
 
@@ -480,14 +501,26 @@ func set_variables(program: ProgramModel, max_variables: int, interactive: bool)
 
 
 ## (P3-H — BlockEditor.show_step_info) 변수 띠의 "= 값"을 실행 중 값으로(variable_id → int). 빈 사전 = 처음 값으로 되돌림
-func show_variable_values(values: Dictionary) -> void:
+## (P8-E — §5.6) 실행 중 값이 **바뀐** 칩은 잠깐 반짝한다(flash — 움직임 줄이기 = 둘레 고리만). 처음 값으로 되돌림 · 띠를 다시 만든 뒤 채우기는 반짝이지 않는다
+func show_variable_values(values: Dictionary, flash: bool = true, reduce_motion: bool = false) -> void:
 	for id: Variant in _var_values.keys():
 		var pair: Array = _var_values[id]
 		var l: Label = pair[0] as Label
 		if not is_instance_valid(l):
 			continue
 		var v: Variant = values.get(String(id), null)
-		l.text = "= %d" % (int(v) if v != null else int(pair[1]))
+		var shown: String = "= %d" % (int(v) if v != null else int(pair[1]))
+		var chip: BlockView.Part = l.get_parent() as BlockView.Part
+		if v == null:
+			chip.end_flash()
+		elif shown != l.text and flash:
+			chip.flash_change(reduce_motion)
+		l.text = shown
+
+
+## 변수 띠의 칩(시험·진단 — 반짝 상태)
+func variable_chip(variable_id: String) -> BlockView.Part:
+	return variables_band.get_node_or_null(NodePath("Var_" + variable_id)) as BlockView.Part
 
 
 ## 변수 띠의 지금 표시 값(시험·진단): variable_id → 보이는 글("= n")
@@ -760,6 +793,51 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		if c != null and is_instance_valid(c):
 			reveal(c)
+		if _step_now != null:
+			_follow_step()
+
+
+## (P8-E ② — 좁은 화면) 한 단계에서 멈췄을 때: ① 지금 블록(머리 + 아래 꼬리표 틈 gap)이 다 보이고 ② "다음" 블록도 함께 들어가면 그것까지 보이게
+## 넘긴다. 둘이 한 칸에 안 들어가면(멀리 있는 함수 · 반복 머리) 지금 블록만 — 지금 블록이 먼저다. 배치가 끝난 뒤(REVEAL_FRAMES 틀) 내용 좌표로 세므로
+## 하던 자동 넘김과 겹쳐도 자리가 맞는다. 아이가 직접 넘기고 쉬는 동안은 안 한다(force = 아이가 눌러 연 꼬리표 — 그것은 보여야 한다)
+func follow_later(now: Control, gap: float, next: Control, reduce_motion: bool, force: bool = false) -> void:
+	_step_now = now
+	_step_next = next
+	_step_gap = gap
+	_step_still = reduce_motion
+	_step_force = force
+	_reveal_frames = maxi(_reveal_frames, REVEAL_FRAMES)
+	set_process(true)
+
+
+func _follow_step() -> void:
+	var now: Control = _step_now
+	var next: Control = _step_next
+	_step_now = null
+	_step_next = null
+	if not is_instance_valid(now) or not now.is_inside_tree() or (is_follow_resting() and not _step_force):
+		return
+	var hb: HScrollBar = _scroll.get_h_scroll_bar()
+	var h: float = _scroll.size.y - (hb.size.y if hb.visible else 0.0)
+	var base: float = _follow_target if _follow_tween != null and _follow_tween.is_running() else float(_scroll.scroll_vertical)
+	var origin: float = _content.get_global_rect().position.y
+	var top: float = now.get_global_rect().position.y - origin
+	var bottom: float = top + now.size.y + _step_gap
+	var to: float = _fit_range(base, top - STEP_MARGIN, bottom + STEP_MARGIN, h)
+	if is_instance_valid(next) and next != now and next.is_inside_tree():
+		var next_top: float = next.get_global_rect().position.y - origin
+		var both: float = _fit_range(to, next_top - STEP_MARGIN, next_top + next.size.y + STEP_MARGIN, h)
+		if both <= top - 4.0 and both + h >= bottom:
+			to = both
+	if absf(to - base) >= 1.0:
+		_scroll_to(to, _step_still)
+
+
+## 보이는 길이 h의 창을 [a, b]가 다 들도록 가장 조금 옮긴 자리(창보다 길면 위 끝이 보이게)
+static func _fit_range(at: float, a: float, b: float, h: float) -> float:
+	if b - a >= h or a < at:
+		return maxf(0.0, a)
+	return maxf(at, b - h)
 
 
 ## 블록이 보이는 영역 위아래 20 % 밖이면 200 ms 스크롤(§6.2). 움직임 줄이기 = 바로
@@ -775,12 +853,57 @@ func ensure_visible(c: Control, reduce_motion: bool) -> void:
 		target += top + c.size.y - h * 0.8
 	else:
 		return
-	target = maxf(0.0, target)
+	_scroll_to(target, reduce_motion)
+
+
+## 자동 넘김 한 번(200 ms — 움직임 줄이기 = 바로)
+func _scroll_to(target: float, reduce_motion: bool) -> void:
+	_stop_follow()
+	_follow_target = maxf(0.0, target)
 	if reduce_motion:
-		_scroll.scroll_vertical = int(target)
+		_scroll.scroll_vertical = int(_follow_target)
 		return
-	var t: Tween = create_tween()
-	t.tween_property(_scroll, "scroll_vertical", int(target), 0.2)
+	_follow_tween = create_tween()
+	_follow_tween.tween_property(_scroll, "scroll_vertical", int(_follow_target), 0.2)
+
+
+# ---- (P8-E ⑦) 직접 넘기면 자동 넘김 쉬기 ----
+
+func _on_scroll_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if event is InputEventPanGesture or event is InputEventScreenDrag or (mb != null and mb.pressed and mb.button_index in
+			[MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]):
+		note_user_scroll()
+
+
+## 막대: 누름 · 끄는 동안(손을 뗀 때부터 3초) · 막대 위 휠
+func _on_bar_input(event: InputEvent) -> void:
+	var mm := event as InputEventMouseMotion
+	if event is InputEventMouseButton or event is InputEventPanGesture or event is InputEventScreenDrag \
+			or (mm != null and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0):
+		note_user_scroll()
+
+
+## 아이가 직접 넘겼다 — 지금부터 FOLLOW_REST_MS 동안 자동 넘김을 쉰다(하던 자동 넘김도 그 자리에서 멈춘다)
+func note_user_scroll() -> void:
+	_user_scrolled_at = int(now_ms.call())
+	_stop_follow()
+
+
+## 지금 자동 넘김을 쉬는 중인가
+func is_follow_resting() -> bool:
+	return _user_scrolled_at >= 0 and int(now_ms.call()) - _user_scrolled_at < FOLLOW_REST_MS
+
+
+## 쉬기 끝(새 실행 · 한 단계 · 계속을 누름 — "지금 블록을 보여 줘"라는 뜻)
+func end_follow_rest() -> void:
+	_user_scrolled_at = -1
+
+
+func _stop_follow() -> void:
+	if _follow_tween != null and _follow_tween.is_valid():
+		_follow_tween.kill()
+	_follow_tween = null
 
 
 func _draw() -> void:
