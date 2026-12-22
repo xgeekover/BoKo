@@ -31,6 +31,8 @@ var _margin: MarginContainer = null
 var _buttons: Array[Button] = []
 var _parent: Button = null
 var _return_focus: Button = null   # 보호자 공간에서 돌아올 때 포커스를 돌려줄 단추
+var _stage_box: Control = null     # (P8-G) 슬로건과 버전 줄 사이 빈 칸 = 배경 섬 · 보코 자리
+var _backdrop: MenuBackdrop = null
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -69,10 +71,13 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_slogan = UiBuild.wrap_label("core.brand.slogan", &"MessageLabel")
 	_slogan.name = "Slogan"
 	left.add_child(_slogan)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left.add_child(spacer)
+	_stage_box = Control.new()
+	_stage_box.name = "Stage"
+	_stage_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_stage_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(_stage_box)
+	for c: Control in [_stage_box, left, row]:
+		c.item_rect_changed.connect(_place_stage)
 	if services.save != null:
 		var notice_key: String = save_state_notice_key(services.save.has_conflict(), services.save.is_save_unavailable(),
 				services.save.is_read_only())
@@ -150,6 +155,19 @@ func _ready() -> void:
 		return
 	_primary.grab_focus()   # 첫 포커스 = 이어하기/시작하기(WF-02)
 	visibility_changed.connect(_on_visibility_changed)
+	_attach_backdrop.call_deferred()
+
+
+## (P8-G — BUG-0104) 배경 3D(SceneManager가 이 화면 다음에 ContentRoot에 붙인다)를 찾아 섬 · 보코를 빈 칸(_stage_box)에 맞춘다. 없으면 그대로
+func _attach_backdrop() -> void:
+	if is_inside_tree():
+		_backdrop = get_tree().get_first_node_in_group(MenuBackdrop.GROUP) as MenuBackdrop
+		_place_stage()
+
+
+func _place_stage() -> void:
+	if _backdrop != null and is_instance_valid(_backdrop) and is_inside_tree():
+		_backdrop.set_stage_rect(_stage_box.get_global_rect())
 
 
 ## Esc = 끝내기 대화 상자(WF-02)
@@ -190,6 +208,8 @@ func _on_visibility_changed() -> void:
 	if not is_visible_in_tree():
 		return
 	_refresh_save_state()
+	if _backdrop != null and is_instance_valid(_backdrop):
+		_backdrop.get_boko().refresh_outfit()   # 보호자 공간에서 진행을 지웠으면 기본 모습으로
 	var back_to: Button = _return_focus
 	_return_focus = null
 	if back_to != null and get_viewport() != null and get_viewport().gui_get_focus_owner() == null:
