@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   모달이 떠 있을 때 push한 화면은 모달 위(OverlayRoot)에 쌓는다(일시정지 → 설정). 아래 항목은 숨긴다(가려진 화면은 그리지 않음).
 ## 겹침 상태(§5.14.2 GM-7·T15): GameManager.overlay_changed를 직접 구독(중계되지 않는 신호 — EV-1) — PAUSED → 일시정지 메뉴 열기·닫기,
 ##   SETTINGS → 설정 push·제거. 트리 일시정지 적용은 Main만 한다(R-18).
-## **포커스 링(P6-F1 BUG-0074)**: 호스트 아래로 들어온 Slider(엔진이 focus 상자를 그리지 않음)에 FocusRing을 붙인다(_on_node_added).
+## **포커스 링(P6-F1 BUG-0074)**: 호스트 아래로 들어온 Slider(엔진이 focus 상자를 그리지 않음)에 FocusRing을 붙인다(_on_node_added). **마우스 올림(P8-M BUG-0119)**: 같은 길로 모든 단추에 HoverGrow(그림만 1.03배).
 ## 알림: EventManager.toast_requested·save_failed → 토스트 큐(동시 1개, 2.5 s — 저장 실패는 10 s). 구독은 메서드 Callable만(D44-6).
 ## 글자 크기(P3-V): settings accessibility.text_size(normal·large ×1.2 — UI_UX_SPEC §7.4·§8) → ThemeFactory.build(ThemeOptions)로 새 테마를
 ##   만들어 세 호스트에 바꿔 건다(§7.8 "접근성 설정이 바뀌면 새 Theme으로 교체"). theme_changed 신호로 화면이 다시 배치한다.
@@ -461,12 +461,17 @@ func _exit_tree() -> void:
 
 
 ## (P6-F1 BUG-0074 — CD-P6-12) 2D 호스트(화면·모달) 아래로 들어온 컨트롤 가운데 엔진이 포커스 상자를 그리지 않는 종류(Slider)에 링을 붙인다 —
-## 화면 코드(설정 소리 슬라이더 등)는 모른다. 들어오는 중에는 자식을 더하지 않고 다음 틀에(call_deferred)
+## 화면 코드(설정 소리 슬라이더 등)는 모른다. 들어오는 중에는 자식을 더하지 않고 다음 틀에(call_deferred).
+## (P8-M BUG-0119) 모든 단추에 마우스 올림 반응(HoverGrow — §6.14)도 여기서
 func _on_node_added(node: Node) -> void:
 	var c: Control = node as Control
-	if c == null or not FocusRing.needs_ring(c):
+	if c == null or not (c is BaseButton or FocusRing.needs_ring(c)):
 		return
-	if (_screen_host != null and _screen_host.is_ancestor_of(c)) or (_overlay_host != null and _overlay_host.is_ancestor_of(c)):
+	if not ((_screen_host != null and _screen_host.is_ancestor_of(c)) or (_overlay_host != null and _overlay_host.is_ancestor_of(c))):
+		return
+	if c is BaseButton:
+		HoverGrow.attach(c as BaseButton, _read_reduce_motion)
+	else:
 		_attach_focus_ring.call_deferred(c)
 
 
@@ -727,6 +732,12 @@ func _read_text_size() -> String:
 
 func _normalized_text_size() -> String:
 	return "large" if _read_text_size() == "large" else "normal"
+
+
+func _read_reduce_motion() -> bool:
+	if _services == null or _services.settings == null:
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 
 
 func _read_high_contrast() -> bool:

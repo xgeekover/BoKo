@@ -228,6 +228,7 @@ var _run_db1: float = 0.0
 var _cue_queue: Array[Dictionary] = []
 # 보드 사건
 var _board_gen: int = -1
+var _board_id: int = 0                      # (BUG-0130) 지금 소리를 내는 보드(BoardPresenter) — 실행 번호는 스테이지마다 1부터라 번호만으로는 새 실행을 모른다
 var _goal_satisfied: Dictionary = {}       # goal_index → bool(이번 실행 세대)
 var _board_ring_end_ms: int = 0            # (BUG-0111) 낸 보드 소리가 잦아드는 때(Time.get_ticks_msec 기준 — 결과 소리가 기다린다)
 var _npc_ids: Dictionary = {}              # 보드 엔티티 id → npc_id(스테이지마다 — _npc_stage)
@@ -1042,10 +1043,13 @@ func _on_button_pressed() -> void:
 	play_ui(&"tap")
 
 
-## 보드 표현기가 명령 하나를 그리기 시작했다 → 사건마다 소리를 plan 시각(÷ 속도)에 맞춰 낸다. 새 실행 세대면 목표 기록을 비운다
+## 보드 표현기가 명령 하나를 그리기 시작했다 → 사건마다 소리를 plan 시각(÷ 속도)에 맞춰 낸다. 새 실행 세대이거나 **다른 보드**면 목표 기록을 비운다
+## (BUG-0130 — 전에는 번호만 봐서, 스테이지마다 한 번에 푼 아이는 둘째 스테이지부터 목표 팡파르를 못 들었다)
 func _on_board_command(events: Array[SimulationEvent], generation: int, _command_seq: int, presenter: BoardPresenter) -> void:
-	if generation != _board_gen:
+	var board_id: int = presenter.get_instance_id() if is_instance_valid(presenter) else 0
+	if generation != _board_gen or board_id != _board_id:
 		_board_gen = generation
+		_board_id = board_id
 		_goal_satisfied.clear()
 	var plan: Dictionary = BoardPresenter.plan(events)
 	var at_by_seq: Dictionary = {}    # 사건 seq → 그 사건 첫 단계 시작(1배속 s)

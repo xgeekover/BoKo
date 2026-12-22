@@ -26,6 +26,16 @@ extends Control
 ## (P8-J — §6.11) **성공 말풍선** show_success(그 스테이지의 success_key, 말하는 이): 얼굴 + 이름 + 말 + ★. 초록 테두리(성공 배너와 같은 틀)로 아래 가장자리에(그동안 아래
 ##   칩은 숨김 — 실패 패널과 같은 규칙). 기뻐하는 보코를 가리게 되면 위로 가되 업적 토스트 자리 아래에. 말이 없는 스테이지 = 예전 배너 그대로.
 ##   말풍선·성공 배너·보드 아무 데나 누르면 닫히고 result_skip_requested(화면이 보상을 바로 연다).
+## (P8-M — BUG-0117 · §6.14 "NPC 한마디") **NPC 말풍선** npc_bubble(NpcBubble): 붙인 보드의 표현기가 `npc_spoke`를 그리기 시작하면 스스로 그 NPC 머리 위에(화면 배선
+##   없음 — 목소리 · 몸짓과 같은 때). 배속에 맞춰 1.2 s 뒤 사라지되, 보드가 멈춰 있으면 읽을 시간을 준다: 한 단계 모드 = 다음 단계까지 · **부탁하는 말로 끝난
+##   실패** = 실패 패널이 있는 동안(다음 실행 · 처음 자리로까지 — 까닭을 말로 알려 주는 것이 그 말뿐이다). 다른 표시 · 보코를 덮지 않는 자리에만.
+## (P8-M — BUG-0119 · §6.14) 붙은 보드의 다른 반응도 스스로 그린다: 처음 자리로 = 시작 칸의 작은 연기 · 코인 줍기 = 그 칸의 반짝(OverlayMarks) · 연료가 바닥남 = 보코 상태
+##   칩의 연료 칸이 주황 테두리로 깜빡(1초에 2번, 3번 뒤 켜진 채 — 다음 실행 · 처음 자리로까지. 움직임 줄이기 = 깜빡이지 않고 켜진 채).
+## (P8-M — BUG-0132 · §6.8 `goals_not_met` 줄) **못 이룬 목표**: 실패 패널이 뜨고 MISSED_AFTER_SEC 뒤(패널 → 남은 것 차례로 눈이 가게) 못 이룬 목표의 칸이 반짝이고(show_goals와
+##   같은 고리 — 패널 · 힌트 카드에 가린 칸은 뺐다가 패널이 접힐 때 한 번) goals_missed(못 이룬 목표 번호들)로 상단 바의 그 칩이 흔들린다(TopBar.shake_goals). 이룬 목표는 건드리지 않는다. 다음 실행 ·
+##   처음 자리로가 먼저 오면 하지 않는다. 튜토리얼이 실패를 숨긴 실행은 show_failure가 불리지 않으므로 아무것도 없다.
+## (P8-M — BUG-0133 · §6.9) **경고 칸 테두리**: show_warning이 말풍선과 함께 그 경고의 칸(mark_cells)에 노란 네모를 두른다 — 실행 중에도, "⚠ n" 칩이 다시 보여 줄 때도. 말풍선과 같은
+##   1.2 s ÷ 배속, 한 단계 모드에서는 다음 단계까지. 칸만 따로 부르려면 show_warning_cells(칸들).
 
 signal hint_requested()
 signal try_step_requested()
@@ -35,6 +45,7 @@ signal camera_top_toggled(on: bool)
 signal camera_rotate_requested(quarter_turns: int)
 signal together_accepted()
 signal together_declined()
+signal goals_missed(goal_indices: PackedInt32Array)     # (P8-M — BUG-0132) 못 이룬 목표를 알릴 때 · 빈 목록 = 그만
 signal result_skip_requested()             # (P8-J) 성공 말풍선·배너가 떠 있을 때 보드를 누름(§6.11-3 "또는 아무 곳 클릭")
 
 const MARGIN: Dictionary = {"regular": 16, "compact": 12}
@@ -50,6 +61,11 @@ const PATTERN_MAX_W: float = 420.0         # (P8-H) 리듬 말풍선 글 너비 
 const SUCCESS_BANNER_KEY: String = "core.ui.success.header"
 const BOKO_NAME_KEY: String = "core.ui.character"
 const SUCCESS_FACE_PX: Dictionary = {"regular": 88, "compact": 64}
+const NPC_SETTLE_SEC: float = 0.06          # 실패 패널이 제 높이를 찾는 시간(처음 배치는 한 틀 동안 크게 잰다) — 그 뒤에 NPC 말풍선 자리를 본다
+const MISSED_ON_FOLD_SEC: float = 0.1       # 패널이 접힌 다음 — "⚠ n" 칩이 접고 바로 말풍선을 띄우면 그쪽이 먼저
+const MISSED_AFTER_SEC: float = 0.6         # 실패 패널(200 ms 페이드)과 끝 칸 고리를 본 다음
+const FUEL_BLINKS: int = 3
+const FUEL_BLINK_SEC: float = 0.25          # 켜짐 · 꺼짐 각각(한 번 = 0.5 s — 1초 3회 안)
 const SUCCESS_TOP_Y: float = 140.0          # 말풍선이 위로 갈 때의 자리 — 성공과 함께 뜨는 업적 토스트(화면 위 가운데)가 말을 덮지 않게 그 아래
 
 var marks: OverlayMarks = null
@@ -57,6 +73,7 @@ var failure_panel: FailurePanel = null
 var failure_chip: Button = null
 var hint_card: HintCard = null
 var warning_bubble: PanelContainer = null
+var npc_bubble: NpcBubble = null           # (P8-M) 보드 NPC의 말(§6.14)
 var banner: PanelContainer = null
 var success_bubble: PanelContainer = null  # (P8-J) 그 스테이지의 성공 말(§6.11)
 var actor_chip: PanelContainer = null
@@ -102,6 +119,22 @@ var _home_cell: Variant = null              # (P8-H) 보코 처음 칸(박자 0 
 var _board: PuzzleStage = null              # (P8-H) 지금 3D 호스트 안의 보드(목표 칸 · 카메라 신호)
 var _pattern_text: LocText = null
 var _pattern_cloud: String = ""             # 말풍선이 가리키는 구름 id("" = 닫힘)
+var _services: AppServices = null           # (P8-M) NPC 이름 · 몸 색(월드 정의)
+var _npc_on: bool = false                   # (P8-M) NPC가 말하는 중(자리가 없으면 켜진 채 잠깐 숨는다)
+var _npc_cell: Vector2i = Vector2i.ZERO     # 말하는 NPC의 칸
+var _npc_asks: bool = false                 # 부탁하는 말인가(고마움 말이 아님)
+var _npc_due: bool = false                  # 1.2 s가 지났지만 보드가 멈춰 있어 남겨 둠
+var _npc_waits: bool = false                # 실패 패널이 막 떠서 자리를 아직 다시 보지 않음(패널은 아직 투명하다)
+var _npc_tween: Tween = null
+var _fuel_out: bool = false                 # (P8-M) 연료가 바닥난 실행
+var _fuel_lit: bool = false                 # 지금 연료 칸의 테두리를 그리는가
+var _fuel_tween: Tween = null
+var _warning_due: bool = false               # (P8-M) 말풍선의 시간이 지났지만 한 단계 모드라 남겨 둠
+var _border_tween: Tween = null             # (P8-M — BUG-0133) 경고 칸 테두리가 사라질 때 · 시간이 지났지만 한 단계 모드라 남겨 둠
+var _border_due: bool = false
+var _missed_tween: Tween = null             # (P8-M — BUG-0132) 못 이룬 목표를 알리기까지의 기다림
+var _missed_hidden: Array[Vector2i] = []    # 패널 · 힌트 카드에 가려 아직 반짝이지 못한 못 이룬 목표의 칸
+var _missed_fold_tween: Tween = null
 
 
 func _init() -> void:
@@ -115,6 +148,8 @@ func _init() -> void:
 	_actor_row.add_theme_constant_override("separation", UiTokens.GAP_S)
 	_actor_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	actor_chip.add_child(_actor_row)
+	actor_chip.draw.connect(_draw_fuel_alarm)
+	_actor_row.sort_children.connect(actor_chip.queue_redraw)
 	actor_chip.visible = false
 	actor_chip.minimum_size_changed.connect(_queue_layout)
 	add_child(actor_chip)
@@ -159,6 +194,10 @@ func _init() -> void:
 	warning_bubble.visible = false
 	warning_bubble.minimum_size_changed.connect(_queue_layout)
 	add_child(warning_bubble)
+	npc_bubble = NpcBubble.new()
+	npc_bubble.visible = false
+	npc_bubble.minimum_size_changed.connect(_queue_layout)
+	add_child(npc_bubble)
 	pattern_bubble = PanelContainer.new()
 	pattern_bubble.name = "PatternBubble"
 	pattern_bubble.theme_type_variation = &"BubblePanel"
@@ -353,11 +392,18 @@ func show_failure(explanation: FailureExplanation, counts: bool = true) -> void:
 		_failure_edge = &"bottom"
 	failure_chip.visible = false
 	failure_panel.visible = true
+	_npc_waits = _npc_on
 	_layout()
 	UiMotion.panel_in(failure_panel, _reduce_motion)
+	if _npc_waits:
+		create_tween().tween_callback(_settle_npc).set_delay(NPC_SETTLE_SEC)
+	_stop_missed()
+	if explanation.code == FailureCodes.GOALS_NOT_MET:
+		_missed_tween = create_tween()
+		_missed_tween.tween_callback(_show_missed.bind(_missed_goals())).set_delay(MISSED_AFTER_SEC)
 
 
-## 비종료 경고 — 보코 머리 위 짧은 말풍선(§6.9). 패널을 띄우지 않는다. 배속에 맞춰 1.2 s 뒤 사라진다
+## 비종료 경고 — 보코 머리 위 짧은 말풍선(§6.9). 패널을 띄우지 않는다. 배속에 맞춰 1.2 s 뒤 사라진다(한 단계 모드 = 다음 단계까지 — P8-M)
 func show_warning(explanation: FailureExplanation) -> void:
 	if explanation == null:
 		return
@@ -370,7 +416,38 @@ func show_warning(explanation: FailureExplanation) -> void:
 	_layout()
 	if _warning_tween != null and _warning_tween.is_valid():
 		_warning_tween.kill()
-	_warning_tween = UiMotion.fade_out_after(warning_bubble, UiTokens.WARNING_SEC / maxf(0.5, _speed))
+	_warning_due = false
+	_warning_tween = create_tween()
+	_warning_tween.tween_callback(_on_warning_time).set_delay(UiTokens.WARNING_SEC / maxf(0.5, _speed))
+	show_warning_cells(explanation.mark_cells)
+	_kill_fold_glint()                          # 패널을 접자마자 온 경고("⚠ n" 칩) — 한 번에 하나만
+
+
+## 1.2 s가 지났다: 한 단계 모드에서 멈춰 있으면 다음 단계까지 남기고(NPC의 말 · 칸 테두리와 같게), 아니면 사라진다
+func _on_warning_time() -> void:
+	if _board_state() == ExecutionController.State.PAUSED:
+		_warning_due = true
+	else:
+		_warning_tween = UiMotion.fade_out_after(warning_bubble, 0.0)
+
+
+## (P8-M — BUG-0133 · §6.9) 경고가 가리키는 칸에 노란 테두리(그 타일을 두른 네모). 1.2 s ÷ 배속 뒤 사라지고, 한 단계 모드에서는 다음 단계까지 남는다. 빈 목록 = 지움
+func show_warning_cells(cells: Array[Vector2i]) -> void:
+	if _border_tween != null and _border_tween.is_valid():
+		_border_tween.kill()
+	_border_tween = null
+	_border_due = false
+	marks.show_warning_cells(cells)
+	if not cells.is_empty():
+		_border_tween = create_tween()
+		_border_tween.tween_callback(_on_border_time).set_delay(UiTokens.WARNING_SEC / maxf(0.5, _speed))
+
+
+func _on_border_time() -> void:
+	if _board_state() == ExecutionController.State.PAUSED:
+		_border_due = true
+	else:
+		show_warning_cells([] as Array[Vector2i])
 
 
 ## 한 단계 정보(§6.4) 중 보드 몫: 보코 상태 칩(그 스테이지에 있는 것만 — 💎 n · 🔑 n · ⛽ n)·박자 칩(§6.15)
@@ -395,7 +472,9 @@ func show_step_info(info: StepInfo) -> void:
 	var keys: Array = counts.keys()
 	keys.sort()
 	for k: Variant in keys:
-		_actor_row.add_child(_icon_rect(String(ACTOR_ICONS.get(String(k), "package")), 32))
+		var icon: TextureRect = _icon_rect(String(ACTOR_ICONS.get(String(k), "package")), 32)
+		icon.set_meta(&"kind", String(k))
+		_actor_row.add_child(icon)
 		var n := Label.new()
 		n.theme_type_variation = &"NumberLabel"
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -467,6 +546,9 @@ func clear() -> void:
 	failure_chip.visible = false
 	_hide_banners()
 	_hide_warning()
+	hide_npc_line()
+	_stop_fuel_alarm()
+	_stop_missed()
 	actor_chip.visible = false
 	marks.clear_marks()
 	_layout()
@@ -515,6 +597,8 @@ func set_actor_cell(cell: Vector2i) -> void:
 func show_hint(level: int, max_level: int, text_key: String, highlight_cells: Array[Vector2i] = []) -> void:
 	hint_card.show_hint(level, max_level, text_key)
 	marks.set_hint_cells(highlight_cells)
+	_missed_hidden.clear()                      # 힌트가 먼저 — 접히는 패널이 못 이룬 칸을 반짝이지 않게
+	_kill_fold_glint()
 	if failure_panel.visible:
 		fold_failure()
 	hint_card.visible = true
@@ -690,6 +774,10 @@ func get_pattern_cloud() -> String:
 ## 목표 번호들(스테이지 goals.list 차례)이 가리키는 칸을 반짝인다(§4.8 목표 칩 — BUG-0103). 자리가 없는 목표(연료 남기기)·다 채운 목표·안개에 숨은 칸은
 ## 반짝일 것이 없다 — 그때도 목표 칩이 문장 말풍선을 띄운다(TopBar)
 func show_goals(goal_indices: PackedInt32Array) -> void:
+	marks.show_goal_cells(_cells_of(goal_indices))
+
+
+func _cells_of(goal_indices: PackedInt32Array) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var presenter: BoardPresenter = _board.get_presenter() if is_instance_valid(_board) else null
 	if presenter != null:
@@ -697,7 +785,62 @@ func show_goals(goal_indices: PackedInt32Array) -> void:
 			for c: Vector2i in presenter.goal_cells(i):
 				if not cells.has(c):
 					cells.append(c)
-	marks.show_goal_cells(cells)
+	return cells
+
+
+## (P8-M — BUG-0132) 끝난 실행이 못 이룬 목표 번호들(실행 보고서의 목표 판정 — 여기서 다시 판정하지 않는다)
+func _missed_goals() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	var controller: ExecutionController = _board.get_controller() if is_instance_valid(_board) else null
+	var report: RunReport = controller.get_last_report() if controller != null else null
+	if report != null:
+		for g: Dictionary in report.goal_status:
+			if not bool(g["satisfied"]):
+				out.append(int(g["goal_index"]))
+	return out
+
+
+## 못 이룬 목표의 칸을 반짝이고 그 칩을 흔들게 한다. 패널 · 카드 뒤의 칸은 반짝이지 않는다(가려진 고리는 어디인지 알려 주지 못한다 — 칩만)
+func _show_missed(goal_indices: PackedInt32Array) -> void:
+	if goal_indices.is_empty():
+		return
+	_missed_hidden = _cells_of(goal_indices)
+	_glint_clear_cells()
+	goals_missed.emit(goal_indices)
+
+
+## 아직 반짝이지 못한 못 이룬 칸 가운데 지금 가리지 않은 것만 반짝인다(칸마다 한 번)
+func _glint_clear_cells() -> void:
+	var clear_now: Array[Vector2i] = _missed_hidden.filter(_is_cell_clear)
+	_missed_hidden = _missed_hidden.filter(func(c: Vector2i) -> bool: return not clear_now.has(c))
+	marks.show_goal_cells(clear_now)
+
+
+func _kill_fold_glint() -> void:
+	if _missed_fold_tween != null and _missed_fold_tween.is_valid():
+		_missed_fold_tween.kill()
+	_missed_fold_tween = null
+
+
+func _is_cell_clear(cell: Vector2i) -> bool:
+	var p: Variant = marks.cell_point(cell)
+	if p == null:
+		return false
+	var r: float = marks.goal_mark_reach(cell)
+	var ring := Rect2((p as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)
+	for c: Control in [failure_panel, failure_chip, hint_card]:
+		if c.visible and ring.intersects(Rect2(c.position, c.size)):
+			return false
+	return true
+
+
+func _stop_missed() -> void:
+	if _missed_tween != null and _missed_tween.is_valid():
+		_missed_tween.kill()
+	_missed_tween = null
+	_missed_hidden.clear()
+	_kill_fold_glint()
+	goals_missed.emit(PackedInt32Array())
 
 
 ## 3D 보드를 붙인다(부모 BoardFrame의 호스트에 들어올 때 스스로 부른다 — 시험은 직접 불러도 된다). 카메라 맞춤이 바뀌거나 소개가 끝나면 칸 표시를 다시 그린다
@@ -710,6 +853,14 @@ func bind_board(stage: PuzzleStage) -> void:
 		cam.board_fit_changed.connect(_on_projection_changed)
 		cam.board_intro_finished.connect(_on_projection_changed)
 	marks.set_hold(cam.is_intro_playing)
+	marks.set_corner_projector(_tile_corners)
+	var presenter: BoardPresenter = stage.get_presenter()
+	if presenter != null and not presenter.command_started.is_connected(_on_board_command):
+		presenter.command_started.connect(_on_board_command)
+		presenter.returned_to_start.connect(marks.puff)
+	var controller: ExecutionController = stage.get_controller()
+	if controller != null and not controller.state_changed.is_connected(_on_board_state):
+		controller.state_changed.connect(_on_board_state)
 
 
 func _on_host_child(node: Node) -> void:
@@ -721,13 +872,176 @@ func _on_host_child_left(node: Node) -> void:
 	if node == _board:
 		_board = null
 		marks.set_hold(Callable())
+		marks.set_corner_projector(Callable())
 		marks.show_goal_cells([] as Array[Vector2i])
 		hide_pattern()
+		hide_npc_line()
+		_stop_fuel_alarm()
+		marks.clear_bursts()
 
 
 func _on_projection_changed() -> void:
 	marks.queue_redraw()
 	_queue_layout()                                # 칸에 붙은 말풍선 자리도 새 시점으로
+
+
+# ------------------------------------------------------------------ (P8-M — BUG-0117 · 0119) 보드 사건 → 2D 반응
+
+## 타일 윗면의 네 꼭짓점(오버레이 좌표) — 붙은 보드의 카메라로. 못 구하면 빈 배열
+func _tile_corners(cell: Vector2i) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var frame: BoardFrame = get_parent() as BoardFrame
+	var cam: Camera3D = _board.get_camera_rig().get_camera() if is_instance_valid(_board) and _board.is_inside_tree() else null
+	if frame == null or cam == null or not cam.is_inside_tree():
+		return out
+	var view: BoardView = _board.get_presenter().get_board_view()
+	var scale_to: Vector2 = size / Vector2(frame.get_board_viewport().size)
+	var half: float = BoardView.CELL_SIZE * 0.5
+	for off: Vector3 in [Vector3(-half, 0.0, -half), Vector3(half, 0.0, -half), Vector3(half, 0.0, half), Vector3(-half, 0.0, half)]:
+		var world: Vector3 = view.to_global(view.cell_top(cell) + off)
+		if cam.is_position_behind(world):
+			return PackedVector2Array()
+		out.append(cam.unproject_position(world) * scale_to)
+	return out
+
+
+## 보드가 명령 하나를 그리기 시작했다: NPC가 말함 = 말풍선 · 코인을 주움 = 반짝(그 코인이 떠오르는 때) · 연료가 바닥남 = 연료 칸 깜빡
+func _on_board_command(events: Array[SimulationEvent], _generation: int, _command_seq: int) -> void:
+	for e: SimulationEvent in events:
+		if e == null:
+			continue
+		if e.type == SimulationEventTypes.NPC_SPOKE:
+			show_npc_line(String(e.data.get("entity_id", "")), String(e.data.get("line_key", "")))
+		elif e.type == SimulationEventTypes.OUT_OF_FUEL:
+			_start_fuel_alarm()
+		elif e.type == SimulationEventTypes.ITEM_COLLECTED and String(e.data.get("entity_type", "")) == "coin":
+			_glint_coin(e, events)
+
+
+func _glint_coin(e: SimulationEvent, events: Array[SimulationEvent]) -> void:
+	var presenter: BoardPresenter = _board.get_presenter() if is_instance_valid(_board) else null
+	var coin: EntityView = presenter.get_entity_view(String(e.data.get("entity_id", ""))) if presenter != null else null
+	if coin == null or coin.fog_hidden:
+		return
+	for step: Dictionary in (BoardPresenter.plan(events)["steps"] as Array):
+		if step["event"] == e:
+			marks.glint(coin.cell, float(step["t"]) / maxf(0.01, presenter.get_speed()))
+			return
+
+
+func _start_fuel_alarm() -> void:
+	_stop_fuel_alarm()
+	_fuel_out = true
+	_set_fuel_lit(true)
+	if _reduce_motion:
+		return
+	_fuel_tween = create_tween()
+	for i: int in range(FUEL_BLINKS - 1):
+		_fuel_tween.tween_interval(FUEL_BLINK_SEC)
+		_fuel_tween.tween_callback(_set_fuel_lit.bind(false))
+		_fuel_tween.tween_interval(FUEL_BLINK_SEC)
+		_fuel_tween.tween_callback(_set_fuel_lit.bind(true))
+
+
+func _stop_fuel_alarm() -> void:
+	if _fuel_tween != null and _fuel_tween.is_valid():
+		_fuel_tween.kill()
+	_fuel_tween = null
+	_fuel_out = false
+	_set_fuel_lit(false)
+
+
+func _set_fuel_lit(on: bool) -> void:
+	_fuel_lit = on
+	actor_chip.queue_redraw()
+
+
+## 연료가 바닥난 실행인가 · 지금 켜져 있는가(시험 · 진단)
+func is_fuel_out() -> bool:
+	return _fuel_out
+
+
+func is_fuel_lit() -> bool:
+	return _fuel_lit
+
+
+## 연료 그림 + 숫자를 두르는 주황 테두리(칩 바탕 위 · 그림 아래)
+func _draw_fuel_alarm() -> void:
+	if not _fuel_lit:
+		return
+	for i: int in range(_actor_row.get_child_count() - 1):
+		var icon: Control = _actor_row.get_child(i) as Control
+		if String(icon.get_meta(&"kind", "")) != "fuel":
+			continue
+		var both: Rect2 = Rect2(icon.position, icon.size).merge(Rect2((_actor_row.get_child(i + 1) as Control).position, (_actor_row.get_child(i + 1) as Control).size))
+		var ring := StyleBoxFlat.new()
+		ring.bg_color = Color(BlockView.pal(self, &"oops_orange"), 0.35)
+		ring.border_color = BlockView.pal(self, &"oops_line")
+		ring.set_border_width_all(4)
+		ring.set_corner_radius_all(UiTokens.RADIUS_M)
+		actor_chip.draw_style_box(ring, Rect2(_actor_row.position + both.position, both.size).grow_individual(6.0, 2.0, 8.0, 2.0))
+
+
+# ------------------------------------------------------------------ (P8-M — BUG-0117) NPC 말풍선
+
+## 그 보드 NPC(엔티티 id)가 line_key를 말한다. 말이 없거나 이 언어에 문장이 없거나 안개에 숨었으면 아무것도 안 함
+func show_npc_line(entity_id: String, line_key: String) -> void:
+	hide_npc_line()
+	var npc: EntityView = _board.get_presenter().get_entity_view(entity_id) if is_instance_valid(_board) and _board.get_presenter() != null else null
+	if npc == null or npc.fog_hidden or line_key.is_empty() or tr(line_key) == line_key:
+		return
+	var def: NpcDefinition = _services.worlds.get_npc(npc.npc_id) if _services != null and _services.worlds != null and npc.npc_id != &"" else null
+	var look: Variant = def.to_dict().get("appearance", null) if def != null else null
+	npc_bubble.say(line_key, def.name_key if def != null else "", HintCard.body_color_of((look as Dictionary).get("body_color", null) if look is Dictionary else null))
+	_npc_cell = npc.cell
+	_npc_asks = line_key != BoardSimulation.NPC_THANKS_KEY
+	_npc_on = true
+	_layout()
+	UiMotion.pop_in(npc_bubble, _reduce_motion)
+	_npc_tween = create_tween()
+	_npc_tween.tween_interval(UiTokens.WARNING_SEC / maxf(0.5, _speed))
+	_npc_tween.tween_callback(_on_npc_time)
+
+
+func hide_npc_line() -> void:
+	if _npc_tween != null and _npc_tween.is_valid():
+		_npc_tween.kill()
+	_npc_tween = null
+	_npc_due = false
+	_npc_on = false
+	_npc_waits = false
+	npc_bubble.visible = false
+
+
+func _settle_npc() -> void:
+	_npc_waits = false
+	_layout()
+
+
+## 1.2 s가 지났다: 보드가 멈춰 있으면(한 단계 사이 · 부탁하는 말로 끝난 실패) 남겨 두고, 아니면 사라진다
+func _on_npc_time() -> void:
+	var state: ExecutionController.State = _board_state()
+	if state == ExecutionController.State.PAUSED or (_npc_asks and (failure_panel.visible or state == ExecutionController.State.FAILED)):
+		_npc_due = true
+		return
+	_npc_tween = create_tween()
+	_npc_tween.tween_property(npc_bubble, ^"modulate:a", 0.0, UiTokens.PANEL_CLOSE_SEC)
+	_npc_tween.tween_callback(hide_npc_line)
+
+
+## 다음 단계가 시작되면 앞 단계의 말은 사라진다 · 「계속」으로 다시 움직이면 시간이 지난 말만. (BUG-0135) 「멈춤」도 다음 단계와 같다 — 뒤에 올 단계가 없어
+## 고치는 동안 내내 남아 있었다
+func _on_board_state(state: ExecutionController.State) -> void:
+	var over: bool = state == ExecutionController.State.STEPPING or state == ExecutionController.State.STOPPED
+	if over or (state == ExecutionController.State.RUNNING and _npc_due):
+		hide_npc_line()
+	if over or (state == ExecutionController.State.RUNNING and (_warning_due or _border_due)):
+		_hide_warning()
+
+
+func _board_state() -> ExecutionController.State:
+	var c: ExecutionController = _board.get_controller() if is_instance_valid(_board) else null
+	return c.get_state() if c != null else ExecutionController.State.IDLE
 
 
 ## 키보드: 박자 칩에 초점 = 첫 구름의 리듬
@@ -771,7 +1085,10 @@ func _draw_rhythm_ring() -> void:
 
 ## (P6-ED 1b CR-AX-2) 서비스를 받으면 힌트 카드·실패 패널의 🔊 자리에 AX 단추를 끼운다(한 번 — BoardFrame.bind_services가 부른다)
 func bind_services(services: AppServices) -> void:
-	if services == null or _speech_bound:
+	if services == null:
+		return
+	_services = services
+	if _speech_bound:
 		return
 	_speech_bound = true
 	hint_card.bind_speech(services)
@@ -804,6 +1121,10 @@ func fold_failure() -> void:
 	failure_panel.visible = false
 	failure_chip.visible = true
 	_layout()
+	if not _missed_hidden.is_empty():                # (P8-M — BUG-0132) 패널이 가렸던 못 이룬 칸을 이제 반짝인다
+		_kill_fold_glint()
+		_missed_fold_tween = create_tween()
+		_missed_fold_tween.tween_callback(_glint_clear_cells).set_delay(MISSED_ON_FOLD_SEC)
 
 
 func unfold_failure() -> void:
@@ -833,8 +1154,7 @@ func layout_problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	var me := Rect2(Vector2.ZERO, size).grow(0.5)
 	var shown: Array[Control] = []
-	for c: Control in [failure_panel, failure_chip, hint_card, warning_bubble, pattern_bubble, banner, success_bubble, actor_chip, rhythm_chip,
-			camera_top_button, camera_left_button, camera_right_button, together_chip]:
+	for c: Control in _shown_marks():
 		if c.visible:
 			shown.append(c)
 			var r := Rect2(c.position, c.size)
@@ -851,6 +1171,12 @@ func layout_problems() -> PackedStringArray:
 			if Rect2(a.position, a.size).grow(-0.5).intersects(Rect2(b.position, b.size).grow(-0.5)):
 				out.append("%s overlaps %s" % [a.name, b.name])
 	return out
+
+
+## 보드 위에 뜨는 표시 전부(겹침을 보는 것)
+func _shown_marks() -> Array[Control]:
+	return [failure_panel, failure_chip, hint_card, warning_bubble, npc_bubble, pattern_bubble, banner, success_bubble, actor_chip, rhythm_chip,
+			camera_top_button, camera_left_button, camera_right_button, together_chip]
 
 
 # ------------------------------------------------------------------ 배치
@@ -973,6 +1299,23 @@ func _layout() -> void:
 		banner.size = Vector2(bw, minf(banner.get_combined_minimum_size().y, h - 2.0 * m))
 		banner.position = Vector2((w - bw) * 0.5, (h - banner.size.y) * 0.5)
 		banner.pivot_offset = banner.size * 0.5        # 튀어 오름 중심 = 지금 크기의 가운데(크기가 정해진 뒤 다시)
+	if _npc_on and not _npc_waits:                     # 맨 나중 — 다른 표시가 자리 잡은 뒤 빈 곳에
+		_layout_npc(Rect2(m, m, w - 2.0 * m, h - 2.0 * m))
+
+
+## (P8-M) NPC 말풍선: 보코 · 그 NPC · 떠 있는 모든 표시를 비킨 자리. 그런 자리가 없으면 날 때까지 숨긴다(배치할 때마다 다시 본다)
+func _layout_npc(bounds: Rect2) -> void:
+	var p: Variant = marks.cell_point(_npc_cell)
+	if p == null:
+		npc_bubble.visible = false
+		return
+	var px: float = marks.cell_px(_npc_cell)
+	var body := Rect2((p as Vector2) - Vector2(px * 0.4, px * 1.1), Vector2(px * 0.8, px * 1.45))
+	var blocked: Array[Rect2] = [_boko_rect()]
+	for c: Control in _shown_marks():
+		if c.visible and c != npc_bubble:
+			blocked.append(Rect2(c.position, c.size))
+	npc_bubble.visible = npc_bubble.place(bounds, Vector2((p as Vector2).x, body.position.y), body, blocked, _mode)
 
 
 ## 성공 말풍선(§6.11) — 크기: 한 줄이면 글 너비만큼, 길면 낱말 사이에서 줄바꿈. 자리: 아래 가장자리. 보코를 가리면 위(SUCCESS_TOP_Y, 카메라 단추 줄 왼쪽).
@@ -1007,24 +1350,10 @@ func _fit_success(room: float) -> void:
 		text_w -= _success_star.custom_minimum_size.x + float(UiTokens.GAP_M)
 	var line: String = tr(_success_text.get_key())
 	var px: int = _success_text.get_theme_font_size(&"font_size")
-	_success_text.text = _break_at_spaces(line, text_w, px)
+	_success_text.text = AutoFit.break_at_spaces(_success_text, line, text_w, px)
 	_set_wrap_width(_success_text, minf(ceilf(AutoFit.text_width(_success_text, line, px)) + 2.0, text_w))
 	success_bubble.size = Vector2.ZERO
 	success_bubble.size = success_bubble.get_combined_minimum_size()
-
-
-## 낱말 사이에서만 줄을 바꾼 글(엔진은 한글을 글자 사이에서도 끊는다 — "대장'이라 / 고"). 한 낱말이 폭보다 길면 그 낱말은 엔진 줄바꿈에 맡긴다
-func _break_at_spaces(line: String, width: float, px: int) -> String:
-	var out: String = ""
-	var row: String = ""
-	for word: String in line.split(" ", false):
-		var longer: String = word if row.is_empty() else row + " " + word
-		if row.is_empty() or AutoFit.text_width(_success_text, longer, px) <= width:
-			row = longer
-		else:
-			out += row + "\n"
-			row = word
-	return out + row
 
 
 ## 보코 몸이 그려지는 자리(오버레이 좌표 — 칸 윗면 가운데에서 위로 한 칸 남짓). 모르면 빈 사각형
@@ -1074,7 +1403,9 @@ func _hide_warning() -> void:
 	if _warning_tween != null and _warning_tween.is_valid():
 		_warning_tween.kill()
 	_warning_tween = null
+	_warning_due = false
 	warning_bubble.visible = false
+	show_warning_cells([] as Array[Vector2i])
 
 
 func _on_hint_closed() -> void:

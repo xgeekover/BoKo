@@ -56,3 +56,4 @@
 | 2026-12-13 | UI_UX_SPEC v0.4.18(P6-ID — Phase 6 단계 1.5 정본 동기화, Queen D-114·D-115): 위 막대가 넘칠 때만 👕 → ⚙ → ← 차례로 아이콘만, 그다음 제목 숨김(Q-CS-4 · N-CS-10) |
 | 2026-12-14 | UI_UX_SPEC v0.4.19(P6-ID2 — Phase 6 단계 6 정본 동기화 2, Queen D-116): 위 막대 👕 · 📖 목적지 — 📖 = push(탭 blocks · stage_id 없음)(CR-I0-6) · 👕 글 키 `core.ui.character`(CR-I0-7) |
 | 2026-12-22 | UI_UX_SPEC v0.4.25(Core 0.3.5 — P8-K, Queen D-179): 섬 카드에 섬 설명 한 줄(REQ-MOD-029) |
+| 2026-12-22 | UI_UX_SPEC v0.4.26(Core 0.3.5 단계 6 — P8-M, Queen D-180): 섬 카드 머리의 그림 = 그 섬의 `map.icon` |

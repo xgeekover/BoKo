@@ -1,19 +1,19 @@
 #!/bin/bash
 # 릴리스 앱 자동 대리 점검(TEST_PLAN 7.2절 AUTO-P8-01 · AUTO-P8-02 — D-052 · Queen D-178). macOS 전용. MAN-P8-01 · 02(사람)를 대신하지 않는다.
 # 출시 dmg에서 꺼낸 앱 **사본**을 바이트 그대로 두고, 네트워크를 막은 채(sandbox-exec) 격리 HOME에서 실제 창으로 돌린다:
-#   1) plan    빈 저장 → 언어 카드 → 첫 섬 12스테이지를 블록으로 조립 · 실행 → 저장 → 상점 · 설정 · 배움 노트 · 보호자 공간(대본 p6_tour — 저장소와 같은 대본)
+#   1) plan    빈 저장 → 언어 카드 → 네 섬 44스테이지를 블록으로 조립 · 실행 → 저장 → 상점 · 설정 · 배움 노트 · 보호자 공간(대본 p6_full — 저장소와 같은 대본. `--plan p6_tour` = 첫 섬만)
 #   2) second  1)이 도는 동안 같은 HOME으로 두 번째 실행 → 막히는지(held)
 #   3) resume  끝낸 뒤 같은 HOME으로 다시 켬 → 「이어하기」가 보임 · 언어를 바꿨다가 되돌림 · 이어하기로 들어감
 #   3-1) move  다른 빈 HOME에서 한 번 켰다 끈 뒤 saves 폴더만 옮겨 넣고 다시 켬 → 「이어하기」(설치 안내 5절 "다른 컴퓨터로 기록 옮기기")
 #   4) 도는 동안 2초마다 그 프로세스가 연 인터넷 소켓 수 · 로그 개인정보(사용자 이름 · 집 경로 · 컴퓨터 이름) · 게임 사본 바이트가 앞뒤로 같은지
 #   5) 격리 속성(내려받은 파일 표시)을 붙인 사본을 spctl이 거부하는지 — 앱을 열지는 않는다
 # 창 자물쇠 · 화면 안 잠김 · 사람 입력 없음 90 s가 맞을 때만. 운영체제 입력을 흉내 내지 않는다(대본 입력 = 게임 뷰포트 안).
-# 사용: tools/release/run_release_flow.sh --release build/release/<판> [--plan p6_tour] [--keep-home]
+# 사용: tools/release/run_release_flow.sh --release build/release/<판> [--plan p6_full|p6_tour]
 # 산출물: <묶음>/flow/{plan,resume}/(사건 · 그림 · 요약) · <묶음>/AUTO-P8-01_macos_<날짜>.md · AUTO-P8-02_macos_<날짜>.md
 # 마지막 줄: `RELEASE_FLOW RESULT: PASS|FAIL|WAITING …` → 0 · 1 · 5
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../.." && pwd)"
-RELEASE=""; PLAN="p6_tour"; SIZE="1920x1080"; LIMIT=2400
+RELEASE=""; PLAN="p6_full"; SIZE="1920x1080"
 while [ $# -gt 0 ]; do
   case "$1" in
     --release) RELEASE="${2:-}"; shift 2 ;; --plan) PLAN="$2"; shift 2 ;; --size) SIZE="$2"; shift 2 ;;
@@ -21,6 +21,11 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ "$(uname -s)" = "Darwin" ] || { echo "macOS only" >&2; exit 2; }
+case "$PLAN" in   # 대본마다 시간 한도 · 끝나고 저장에 남아야 하는 끝낸 스테이지 수 · 기록에 적을 이름
+  p6_full) LIMIT=6000; NEED=44; WHAT="네 섬 44스테이지 처음부터 끝까지" ;;
+  p6_tour) LIMIT=2400; NEED=12; WHAT="첫 섬 12스테이지" ;;
+  *) echo "plan must be p6_full or p6_tour" >&2; exit 2 ;;
+esac
 TOOL=(python3 -I "$HERE/package_release.py")
 MOUNT=""; WORK=""; LOCK=""
 cleanup() {
@@ -134,7 +139,7 @@ ERRS="$(grep -hcE '\bERROR\b' "$OUT/plan/boko.log" "$OUT/resume/boko.log" 2>/dev
 SAVED="$(cd "$USERDIR" && ls -d saves logs settings.json 2>/dev/null | tr '\n' ' ')"
 for d in plan resume move; do sed -i '' -e "s#$WORK#<work>#g" -e "s#$RELEASE#<release>#g" -e "s#$REPO#<repo>#g" "$OUT/$d/stdout.log" "$OUT/$d/events.jsonl" "$OUT/$d/summary.json" "$OUT/$d/summary.md" 2>/dev/null; done
 P2=PASS; case "$V1$V2$V3" in *FAIL*|*INCOMPLETE*) P2=FAIL ;; esac
-[ "$C1" = 0 ] && [ "$C2" = 0 ] && [ "$C3" = 0 ] && [ "$FIRST" = started ] && [ "$SOCK_MAX" = 0 ] && [ "$SOCK_SAMPLES" -ge 20 ] && [ "$STAGES" -ge 12 ] || P2=FAIL
+[ "$C1" = 0 ] && [ "$C2" = 0 ] && [ "$C3" = 0 ] && [ "$FIRST" = started ] && [ "$SOCK_MAX" = 0 ] && [ "$SOCK_SAMPLES" -ge 20 ] && [ "$STAGES" -ge "$NEED" ] || P2=FAIL
 P1=PASS; case "$SPCTL" in *rejected*) ;; *) P1=FAIL ;; esac
 [ "$SECOND" = held ] && [ "$LEAKS" = 0 ] && [ "$SAME" = 예 ] && [ "$C2" = 0 ] && [ "$ERRS" = 0 ] || P1=FAIL
 NOW="$(date '+%Y-%m-%d %H:%M')"; DAY="$(date +%Y-%m-%d)"
@@ -157,8 +162,8 @@ cell() { [ "$1" = PASS ] && echo 통과 || echo 실패; }
 } > "$RELEASE/AUTO-P8-01_macos_$DAY.md"
 { echo "# AUTO-P8-02 — 릴리스 앱 핵심 기능 자동 대리 점검(macOS · 네트워크 막음)"; echo; head_rows "$(cell $P2)"; echo
   echo "| # | 확인 | 결과 |"; echo "|---|---|---|"
-  echo "| 1 | 시작 · 언어 카드 · 월드 선택 · 블록 조립 · 실행 · 보상 · 상점 · 설정 · 배움 노트 · 보호자 공간(대본 $PLAN, ${WALL}초) | \`$V1\` |"
-  echo "| 2 | 저장된 끝낸 스테이지 수 | $STAGES |"
+  echo "| 1 | 시작 · 언어 카드 · 월드 선택 · 블록 조립 · 실행 · 보상 · 상점 · 설정 · 배움 노트 · 보호자 공간 — $WHAT(대본 $PLAN, ${WALL}초) | \`$V1\` |"
+  echo "| 2 | 저장된 끝낸 스테이지 수 | $STAGES(기대 $NEED 이상) |"
   echo "| 3 | 다시 켜 「이어하기」 · 언어 바꾸고 되돌리기 | \`$V2\` · \`$RLINE\` |"
   echo "| 4 | 다른 빈 폴더에서 한 번 켠 뒤 saves 폴더만 옮김 → 「이어하기」 | \`$V3\` · \`$MLINE\` |"
   echo "| 5 | 네트워크 | sandbox-exec로 모두 막음 · 도는 동안 연 인터넷 소켓 최대 $SOCK_MAX(표본 $SOCK_SAMPLES) |"; echo

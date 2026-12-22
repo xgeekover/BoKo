@@ -16,7 +16,10 @@ extends Control
 ##   Restart와 다름, QD-8) · [🏝 섬으로] = leave_stage(HUB)(T11) · [다음 단계 ▶] = next_stage()(T10 — 같은 미션의 다음, 미션 끝이면 허브 + 완료 대사) =
 ##   **주 행동**. 미션의 마지막 스테이지면 주 행동 = [🏝 섬으로](next_stage — NPC 완료 대사로) · 새 월드가 열렸으면 주 행동 = [🗺 새 섬 보기](leave_stage(WORLD_MAP)).
 ##   허브로 가는 단추는 그 목적지 화면이 있을 때만(일시정지 메뉴와 같은 규칙 — SceneManager.has_destination, D-061).
-## 입력: 연출 중 클릭(0.5 s 뒤부터) = 남은 연출 바로 끝 · Enter = 주 행동(초점) · Esc = 모달만 닫고 퍼즐로(dismiss_result — 잃는 것 없음).
+## 입력: 연출 중 누름(0.5 s 뒤부터 — 단추 위여도) = 남은 연출 바로 끝 · Enter = 주 행동(초점) · Esc = 모달만 닫고 퍼즐로(dismiss_result — 잃는 것 없음).
+##   **(BUG-0127) 성공 하나 = 보상 화면 하나**: 성공 말풍선을 두 번 · 여러 번 누르는 손이 별 · 코인을 보기 전에 단추를 누르지 않게 ① 열린 지 0.5 s 안의
+##   마우스 누름 · Enter · Space · Esc = 아무것도 안 함 ② 연출 중의 누름 = 연출만 끝냄 ③ 그렇게 먹힌 누름과 **같은 자리**(SAME_SPOT_PX)를 0.5 s 안에 또 누르면
+##   그것도 먹음(이어 누르는 손 — 손을 멈추거나 다른 자리를 누르면 바로 듣는다). Enter · Space도 ③.
 ##   **(P4-FP RB-10)** Enter·Space(ui_accept)에도 같은 0.5 s 지킴이: 열린 지 0.5 s 안 = 무시(실행 단추를 Enter로 누르던 손이 보상을 못 보고 넘어가지 않게) ·
 ##   그 뒤 연출 중 = 남은 연출 끝내기(마우스 규칙과 같음) · 연출이 끝난 뒤 = 초점 단추(주 행동). "아무 곳 클릭"이 되게 바탕 어둠은 누름을 이 화면으로 넘긴다.
 ##   (CR-I2-3) 새 섬 한 줄 이름 = NewWorldNote — 단추 Buttons/NewWorld와 이름이 겹치지 않게(이름으로 찾는 도구).
@@ -37,6 +40,9 @@ extends Control
 const STAR_SEC: float = 0.4
 const COUNT_SEC: float = 0.6
 const SKIP_AFTER_SEC: float = 0.5
+const MASH_MAX_SEC: float = 1.5             # (BUG-0136) 이어 누름을 먹는 것도 연출이 끝난 뒤 이만큼까지 — 마구 누르는 아이도 단추가 죽었다고 느끼지 않게
+const SAME_SPOT_PX: float = 48.0           # (BUG-0127) 이어 누르는 손으로 보는 거리 — 누를 곳(64)보다 작게
+const KEY_SPOT := Vector2(-9999.0, -9999.0)  # Enter · Space의 "자리"(마우스 자리와 겹치지 않게)
 const MODAL_W: Dictionary = {"regular": 1200.0, "compact": 1040.0}
 const STAR_PX: Dictionary = {"regular": 120.0, "compact": 72.0}
 const CARD_SIZE: Dictionary = {"regular": Vector2(260.0, 120.0), "compact": Vector2(220.0, 96.0)}
@@ -76,6 +82,9 @@ var _counters: Array[Dictionary] = []          # {label: LocText, key, value}
 var _tween: Tween = null
 var _pops: Array[Tween] = []                    # (0.2.2 — RA-06) 별마다 따로 도는 튀어 오름(UiMotion.pop_in) — 끝내기가 함께 멈춘다
 var _opened_at: float = 0.0
+var _eaten_at: float = -INF                     # (BUG-0127) 마지막으로 먹은 누름의 때 · 자리
+var _eaten_where: Vector2 = KEY_SPOT
+var _mash_from: float = -INF                    # (BUG-0136) 이어 누름이 시작된 때(지킴이가 먹었거나 연출을 끝낸 누름) — MASH_MAX_SEC까지만 먹는다
 var _animating: bool = false
 var _primary: Button = null
 var _buttons: Dictionary = {}                   # action → Button
@@ -119,6 +128,7 @@ func _ready() -> void:
 	if _services == null and not DevSceneFallback.ensure(self):
 		return
 	_opened_at = _now()
+	get_tree().process_frame.connect(_on_first_frame, CONNECT_ONE_SHOT)
 	var view: Vector2 = get_viewport_rect().size
 	_compact = view.x < UiTokens.PUZZLE_REGULAR_MIN.x or view.y < UiTokens.PUZZLE_REGULAR_MIN.y
 	_build()
@@ -224,25 +234,44 @@ static func _has_pressable(n: Node) -> bool:
 	return false
 
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and _animating \
-			and _now() - _opened_at >= SKIP_AFTER_SEC:
-		finish_animation()
-		accept_event()
+## 0.5 s 지킴이는 화면이 처음 그려질 때부터 센다(느린 컴퓨터에서 카드를 만드는 시간이 지킴이를 다 쓰지 않게)
+func _on_first_frame() -> void:
+	_opened_at = _now()
 
 
-## (P4-FP RB-10) Enter·Space(ui_accept) 0.5 s 지킴이 — 초점 단추보다 먼저 본다(_input). 맨 위 화면일 때만
+## (P4-FP RB-10 · BUG-0127) 누름 지킴이 — 단추 · 초점보다 먼저 본다(_input). 맨 위 화면일 때만. 마우스 바퀴 · 뗌은 그대로 지나간다
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.is_action(&"ui_accept", true) or not is_visible_in_tree():
+	if not is_visible_in_tree() or (_ui != null and _ui.get_top_screen() != self):
 		return
-	if _ui != null and _ui.get_top_screen() != self:
-		return
-	if opened_for_sec() < SKIP_AFTER_SEC:
-		get_viewport().set_input_as_handled()                   # 열리자마자 들어온 Enter·Space(누르던 손) — 아무것도 안 함
-	elif _animating:
-		if event.is_pressed():
-			finish_animation()                                  # 연출 중 첫 Enter = 연출 끝내기(주 행동 아님)
+	var mouse := event as InputEventMouseButton
+	if mouse != null:
+		if mouse.pressed and (mouse.button_index < MOUSE_BUTTON_WHEEL_UP or mouse.button_index > MOUSE_BUTTON_WHEEL_RIGHT) \
+				and _eats_press(mouse.global_position):
+			get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.is_action(&"ui_accept", true):
+		if _eats_press(KEY_SPOT) if event.is_pressed() else (opened_for_sec() < SKIP_AFTER_SEC or _animating):
+			get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.is_action(&"ui_back") and opened_for_sec() < SKIP_AFTER_SEC:
 		get_viewport().set_input_as_handled()
+
+
+## 이 누름을 먹는가(단추까지 가지 않는다 — 머리 주석 ①②③). 연출 중이면 연출을 끝낸다
+func _eats_press(at: Vector2) -> bool:
+	var eat: bool = opened_for_sec() < SKIP_AFTER_SEC
+	if not eat and _animating:
+		finish_animation()
+		eat = true
+	elif not eat:
+		if _now() - _eaten_at < SKIP_AFTER_SEC and at.distance_to(_eaten_where) <= SAME_SPOT_PX and _now() - _mash_from < MASH_MAX_SEC:
+			_eaten_at = _now()
+			_eaten_where = at
+			return true
+		return false
+	if eat:
+		_mash_from = _now()
+		_eaten_at = _now()
+		_eaten_where = at
+	return eat
 
 
 # ------------------------------------------------------------------ 조립
@@ -258,7 +287,6 @@ func _build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mode: String = _mode()
 	var dim: ColorRect = UiBuild.dim()
-	dim.mouse_filter = Control.MOUSE_FILTER_PASS              # (RB-10) 바탕 누름도 이 화면 _gui_input으로(연출 끝내기) — 화면 루트가 아래로는 막는다
 	add_child(dim)
 	var card := PanelContainer.new()
 	_modal_card = card
