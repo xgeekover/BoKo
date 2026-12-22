@@ -1,0 +1,6 @@
+{
+ "format": "boko.ci_verdict",
+ "run_id": "20261222T010203Z-abcdef1-asdf",
+ "phase": 8,
+ "result": "FAIL"
+}

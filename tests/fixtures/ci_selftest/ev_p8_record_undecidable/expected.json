@@ -1,0 +1,82 @@
+{
+ "self_id": null,
+ "kind": "evidence_live",
+ "note": "(P8-T · Queen 1) 실제 기록 이름의 파일에 결과 `판정 불가` → basis=record가 되지 않는다: 쓸 수 없는 SMOKE-MACOS · 판정 불가 기록이 없는 SMOKE-LINUX = INCOMPLETE(result_undecidable), 판정 불가 기록이 따로 있는 SMOKE-WINDOWS = undecidable",
+ "phase": 8,
+ "result": "INCOMPLETE",
+ "base": "ev_p8_complete",
+ "remove": [
+  "docs/phase-reports/evidence/P8/SMOKE_macos_2026-12-22.md"
+ ],
+ "items": {
+  "RELEASE-MANIFEST": "PRESENT",
+  "SHA256SUMS": "PRESENT",
+  "PCK-CHECK": "PRESENT",
+  "GATE-RUN": "PRESENT",
+  "SMOKE-MACOS": "INCOMPLETE",
+  "SMOKE-WINDOWS": "PRESENT",
+  "SMOKE-LINUX": "INCOMPLETE",
+  "AUTO-P8-01-MACOS": "PRESENT",
+  "AUTO-P8-02-MACOS": "PRESENT",
+  "MAN-P8-01-MACOS": "PRESENT",
+  "MAN-P8-01-WINDOWS": "PRESENT",
+  "MAN-P8-01-LINUX": "PRESENT",
+  "MAN-P8-02-MACOS": "PRESENT",
+  "MAN-P8-02-WINDOWS": "PRESENT",
+  "MAN-P8-02-LINUX": "PRESENT",
+  "MAN-P8-03": "PRESENT",
+  "RELEASE-NOTES": "PRESENT",
+  "INSTALL-KO": "PRESENT",
+  "INSTALL-EN": "PRESENT",
+  "PHASE-REPORT": "PRESENT"
+ },
+ "missing": {
+  "SMOKE-MACOS": [
+   "result_undecidable"
+  ],
+  "SMOKE-LINUX": [
+   "result_undecidable"
+  ]
+ },
+ "basis": {
+  "RELEASE-MANIFEST": "record",
+  "SHA256SUMS": "record",
+  "PCK-CHECK": "record",
+  "GATE-RUN": "record",
+  "SMOKE-WINDOWS": "undecidable",
+  "AUTO-P8-01-MACOS": "record",
+  "AUTO-P8-02-MACOS": "record",
+  "MAN-P8-01-MACOS": "record",
+  "MAN-P8-01-WINDOWS": "record",
+  "MAN-P8-01-LINUX": "record",
+  "MAN-P8-02-MACOS": "record",
+  "MAN-P8-02-WINDOWS": "record",
+  "MAN-P8-02-LINUX": "record",
+  "MAN-P8-03": "record",
+  "RELEASE-NOTES": "record",
+  "INSTALL-KO": "record",
+  "INSTALL-EN": "record",
+  "PHASE-REPORT": "record"
+ },
+ "undecidable": 1,
+ "outcome": {
+  "AUTO-P8-01-MACOS": "PASS",
+  "AUTO-P8-02-MACOS": "PASS",
+  "MAN-P8-01-MACOS": "PROBLEM",
+  "MAN-P8-01-WINDOWS": "PROBLEM",
+  "MAN-P8-01-LINUX": "PROBLEM",
+  "MAN-P8-02-MACOS": "PROBLEM",
+  "MAN-P8-02-WINDOWS": "PROBLEM",
+  "MAN-P8-02-LINUX": "PROBLEM",
+  "MAN-P8-03": "PASS",
+  "PCK-CHECK": "PASS",
+  "RELEASE-MANIFEST": "PASS"
+ },
+ "rows": {
+  "REQ-PROC-181": "PRESENT",
+  "REQ-PROC-182": "INCOMPLETE",
+  "REQ-PROC-183": "PRESENT",
+  "REQ-PROC-184": "PRESENT",
+  "PHASE8_REPORT": "PRESENT"
+ }
+}

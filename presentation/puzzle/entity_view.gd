@@ -20,12 +20,19 @@ extends Node3D
 ##   보임 = 안개 아님 ∧ (수집형이면 아직 안 주움 — 보석은 둥지가 남으므로 늘 참).
 ## (P6-AR — GAME_DESIGN §4.2.3 CR-FH-5) 코인 = 바닥에 붙은 납작한 원판(LowPolyPuzzle.piece_coin)이 "Spin" 노드 아래에서 y축으로 천천히 돈다
 ##   (COIN_SPIN_RAD_S — 4초에 한 바퀴쯤, 깜빡임 없음). 움직임 줄이기 = 돌지 않고 제자리(reduce_motion 설정이 각도를 0으로). 줍기 연출은 예전 그대로(_body).
+## (P8-H — UI_UX_SPEC §6.15 "곧 사라짐 = 발판이 엷어지고") 구름 발판의 모습 셋 = 두툼한 구름 하나(있음) · **작은 뭉치 셋으로 갈라진 구름**(지금은 있고 다음
+##   박자에 없음 — vanish_soon) · 없음(그리지 않음). 엷어짐은 투명 재질이 아니라 **모양**(같은 MeshInstance의 메시만 바꿈 — 정점 수도 같다)이다: 재질 ·
+##   셰이더 · draw call이 늘지 않고, 색을 못 봐도 갈린다(후보 그림 비교 = PHASE8_NOTES_H 3절). 언제 갈라지는지는 BoardPresenter가 박자로 정한다.
 
 const COLLECTIBLES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"fuel_cell"]
 const LEVER_OFF_DEG: float = -30.0
 const LEVER_ON_DEG: float = 30.0
 const DOOR_OPEN_DEG: float = -100.0
 const GONE_SCALE: float = 0.05
+## (P8-H) 곧 사라질 구름: 구름 메시의 덩어리 수(LowPolyProps.cloud) · 덩어리마다 줄이는 비율 · 덩어리 사이를 벌리는 비율
+const CLOUD_BLOBS: int = 4
+const CLOUD_THIN_SHRINK: float = 0.54
+const CLOUD_THIN_SPREAD: float = 1.05
 ## (P5-I0 CR-C4-7) 장치·컨베이어 등 모양: 종류 → {on: [자리, 크기], off: [자리, 크기], ring: 빛 고리 바깥 반지름}. 자리·크기 = 등 노드(_lamp)
 const LAMP_SHAPES: Dictionary = {
 	&"device": {"on": [Vector3(0.0, 0.56, 0.0), Vector3(1.4, 1.4, 1.4)], "off": [Vector3(0.0, 0.55, 0.0), Vector3(1.0, 0.35, 1.0)],
@@ -54,6 +61,8 @@ var entity_type: StringName = &""
 var cell: Vector2i = Vector2i.ZERO
 var state: StringName = &""
 var collected: bool = false
+## (P8-H) 구름 발판: 지금은 있고 다음 박자에 없다(BoardPresenter가 박자마다 넣는다 — 다른 종류는 언제나 false)
+var vanish_soon: bool = false
 
 var _body: Node3D = null             # 모습 전체(수집·흩어짐 크기 조절)
 var _moving: Node3D = null           # 상태로 움직이는 부품(손잡이·문짝·다리)
@@ -65,6 +74,9 @@ var _lamp_ring: MeshInstance3D = null  # (P5-I0 CR-C4-7) 켜짐 빛 고리(장�
 var _ring: MeshInstance3D = null     # 고정 테두리 강조(움직임 줄이기 소개 반짝임 — tween_highlight)
 var _lift: Node3D = null             # (CR-FH-1) 보석의 들어 올리는 몫(결정 + 손 말풍선) — 주우면 이것만 날아간다. 없으면 통째
 var _spin: Node3D = null             # (P6-AR) 코인 원판 돌림 노드(코인만)
+var _cloud: MeshInstance3D = null    # (P8-H) 구름 발판 메시(두툼 ↔ 갈라짐을 바꿔 끼운다)
+var _cloud_thick: ArrayMesh = null
+var _cloud_thin: ArrayMesh = null
 
 
 ## entity = 스냅숏 엔티티 사전 또는 스테이지 배치(id·type·cell·state·params) — cell은 Vector2i 또는 [x, z]
@@ -132,9 +144,11 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 			_lamp_ring = _make_lamp_ring(float((LAMP_SHAPES[&"device"] as Dictionary)["ring"]))
 			_body.add_child(_lamp_ring)
 		&"timed_platform":
-			var cloud: MeshInstance3D = _mesh(_body, library, primary)
-			cloud.scale = Vector3(0.42, 0.28, 0.42)
-			cloud.position = Vector3(0.0, -0.34, 0.0)
+			_cloud = _mesh(_body, library, primary)
+			_cloud.scale = Vector3(0.42, 0.28, 0.42)
+			_cloud.position = Vector3(0.0, -0.34, 0.0)
+			_cloud_thick = _cloud.mesh as ArrayMesh
+			_cloud_thin = thin_cloud_mesh(_cloud_thick)
 		_:
 			_mesh(_body, library, &"piece_package")    # 모르는 종류(모듈 메커닉은 v1 없음) — 자리만 보이게
 	apply_state(StringName(String(entity.get("state", _default_state()))), bool(entity.get("collected", false)))
@@ -187,6 +201,70 @@ func apply_state(new_state: StringName, is_collected: bool) -> void:
 		&"timed_platform":
 			_body.scale = Vector3.ONE if state != &"gone" else Vector3.ONE * GONE_SCALE
 			_body.visible = state != &"gone"
+			_show_cloud(vanish_soon)
+
+
+## (P8-H) 구름 발판의 "곧 사라짐"을 즉시 넣는다(처음 자리·sync_to — 애니메이션 없음). 구름이 아니면 아무것도 안 함
+func set_vanish_soon(on: bool) -> void:
+	if entity_type != &"timed_platform":
+		return
+	vanish_soon = on
+	_show_cloud(on)
+
+
+## (P8-H) 있던 구름이 갈라진다(또는 도로 뭉친다) — tw 안에서 delay부터 duration 동안: 앞 반 = 줄어듦, 가운데 = 메시 바꿈, 뒤 반 = 제 크기로.
+## 움직임 줄이기 = delay에 즉시. 이 명령에서 막 생기는 구름에는 부르지 않는다(tween_state가 vanish_soon대로 끼운다)
+func tween_vanish_soon(tw: Tween, delay: float, duration: float, on: bool) -> void:
+	if entity_type != &"timed_platform" or state == &"gone":
+		return
+	vanish_soon = on
+	if reduce_motion:
+		tw.tween_callback(_show_cloud.bind(on)).set_delay(delay)
+		return
+	var half: float = duration * 0.5
+	tw.tween_property(_body, "scale", Vector3.ONE * 0.8, half).from(Vector3.ONE).set_delay(delay)
+	tw.tween_callback(_show_cloud.bind(on)).set_delay(delay + half)
+	tw.tween_property(_body, "scale", Vector3.ONE, half).from(Vector3.ONE * 0.85).set_delay(delay + half)
+
+
+## (P8-H — 시험·진단) 지금 그려진 구름 모습: &"thick" | &"thin" | &"none"(구름 발판이 아니면 &"")
+func cloud_drawn() -> StringName:
+	if _cloud == null:
+		return &""
+	if not _body.visible:
+		return &"none"
+	return &"thin" if _cloud.mesh == _cloud_thin else &"thick"
+
+
+func _show_cloud(thin: bool) -> void:
+	_cloud.mesh = _cloud_thin if thin else _cloud_thick
+
+
+## (P8-H) 갈라진 구름 = 구름 메시의 덩어리마다 자기 가운데로 줄이고 서로 조금 벌린 것(같은 재질 · 같은 정점 수). 덩어리로 나눌 수 없으면(생성기가 바뀜)
+## 통째로 줄인다. 같은 메시(라이브러리 캐시)는 한 번만 만든다(메시 메타 — gem_parts와 같은 꼴)
+static func thin_cloud_mesh(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh == null or mesh.get_surface_count() != 1:
+		return mesh
+	if mesh.has_meta(&"cloud_thin"):
+		return mesh.get_meta(&"cloud_thin")
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var split: bool = arrays[Mesh.ARRAY_INDEX] == null and pos.size() % (CLOUD_BLOBS * 3) == 0
+	var blobs: int = CLOUD_BLOBS if split else 1
+	var n: int = int(float(pos.size()) / float(blobs))
+	for b: int in range(blobs):
+		var center := Vector3.ZERO
+		for i: int in range(n):
+			center += pos[b * n + i]
+		center /= float(maxi(1, n))
+		for i: int in range(n):
+			pos[b * n + i] = center * CLOUD_THIN_SPREAD + (pos[b * n + i] - center) * CLOUD_THIN_SHRINK
+	arrays[Mesh.ARRAY_VERTEX] = pos
+	var thin := ArrayMesh.new()
+	thin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	thin.surface_set_material(0, mesh.surface_get_material(0))
+	mesh.set_meta(&"cloud_thin", thin)
+	return thin
 
 
 ## (P5-P) 안개로 숨기기·드러내기 — 즉시(경계의 0.2 s 엷어짐은 타일 몫 — BoardPresenter). 상태·수집 값은 그대로
@@ -233,6 +311,8 @@ func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName
 		&"timed_platform":
 			var solid: bool = new_state != &"gone"
 			tw.tween_callback(_set_visible.bind(_body, true)).set_delay(delay)
+			if solid:
+				tw.tween_callback(_show_cloud.bind(vanish_soon)).set_delay(delay)                  # (P8-H) 한 박자만 있는 구름은 갈라진 채로 생긴다
 			tw.tween_property(_body, "scale", Vector3.ONE if solid else Vector3.ONE * GONE_SCALE, duration) \
 					.from(Vector3.ONE * GONE_SCALE if solid else Vector3.ONE * 1.15).set_delay(delay)
 			if not solid:

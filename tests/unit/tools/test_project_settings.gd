@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 ## 단계(Phase)에 따라 요구가 늘어나는 항목(PS-T11·T13)은 환경 변수 BOKO_CI_PHASE(run_ci.sh --phase N, 기본 0)를 따른다.
 
 const PROJECT := "res://project.godot"
+## 와일드카드를 써도 되는 단 하나의 `.txt` 포함 항목 — 모듈이 자기 서드파티 라이선스 글을 싣는 자리(PS-T07)
+const MODULE_LICENSE_FILTER := "modules/*/licenses/*.txt"
 
 
 func _project_text() -> String:
@@ -88,7 +90,13 @@ func test_only_app_autoload() -> void:
 
 
 ## @test-id PS-T07
+## 넓은 `.txt` 꼴 금지(TECH_SPIKE_REPORT 필터 함정 — `*.txt`가 뿌리의 로그까지 PCK에 넣음). 와일드카드가 든 `.txt` 항목은 모듈 라이선스 글
+## 자리 하나(MODULE_LICENSE_FILTER — Q-I1-3)만 정확히 그 글로 허용한다. 이름을 다 적은 라이선스 글은 그대로 된다.
 func test_export_filters() -> void:
+	for broad: String in ["*.txt", "assets/*.txt", "modules/*/*.txt", "modules/*/licenses/**/*.txt", "*.txt*", "assets/?.TXT"]:
+		assert_array(Array(_broad_txt_entries("core/data/*/*.json, %s, %s" % [MODULE_LICENSE_FILTER, broad]))).override_failure_message(
+				"broad .txt filter not caught: " + broad).contains_exactly([broad])
+	assert_array(Array(_broad_txt_entries("modules/*/*.json, assets/fonts/Jua-OFL.txt, " + MODULE_LICENSE_FILTER))).is_empty()
 	var cfg := ConfigFile.new()
 	assert_int(cfg.load("res://export_presets.cfg")).is_equal(OK)
 	var names := PackedStringArray()
@@ -102,7 +110,8 @@ func test_export_filters() -> void:
 		var exc: String = cfg.get_value(section, "exclude_filter", "")
 		for p: String in json_paths:
 			assert_str(inc).override_failure_message("%s include %s" % [name, p]).contains(p)
-		assert_bool(inc.contains("*.txt")).override_failure_message(name + " broad *.txt filter").is_false()
+		var broad_txt: PackedStringArray = _broad_txt_entries(inc)
+		assert_array(Array(broad_txt)).override_failure_message("%s broad .txt filter: %s" % [name, ", ".join(broad_txt)]).is_empty()
 		assert_str(exc).contains("tools/*")
 		assert_str(exc).contains("addons/gdUnit4/*")
 		if name.begins_with("bench_"):
@@ -113,6 +122,16 @@ func test_export_filters() -> void:
 		else:
 			assert_str(exc).contains("tests/*")
 	assert_array(names).contains_exactly_in_any_order(["windows", "linux", "macos", "bench_windows", "bench_linux", "bench_macos"])
+
+
+## 포함 목록(쉼표로 나눔)에서 와일드카드가 든 `.txt` 항목들 — 허용한 하나(MODULE_LICENSE_FILTER)는 뺀다. 엔진 필터처럼 대소문자를 가리지 않는다
+static func _broad_txt_entries(filters: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for raw: String in filters.split(","):
+		var entry := raw.strip_edges()
+		if entry.to_lower().contains(".txt") and (entry.contains("*") or entry.contains("?")) and entry != MODULE_LICENSE_FILTER:
+			out.append(entry)
+	return out
 
 
 ## @test-id PS-T08

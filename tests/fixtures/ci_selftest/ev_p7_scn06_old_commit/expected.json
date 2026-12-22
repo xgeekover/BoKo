@@ -1,0 +1,36 @@
+{
+ "self_id": null,
+ "kind": "evidence_live",
+ "note": "(P8-T — D-163 ⑤ · TEST_PLAN §5.6 v0.7.35) 견본 ev_p7_complete의 SCN-06 기록을 게이트 전 커밋 것으로 바꿈 → 칸이 다 있어도 INCOMPLETE(commit_match). P7 출력에는 basis가 없다",
+ "phase": 7,
+ "result": "INCOMPLETE",
+ "items": {
+  "PERF-REPORT": "PRESENT",
+  "PERF-DATA": "PRESENT",
+  "PT02": "PRESENT",
+  "PT03": "PRESENT",
+  "PT04": "PRESENT",
+  "PT05": "PRESENT",
+  "PT06": "PRESENT",
+  "SCN06-3RUN": "INCOMPLETE",
+  "GATE-RUN": "PRESENT",
+  "PHASE-REPORT": "PRESENT"
+ },
+ "rows": {
+  "REQ-PROC-171": "INCOMPLETE",
+  "REQ-PROC-172": "PRESENT",
+  "REQ-PROC-173": "PRESENT",
+  "REQ-PROC-174": "PRESENT",
+  "REQ-PERF-017": "PRESENT",
+  "REQ-TEST-026": "PRESENT",
+  "REQ-TEST-027": "PRESENT",
+  "REQ-PLAT-007": "PRESENT",
+  "PHASE7_REPORT": "PRESENT"
+ },
+ "base": "ev_p7_complete",
+ "missing": {
+  "SCN06-3RUN": [
+   "commit_match"
+  ]
+ }
+}

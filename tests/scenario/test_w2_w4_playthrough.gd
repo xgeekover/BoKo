@@ -37,8 +37,9 @@ func after_test() -> void:
 
 ## @test-id SCN-07
 ## 월드마다(출시 4개 중 W1 다음 — content_rules.json release_worlds를 world.json map.order 차례로) 셸을 새로 띄워 처음부터 끝까지 — 한 월드가 막혀도
-## (그 자리에서 실패로 적고) 다음 월드를 돈다. 단계 4 실측: W2 184 s · W3 141 s · W4 232 s(합 약 9.3분) → 한도 30분
-func test_w2_w4_full_autoplay(timeout: int = 1800000) -> void:
+## (그 자리에서 실패로 적고) 다음 월드를 돈다. 단계 4 실측: W2 184 s · W3 141 s · W4 232 s(합 약 9.3분).
+## 한도 = `timeout` 인수 **2,900 s**(P8-T · D-168 — 실측 최대 557.8 s(hvvs 556.4) × 5 = 2,789 이상, TEST_PLAN §4.1. 이전 1,800 s)
+func test_w2_w4_full_autoplay(timeout: int = 2900000) -> void:
 	var order: Array[StringName] = _later_release_worlds()
 	assert_array(order).override_failure_message("no release world after W1 — content_rules.json release_worlds").is_not_empty()
 	var played: Array[String] = []
