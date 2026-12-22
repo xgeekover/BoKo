@@ -13,7 +13,7 @@ extends Control
 ##   미션 패널과 같은 규칙(MissionPanel.first_clear_preview · ProgressView) — 진행이 바뀌면(첫 성공 뒤 「다시 하기」) 다시 읽는다. **미션 줄이 먼저다**:
 ##   보상 자리를 주면 미션 줄이 두 줄이 되거나 글자가 작아지거나 목표 칩이 줄어드는 조합(긴 말·큰 글자)에서는 미리보기를 그리지 않는다(미션 패널에 같은 값).
 ##   Compact = 언제나 숨김.
-## (P8-J — §4.1 · §4.3 · WF-06 "섬 이름 · 3 제목") **섬 이름과 스테이지 번호** = 제목 줄 앞의 섬 그림 + 이름, 그리고 제목과 같은 글자의 번호(스테이지 선택 타일의 번호와
+## (P8-J — §4.1 · §4.3 · WF-06 "섬 이름 · 3 제목") **섬 이름과 스테이지 번호** = 제목 줄 앞의 섬 그림(P8-M: 그 섬의 `map.icon`) + 이름, 그리고 제목과 같은 글자의 번호(스테이지 선택 타일의 번호와
 ##   같은 StageCard.number). 누르는 것이 아니라서 칩 모양이 아니다. 제목 줄에서 **제목이 지금 글자 크기 그대로 들어가고 남는 자리에만** 놓는다 — 번호가 먼저고
 ##   (짧고, 아이가 "3번"으로 찾는다) 섬 이름은 그다음. 안 들어가면 그리지 않는다. 그래서 미션 줄 · 목표 칩 · 제목 글자 · 보상 미리보기는 둘이 있으나 없으나 똑같다.
 
@@ -205,6 +205,9 @@ func bind_stage(services: AppServices, stage: StageDefinition, on_goal: Callable
 	_services = services
 	_stage = stage
 	_world_name.text = world_name_key(services, stage)
+	var own: Texture2D = UiBuild.world_icon(services, services.worlds.get_stage_world_id(stage.stage_id), WORLD_ICON_PX) \
+			if stage != null and services != null and services.worlds != null else null
+	_world_icon.texture = own if own != null else _icon("island")          # (P8-M) 그 섬의 그림(없으면 예전 섬 그림)
 	_number.text = stage_number_text(services, stage)
 	if on_goal.is_valid() and not goal_chip_pressed.is_connected(on_goal):
 		goal_chip_pressed.connect(on_goal)
