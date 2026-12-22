@@ -43,7 +43,7 @@ func test_packager_refuses_dirty_tree_and_counts_every_error_line() -> void:
 
 
 func test_packing_is_repeatable_and_compared_by_content() -> void:
-	_group("Packing", 5, 0 if OS.get_name() == "macOS" else 1)
+	_group("Packing", 6, 0 if OS.get_name() == "macOS" else 2)
 
 
 func test_release_records_are_rechecked() -> void:

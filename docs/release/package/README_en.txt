@@ -15,10 +15,9 @@ Follow the steps below only if someone you know gave you the file directly.
 
 * Mac (macOS)
 
- 1. In the window that opens from the dmg file, click BoKo once.
-    Hold command and press C.
- 2. In the menu at the very top of the screen, click Go, then Applications.
- 3. Hold command and press V. BoKo appears in the folder.
+ 1. Double-click the dmg file to open it.
+ 2. In the window that opens, drag BoKo onto the Applications folder.
+ 3. In the menu at the very top of the screen, click Go, then Applications.
  4. Double-click BoKo. When the "Not Opened" window appears, click Done.
     Do not click Move to Trash.
  5. Click the Apple menu (top left), then System Settings,

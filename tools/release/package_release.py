@@ -53,6 +53,7 @@ COPYRIGHT_MARK = "© 2026 BoKo"
 SUFFIX = {"windows": "windows-x86_64.zip", "linux": "linux-x86_64.tar.gz", "macos": "macos-universal.dmg"}
 EXPORT_FILE = {"windows": "BoKo.exe", "linux": "BoKo.x86_64", "macos": "BoKo.app"}
 VOLUME = "BoKo"                                 # dmg를 열면 보이는 이름. 앱도 BoKo.app — 엔진이 만드는 dmg는 긴 이름이 되어 직접 만든다
+APPS_LINK, APPS_LINK_TARGET = "Applications", "/Applications"      # dmg 안 바로 가기 — 보호자가 BoKo를 끌어다 놓는 자리(Queen D-175)
 READMES = ("README_ko.txt", "README_en.txt")
 README_DIR = "docs/release/package"
 ERROR_LINE = re.compile(r"ERROR|Parse Error")
@@ -246,7 +247,7 @@ class Mounted:
 
 def foreign_xattrs(root):
     """OS가 스스로 붙이는 것 밖의 확장 속성(격리 표시 등) 줄."""
-    _code, text = tool(["/usr/bin/xattr", "-r", root])
+    _code, text = tool(["/usr/bin/xattr", "-r", "-s", root])   # -s = 바로 가기(Applications)는 가리키는 폴더가 아니라 링크 자체를 본다
     return [line for line in text.splitlines() if line.strip() and not line.endswith(tuple(": " + a for a in OS_XATTRS))]
 
 
@@ -539,11 +540,13 @@ class Packager:
                 if name == "macos" and "/BoKo.app/" in full:      # 앱 안 권한은 내보내기가 정한 그대로(서명과 함께)
                     continue
                 os.chmod(full, 0o755 if stat.S_ISDIR(st.st_mode) or full in runs else 0o644)
+            if name == "macos":                                   # 권한을 고친 **뒤에** 넣는다 — chmod는 링크를 따라가 진짜 응용 프로그램 폴더를 건드린다
+                os.symlink(APPS_LINK_TARGET, os.path.join(body, APPS_LINK))
             for _rel, full, _st in walk_sorted(top):
                 os.utime(full, (self.when, self.when), follow_symlinks=False)
             self.stages[name] = top
             names = set(os.listdir(body))
-            want = set(texts) | {"licenses"} | ({"BoKo.app"} if name == "macos" else {EXPORT_FILE[name], "BoKo.pck"})
+            want = set(texts) | {"licenses"} | ({"BoKo.app", APPS_LINK} if name == "macos" else {EXPORT_FILE[name], "BoKo.pck"})
             if names != want:
                 raise Stop("stage_%s_files:%s" % (name, ",".join(sorted(names ^ want))))
         if not signature_ok(os.path.join(self.stages["macos"], "BoKo.app")):

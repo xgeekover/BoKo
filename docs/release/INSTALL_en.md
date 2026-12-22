@@ -51,16 +51,14 @@ To see your version, click the **Apple menu** in the top left corner, then **Abo
 
    > Picture goes here (taken in stage 3) — M-a: the window you see after opening the file
 
-2. Click **BoKo** in that window once. If you see text files next to it, those are notes for you.
-3. Hold down **command (⌘)** and press **C**. (This copies it.)
-4. In the menu at the very top of the screen, click **Go**, then **Applications**.
-   → The Applications folder opens.
-5. Hold down **command (⌘)** and press **V**. (This pastes it.)
-   → BoKo appears in the folder. If you are asked for a password, use the one you log in to this Mac with.
+2. Drag **BoKo** onto the **Applications** folder shown in the same window. The text files next to it are notes for you.
+   → Wait a moment for it to copy. If you are asked for a password, use the one you log in to this Mac with.
+3. In the menu at the very top of the screen, click **Go**, then **Applications**.
+   → If BoKo is in the Applications folder, it worked.
 
    > Picture goes here (taken in stage 3) — M-b: BoKo in the Applications folder
 
-6. Close the window from step 1. You can leave the file you received where it is.
+4. Close the window from step 1. You can leave the file you received where it is.
 
 ### 2-2. First time only: getting past the warning
 

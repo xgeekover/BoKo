@@ -350,6 +350,24 @@ class Packing(unittest.TestCase):
         with self.assertRaises(m.Stop):                # 앱이 없으면(서명 확인 불가) 릴리스 목록 읽기는 통과하지 않는다
             m.list_dmg(a)
 
+    @unittest.skipUnless(sys.platform == "darwin", "hdiutil is macOS only")
+    def test_dmg_keeps_the_applications_link(self):
+        """dmg 안의 응용 프로그램 바로 가기는 링크 그대로 남고, 확장 속성 검사는 링크가 가리키는 진짜 폴더를 보지 않는다."""
+        m = load_packager()
+        root = self.stage("s6")
+        os.symlink(m.APPS_LINK_TARGET, os.path.join(root, m.APPS_LINK))
+        rows = [r for r in m.list_tree(root) if r["path"] == m.APPS_LINK]
+        self.assertEqual([r.get("target") for r in rows], ["/Applications"])
+        out = os.path.join(TMP, "link.dmg")
+        m.make_dmg(root, out, m.VOLUME)
+        with m.Mounted(out) as top:
+            m.same_listing(m.list_tree(root), m.list_tree(top), "link")
+            self.assertEqual(os.readlink(os.path.join(top, m.APPS_LINK)), "/Applications")
+            self.assertEqual(m.foreign_xattrs(top), [])
+        os.remove(os.path.join(root, m.APPS_LINK))
+        with m.Mounted(out) as top, self.assertRaises(m.Stop):
+            m.same_listing(m.list_tree(root), m.list_tree(top), "link_missing")
+
     def test_text_forms(self):
         m = load_packager()
         self.assertEqual(m.for_windows("가\n나\n".encode()), b"\xef\xbb\xbf" + "가\r\n나\r\n".encode())
