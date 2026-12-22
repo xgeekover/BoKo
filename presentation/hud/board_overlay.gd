@@ -21,6 +21,7 @@ extends Control
 ## (P8-H) **보드 붙이기** bind_board(PuzzleStage) = 부모 BoardFrame의 3D 호스트에 PuzzleStage가 들어올 때 스스로(화면 배선 없음): 보드 카메라의 맞춤·소개
 ##   끝 신호에 칸 표시를 다시 그린다 — 전에는 스테이지를 열면 카메라가 준비되기 전에 한 번 그린 뒤 다시 그릴 일이 없어 박자 구슬·⏳·연결 점선이
 ##   첫 실행까지 보이지 않았다(정본 "실행 전(IDLE)에도 보인다" — §6.15). 소개 카메라가 움직이는 동안은 그리지 않는다(OverlayMarks.set_hold).
+## (P8-H — BUG-0103) show_goals(목표 번호들) = 그 목표가 가리키는 칸(BoardPresenter.goal_cells)을 반짝인다 — 목표 칩 누름이 부른다(TopBar.bind_stage).
 
 signal hint_requested()
 signal try_step_requested()
@@ -83,7 +84,7 @@ var _together_chip_on: bool = false        # 칩을 보일 차례(거절함 — 
 var _together_chip_face: HintCard.NpcBadge = null
 var _speech_bound: bool = false             # (P6-ED 1b) 힌트 카드·실패 패널에 🔊 단추를 끼웠다
 var _home_cell: Variant = null              # (P8-H) 보코 처음 칸(박자 0 = 아직 명령 0 → 보코는 이 칸)
-var _board: PuzzleStage = null              # (P8-H) 지금 3D 호스트 안의 보드(카메라 신호)
+var _board: PuzzleStage = null              # (P8-H) 지금 3D 호스트 안의 보드(목표 칸 · 카메라 신호)
 var _pattern_text: LocText = null
 var _pattern_cloud: String = ""             # 말풍선이 가리키는 구름 id("" = 닫힘)
 
@@ -607,7 +608,7 @@ func set_cloud_beads(clouds: Array[Dictionary]) -> void:
 	hide_pattern()
 
 
-# ------------------------------------------------------------------ (P8-H) 구름 리듬 말풍선 · 보드 붙이기
+# ------------------------------------------------------------------ (P8-H) 구름 리듬 말풍선 · 목표 칸 반짝 · 보드 붙이기
 
 ## 그 구름의 리듬 "2박자 있고 1박자 없어"를 구름 위 말풍선으로(§6.15). 안개에 숨은 구름·모르는 id면 닫는다
 func show_pattern(cloud_id: String) -> void:
@@ -633,6 +634,19 @@ func get_pattern_cloud() -> String:
 	return _pattern_cloud
 
 
+## 목표 번호들(스테이지 goals.list 차례)이 가리키는 칸을 반짝인다(§4.8 목표 칩 — BUG-0103). 자리가 없는 목표(연료 남기기)·다 채운 목표·안개에 숨은 칸은
+## 반짝일 것이 없다 — 그때도 목표 칩이 문장 말풍선을 띄운다(TopBar)
+func show_goals(goal_indices: PackedInt32Array) -> void:
+	var cells: Array[Vector2i] = []
+	var presenter: BoardPresenter = _board.get_presenter() if is_instance_valid(_board) else null
+	if presenter != null:
+		for i: int in goal_indices:
+			for c: Vector2i in presenter.goal_cells(i):
+				if not cells.has(c):
+					cells.append(c)
+	marks.show_goal_cells(cells)
+
+
 ## 3D 보드를 붙인다(부모 BoardFrame의 호스트에 들어올 때 스스로 부른다 — 시험은 직접 불러도 된다). 카메라 맞춤이 바뀌거나 소개가 끝나면 칸 표시를 다시 그린다
 func bind_board(stage: PuzzleStage) -> void:
 	if stage == null or stage.get_camera_rig() == null:
@@ -654,6 +668,7 @@ func _on_host_child_left(node: Node) -> void:
 	if node == _board:
 		_board = null
 		marks.set_hold(Callable())
+		marks.show_goal_cells([] as Array[Vector2i])
 		hide_pattern()
 
 

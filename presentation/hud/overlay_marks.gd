@@ -25,6 +25,9 @@ extends Control
 ## (P8-H — §6.15) 보코가 **선** 구름이 곧 사라지면 그 ⏳는 칸 모서리가 아니라 **발밑**(구슬 사이, 가장 아래쪽)에 종이색 동그라미를 깔고 크게 그리며,
 ##   그 순간 한 번 통통 튄다(BOUNCE_SEC — 움직임 줄이기 = 같은 자리에 멈춘 표시). 박자와 보코 칸은 set_moment가 함께 받는다(따로 받으면 한쪽만 바뀐
 ##   사이에 엉뚱한 구름에서 튄다).
+## (P8-H — BUG-0103 · §4.8 목표 칩) 목표 칸 반짝 show_goal_cells: 잉크 테두리를 두른 별빛 고리 + 네 귀퉁이 별(GOAL_SEC 동안 두 번 커졌다 작아짐, 1초에
+##   3번 넘게 깜빡이지 않음 — UX-R19). 움직임 줄이기 = 같은 시간 동안 멈춘 고리(§4.7 소개 강조와 같은 규칙). 힌트 고리(점선)·실패 고리(주황 + 아이콘)와
+##   모양이 다르다.
 ## (P8-H) set_hold(소개 카메라가 움직이는 중인가) = 참인 동안 아무것도 그리지 않는다(칸 자리가 프레임마다 바뀐다 — 끝나면 BoardOverlay가 다시 그리게 한다).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
@@ -57,12 +60,17 @@ const MAX_BEADS: int = 8
 const BOUNCE_SEC: float = 0.7             # (P8-H) 발밑 ⏳ 통통 한 번(큰 튐 + 작은 튐)
 const BOUNCE_PX: float = 18.0
 const FEET_R: float = 19.0                # 발밑 ⏳ 동그라미 반지름
+const GOAL_SEC: float = 1.8               # (P8-H) 목표 칸 반짝 길이
+const GOAL_PULSES: float = 2.0
 var _hold: Callable = Callable()          # (P8-H) func() -> bool — 참이면 그리지 않음(소개 카메라)
 var _reduce_motion: bool = false
 var _actor_cell: Variant = null           # (P8-H) 보코가 선 칸(표현 기준 — null = 모름)
 var _bounce: float = 1.0                  # 발밑 ⏳ 튐 진행 0~1(1 = 멈춤)
 var _bounce_key: String = ""              # 이미 튄 순간(칸 · 박자 — 같은 순간에 두 번 튀지 않게)
 var _bounce_tween: Tween = null
+var _goal_cells: Array[Vector2i] = []     # (P8-H) 반짝이는 목표 칸(끝나면 빈다)
+var _goal_t: float = 0.0
+var _goal_tween: Tween = null
 var _drawn_clouds: int = 0                # (P8-H 시험) 지난 _draw가 그린 구름 표시 수
 
 
@@ -94,7 +102,7 @@ func is_held() -> bool:
 	return _hold.is_valid() and bool(_hold.call())
 
 
-## (P8-H) 움직임 줄이기: 발밑 ⏳가 움직이지 않는다(진행 중이던 것도 멈춘 모습으로)
+## (P8-H) 움직임 줄이기: 발밑 ⏳ · 목표 칸 반짝이 움직이지 않는다(진행 중이던 것도 멈춘 모습으로)
 func set_reduce_motion(on: bool) -> void:
 	_reduce_motion = on
 	if on:
@@ -260,6 +268,42 @@ func _set_bounce(t: float) -> void:
 	queue_redraw()
 
 
+## (P8-H — BUG-0103) 목표 칸 반짝(§4.8 목표 칩 "해당 칸 반짝임"): GOAL_SEC 뒤 저절로 사라진다. 다시 부르면 처음부터, 빈 목록 = 지움
+func show_goal_cells(cells: Array[Vector2i]) -> void:
+	_kill(_goal_tween)
+	_goal_cells = cells.duplicate()
+	_goal_t = 0.0
+	queue_redraw()
+	if _goal_cells.is_empty() or not is_inside_tree():
+		return
+	_goal_tween = create_tween()
+	if _reduce_motion:
+		_goal_tween.tween_interval(GOAL_SEC)
+	else:
+		_goal_tween.tween_method(_set_goal_t, 0.0, 1.0, GOAL_SEC)
+	_goal_tween.tween_callback(_end_goal)
+
+
+## (P8-H) 지금 반짝이는 목표 칸(그리는 목록 — 끝나면 빈 목록)
+func get_goal_cells() -> Array[Vector2i]:
+	return _goal_cells.duplicate()
+
+
+## (P8-H 시험) 목표 고리 크기 비율 — 움직임 줄이기면 언제나 1
+func goal_ring_scale() -> float:
+	return 1.0 if _reduce_motion else 1.0 + 0.14 * sin(TAU * GOAL_PULSES * _goal_t)
+
+
+func _set_goal_t(t: float) -> void:
+	_goal_t = t
+	queue_redraw()
+
+
+func _end_goal() -> void:
+	_goal_cells.clear()
+	queue_redraw()
+
+
 static func _kill(tw: Tween) -> void:
 	if tw != null and tw.is_valid():
 		tw.kill()
@@ -326,6 +370,7 @@ func cloud_at(at: Vector2) -> String:
 
 
 func clear_marks() -> void:
+	show_goal_cells([] as Array[Vector2i])
 	_path.clear()
 	_path_cells.clear()
 	_rings.clear()
@@ -381,6 +426,8 @@ func _draw() -> void:
 	b.draw_into(self)
 	for ic: Array in icons:
 		draw_texture_rect(ic[0] as Texture2D, ic[1] as Rect2, false)
+	_draw_goal_cells(b)
+	b.draw_into(self)
 	for cell: Vector2i in _hint_cells:
 		var p: Variant = cell_point(cell)
 		if p != null:
@@ -487,6 +534,31 @@ static func feet_angle(n: int) -> float:
 			off = d
 			best = a
 	return best
+
+
+## (P8-H — BUG-0103) 목표 칸 반짝: 별빛 고리(잉크 테두리 — 어느 칸 색 위에서도) + 네 귀퉁이의 네 갈래 별
+func _draw_goal_cells(b: CanvasBatch) -> void:
+	if _goal_cells.is_empty():
+		return
+	var glow: Color = BlockView.pal(self, &"glow_star")
+	var k: float = goal_ring_scale()
+	for cell: Vector2i in _goal_cells:
+		var p: Variant = cell_point(cell)
+		if p == null:
+			continue
+		var at: Vector2 = p as Vector2
+		var r: float = roundf(maxf(MIN_RING_R, cell_px(cell) * RING_RATIO) * k)       # 1 px 단위(틀 캐시가 프레임마다 늘지 않게)
+		b.put(CanvasBatch.band(r, 0.0, TAU, 40, 10.0, true), at, _ink)
+		b.put(CanvasBatch.band(r, 0.0, TAU, 40, 5.0, true), at, glow)
+		for i: int in range(4):
+			var a: float = PI * 0.25 + PI * 0.5 * float(i)
+			var c: Vector2 = at + Vector2(cos(a), sin(a)) * (r + 12.0)
+			var star: float = 13.0 * (k if i % 2 == 0 else 2.0 - k)                    # 마주 보는 별끼리 번갈아
+			var pts := PackedVector2Array()
+			for v: int in range(8):
+				pts.append(c + Vector2.from_angle(PI * 0.25 * float(v) - PI * 0.5) * (star if v % 2 == 0 else star * 0.36))
+			b.closed_outline(pts, _ink, 5.0, true)
+			b.fan(c, pts, glow)
 
 
 ## (P5-I0) 연결 표시: 보내는 칸 → 받는 칸 점선(흰 밑줄 위 잉크 점선) + 받는 쪽 끝 화살촉. 끝은 칸 한 변 × LINK_END_GAP만큼 비운다

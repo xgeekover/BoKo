@@ -32,6 +32,7 @@ extends Node3D
 ## (P8-H — UI_UX_SPEC §6.15) 표현 박자 _tick = 즉시 배치면 스냅숏 tick, 명령 하나마다 +1(시뮬레이션과 같은 규칙 — SIM-G1, 모든 명령). 구름 발판의
 ##   "곧 사라짐" = 지금 박자에 있고 다음 박자에 없음(TimedPlatformRule.is_solid만 — 규칙을 다시 만들지 않는다). 그 명령 동안 구름이 갈라져 엷어진다
 ##   (EntityView.tween_vanish_soon — 메시만 바꿈, 재질·draw call 그대로).
+## (P8-H — BUG-0103) goal_cells(목표 번호) = 그 목표가 가리키는 칸(지금 남은 것만 · 안개에 숨은 것은 뺀다) — 목표 칩을 누르면 보드 위 표시가 쓴다.
 
 signal presentation_finished(generation: int, command_seq: int)
 ## (P3-G 단계 3) 명령 하나의 표현을 시작했다 — 받은 이벤트열 그대로(관찰용: IT-CE의 "이벤트 순서대로 표현"·화면 오버레이가 쓸 수 있다)
@@ -86,6 +87,7 @@ var _fog_reveal: Dictionary = {}      # (P5-I0) 엔티티 id → true(안개 안
 var _tick: int = 0                    # (P8-H) 표현 박자(마지막으로 계획한 명령까지)
 var _clouds: Array[EntityView] = []   # (P8-H) 구름 발판만(박자마다 "곧 사라짐"을 본다)
 var _cloud_params: Dictionary = {}    # (P8-H) 엔티티 id → 배치 params(period · solid_ticks · phase — 빠진 값은 규칙의 기본값)
+var _goals: Array[Dictionary] = []    # (P8-H) 스테이지 goals.list 원본
 
 
 func _init() -> void:
@@ -112,6 +114,7 @@ func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, librar
 	_entities.clear()
 	_clouds.clear()
 	_cloud_params.clear()
+	_goals = _goal_list(stage)
 	var placements: Array = stage.get("entities", []) if stage.get("entities", null) is Array else []
 	for p: Variant in placements:
 		if not (p is Dictionary):
@@ -198,6 +201,51 @@ func is_vanish_soon(entity_id: String, tick: int) -> bool:
 		return false
 	var params: Dictionary = _cloud_params[entity_id]
 	return TimedPlatformRule.is_solid(params, tick) and not TimedPlatformRule.is_solid(params, tick + 1)
+
+
+## (P8-H — BUG-0103) 목표 index(스테이지 goals.list 차례)가 가리키는 칸 — 목표 칩을 누르면 반짝일 자리(UI_UX_SPEC §4.8). 행 우선이 아니라 배치 차례.
+##   도착 = 그 칸(cell이 null이면 모든 목표 칸) · 모으기 = **아직 안 주운** 것 · 건네기 = 받을 친구 · 켜기 = 아직 그 상태가 아닌 것 · 한 엔티티의 상태 = 그것.
+##   연료 남기기처럼 자리가 없는 목표 · 다 채운 목표 = 빈 목록. 안개에 숨은 칸은 뺀다(소개 반짝임과 같은 규칙 — 자리가 새지 않게, §6.16 N-P08)
+func goal_cells(index: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if index < 0 or index >= _goals.size():
+		return out
+	var goal: Dictionary = _goals[index]
+	match String(goal.get("type", "")):
+		"reach":
+			var cells: Array[Vector2i] = _board_view.get_goal_cells()
+			if goal.get("cell", null) != null:
+				cells = [EntityView.cell_of(goal["cell"])]
+			for c: Vector2i in cells:
+				if not is_cell_fogged(c):
+					out.append(c)
+		"collect_all", "collect_count":
+			_append_goal_entities(out, String(goal.get("entity_type", "")), func(ev: EntityView) -> bool: return not ev.collected)
+		"activate_all":
+			var want: StringName = StringName(String(goal.get("state", "on")))
+			_append_goal_entities(out, String(goal.get("entity_type", "")), func(ev: EntityView) -> bool: return ev.state != want)
+		"deliver", "entity_state":
+			var id: String = String(goal.get("to_entity_id", goal.get("entity_id", "")))
+			var target: EntityView = _entities.get(id, null)
+			if target != null and not target.fog_hidden:
+				out.append(target.cell)
+	return out
+
+
+func _append_goal_entities(out: Array[Vector2i], type: String, left: Callable) -> void:
+	for ev: EntityView in _entities.values():
+		if String(ev.entity_type) == type and not ev.fog_hidden and bool(left.call(ev)):
+			out.append(ev.cell)
+
+
+static func _goal_list(stage: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var goals: Variant = stage.get("goals", null)
+	var list: Variant = (goals as Dictionary).get("list", null) if goals is Dictionary else null
+	if list is Array:
+		for g: Variant in (list as Array):
+			out.append(g as Dictionary if g is Dictionary else {})
+	return out
 
 
 ## 스테이지 시작 소개의 반짝임(GAME_DESIGN §4.2.2 · UI_UX_SPEC §4.7 — 목표 칸·아이템이 차례로 반짝): 목표 깃발 → 수집형·NPC 순서로
