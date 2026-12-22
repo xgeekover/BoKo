@@ -13,7 +13,8 @@ extends GdUnitTestSuite
 ##   대조 C와 문서 같음 · run은 대조 F(같은 시작 저장으로 끝까지 = 성공이 저장되는 실제 실행이었음).
 ## **실물**: 게임 프로세스 전부(main.tscn → App.boot → CompositionRoot → FileSaveStorage · InstanceLock · FileLogSink) · 실제 W1 모듈. 대역 없음
 ##   (개발용 월드 런처 인수 `--only-module` · `--start` · `--dev-save` · `--dev-edit` · `--dev-solve` · `--save-probe` — 디버그 빌드 제품 길).
-## 실측(단계 1a · 3): 하네스 한 번 약 140 s → 시간 상한 480 s(하위 프로세스) · 함수 timeout 540 s.
+## 실측: 하네스 한 번 약 140 s(최대 140.8 s) → 실측 × 5(TEST_PLAN §4.1) = 시간 상한 **750 s**(하위 프로세스 — 먼저 걸리는 쪽) · 함수 timeout **810 s**(+60 s — 하네스가
+## 스스로 끝나거나 124로 끊긴 뒤 판정할 틈). P8-T · D-168 — 이전 480 · 540 s.
 
 const KILL_HARNESS: String = "tests/integration/save/kill_harness.sh"
 const POINTS: Array[String] = ["hub", "draft", "run"]
@@ -23,12 +24,12 @@ const CORE_CHECKS: Array[String] = ["a_reached_point", "a_killed_mid_play", "a_s
 
 
 ## @test-id IT-SL-08
-func test_kill_mid_session_recovers(timeout: int = 540000) -> void:
+func test_kill_mid_session_recovers(timeout: int = 810000) -> void:
 	var t0: int = Time.get_ticks_msec()
 	var base: String = SubprocessRunner.fresh_dir("test/it_sl_08")
 	var argv := PackedStringArray(["/bin/bash", SubprocessRunner.repo_root() + "/" + KILL_HARNESS, "mid", "--home", base.path_join("home"),
 			"--out", base.path_join("out")])
-	var r: Dictionary = SubprocessRunner.run(argv, 480)
+	var r: Dictionary = SubprocessRunner.run(argv, 750)
 	var out: String = String(r["output"])
 	var result: PackedStringArray = SubprocessRunner.lines_with_prefix(out, "KILL_HARNESS RESULT:")
 	assert_int(result.size()).override_failure_message(out).is_equal(1)

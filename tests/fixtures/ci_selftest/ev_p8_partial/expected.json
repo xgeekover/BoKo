@@ -1,0 +1,95 @@
+{
+ "self_id": null,
+ "kind": "evidence_live",
+ "note": "(P8-T) 칸이 빠진 기록 → INCOMPLETE · 없는 파일 → NOT_RUN: manifest 해시 63자 · 더러운 트리 · 키 빠짐(체크섬 목록도 어긋남), PCK 대조 키 빠짐, 노트에 알려진 문제 제목 없음, 영어 가이드에 Linux 제목 없음(문서 제목이 세 OS를 나열해도), 실행자 없음, 결과 열이 빈 양식, 결정 ID 없는 · 결과가 통과인 판정 불가 기록",
+ "phase": 8,
+ "result": "INCOMPLETE",
+ "base": "ev_p8_complete",
+ "remove": [
+  "docs/release/INSTALL_ko.md",
+  "docs/phase-reports/PHASE8_REPORT.md",
+  "docs/phase-reports/evidence/P8/MAN-P8-03_2026-12-23.md",
+  "docs/phase-reports/evidence/P8/SMOKE_linux_2026-12-23.md"
+ ],
+ "items": {
+  "RELEASE-MANIFEST": "INCOMPLETE",
+  "SHA256SUMS": "INCOMPLETE",
+  "PCK-CHECK": "INCOMPLETE",
+  "GATE-RUN": "PRESENT",
+  "SMOKE-MACOS": "PRESENT",
+  "SMOKE-WINDOWS": "PRESENT",
+  "SMOKE-LINUX": "INCOMPLETE",
+  "AUTO-P8-01-MACOS": "INCOMPLETE",
+  "AUTO-P8-02-MACOS": "PRESENT",
+  "MAN-P8-01-MACOS": "INCOMPLETE",
+  "MAN-P8-01-WINDOWS": "PRESENT",
+  "MAN-P8-01-LINUX": "PRESENT",
+  "MAN-P8-02-MACOS": "PRESENT",
+  "MAN-P8-02-WINDOWS": "PRESENT",
+  "MAN-P8-02-LINUX": "PRESENT",
+  "MAN-P8-03": "NOT_RUN",
+  "RELEASE-NOTES": "INCOMPLETE",
+  "INSTALL-KO": "NOT_RUN",
+  "INSTALL-EN": "INCOMPLETE",
+  "PHASE-REPORT": "NOT_RUN"
+ },
+ "missing": {
+  "RELEASE-MANIFEST": [
+   "git_dirty",
+   "packages.linux.export_exit",
+   "packages.windows.sha256"
+  ],
+  "SHA256SUMS": [
+   "manifest_match"
+  ],
+  "PCK-CHECK": [
+   "same_across_os"
+  ],
+  "RELEASE-NOTES": [
+   "known_issues",
+   "manifest_match"
+  ],
+  "INSTALL-EN": [
+   "heading_linux"
+  ],
+  "AUTO-P8-01-MACOS": [
+   "executor"
+  ],
+  "MAN-P8-01-MACOS": [
+   "result"
+  ],
+  "SMOKE-LINUX": [
+   "decision",
+   "result"
+  ]
+ },
+ "basis": {
+  "GATE-RUN": "record",
+  "SMOKE-MACOS": "record",
+  "SMOKE-WINDOWS": "record",
+  "AUTO-P8-02-MACOS": "record",
+  "MAN-P8-01-WINDOWS": "record",
+  "MAN-P8-01-LINUX": "record",
+  "MAN-P8-02-MACOS": "record",
+  "MAN-P8-02-WINDOWS": "record",
+  "MAN-P8-02-LINUX": "record"
+ },
+ "undecidable": 0,
+ "outcome": {
+  "SMOKE-MACOS": "PASS",
+  "SMOKE-WINDOWS": "PASS",
+  "AUTO-P8-02-MACOS": "PASS",
+  "MAN-P8-01-WINDOWS": "PROBLEM",
+  "MAN-P8-01-LINUX": "PROBLEM",
+  "MAN-P8-02-MACOS": "PROBLEM",
+  "MAN-P8-02-WINDOWS": "PROBLEM",
+  "MAN-P8-02-LINUX": "PROBLEM"
+ },
+ "rows": {
+  "REQ-PROC-181": "INCOMPLETE",
+  "REQ-PROC-182": "INCOMPLETE",
+  "REQ-PROC-183": "PRESENT",
+  "REQ-PROC-184": "NOT_RUN",
+  "PHASE8_REPORT": "NOT_RUN"
+ }
+}

@@ -1,0 +1,82 @@
+{
+ "self_id": null,
+ "kind": "evidence_live",
+ "note": "(P8-T · Queen 5) 노트: 게이트 run_id 칸이 없고 회차 기록에만 나옴 → gate_run · 보고서: 게이트 실행 칸 둘이 서로 다른 run을 말함 → run_id_match. 견본 ev_p8_complete는 거꾸로 칸이 맞고 회차 기록에 다른 run이 있다",
+ "phase": 8,
+ "result": "INCOMPLETE",
+ "base": "ev_p8_complete",
+ "items": {
+  "RELEASE-MANIFEST": "PRESENT",
+  "SHA256SUMS": "PRESENT",
+  "PCK-CHECK": "PRESENT",
+  "GATE-RUN": "PRESENT",
+  "SMOKE-MACOS": "PRESENT",
+  "SMOKE-WINDOWS": "PRESENT",
+  "SMOKE-LINUX": "PRESENT",
+  "AUTO-P8-01-MACOS": "PRESENT",
+  "AUTO-P8-02-MACOS": "PRESENT",
+  "MAN-P8-01-MACOS": "PRESENT",
+  "MAN-P8-01-WINDOWS": "PRESENT",
+  "MAN-P8-01-LINUX": "PRESENT",
+  "MAN-P8-02-MACOS": "PRESENT",
+  "MAN-P8-02-WINDOWS": "PRESENT",
+  "MAN-P8-02-LINUX": "PRESENT",
+  "MAN-P8-03": "PRESENT",
+  "RELEASE-NOTES": "INCOMPLETE",
+  "INSTALL-KO": "PRESENT",
+  "INSTALL-EN": "PRESENT",
+  "PHASE-REPORT": "INCOMPLETE"
+ },
+ "missing": {
+  "RELEASE-NOTES": [
+   "gate_run"
+  ],
+  "PHASE-REPORT": [
+   "run_id_match"
+  ]
+ },
+ "basis": {
+  "RELEASE-MANIFEST": "record",
+  "SHA256SUMS": "record",
+  "PCK-CHECK": "record",
+  "GATE-RUN": "record",
+  "SMOKE-MACOS": "record",
+  "SMOKE-WINDOWS": "record",
+  "SMOKE-LINUX": "record",
+  "AUTO-P8-01-MACOS": "record",
+  "AUTO-P8-02-MACOS": "record",
+  "MAN-P8-01-MACOS": "record",
+  "MAN-P8-01-WINDOWS": "record",
+  "MAN-P8-01-LINUX": "record",
+  "MAN-P8-02-MACOS": "record",
+  "MAN-P8-02-WINDOWS": "record",
+  "MAN-P8-02-LINUX": "record",
+  "MAN-P8-03": "record",
+  "INSTALL-KO": "record",
+  "INSTALL-EN": "record"
+ },
+ "undecidable": 0,
+ "outcome": {
+  "SMOKE-MACOS": "PASS",
+  "SMOKE-WINDOWS": "PASS",
+  "SMOKE-LINUX": "PASS",
+  "AUTO-P8-01-MACOS": "PASS",
+  "AUTO-P8-02-MACOS": "PASS",
+  "MAN-P8-01-MACOS": "PROBLEM",
+  "MAN-P8-01-WINDOWS": "PROBLEM",
+  "MAN-P8-01-LINUX": "PROBLEM",
+  "MAN-P8-02-MACOS": "PROBLEM",
+  "MAN-P8-02-WINDOWS": "PROBLEM",
+  "MAN-P8-02-LINUX": "PROBLEM",
+  "MAN-P8-03": "PASS",
+  "PCK-CHECK": "PASS",
+  "RELEASE-MANIFEST": "PASS"
+ },
+ "rows": {
+  "REQ-PROC-181": "PRESENT",
+  "REQ-PROC-182": "PRESENT",
+  "REQ-PROC-183": "PRESENT",
+  "REQ-PROC-184": "INCOMPLETE",
+  "PHASE8_REPORT": "INCOMPLETE"
+ }
+}
