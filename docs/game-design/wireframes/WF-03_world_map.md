@@ -27,7 +27,7 @@
 
 | 요소 | 크기 | 키 · 자료 | 상태 | 입력 → 출력 |
 |---|---|---|---|---|
-| 섬(3D) | 화면 투영 ≥ 240 px 폭 | `map.map_anchor` 자리, 월드 `theme.palette`로 절차 생성 | 열림 / 잠김(구름+🔒) / 완료(깃발 ✓) / 선택(살짝 떠오름+테두리 빛) | 클릭·←→ = 선택(카메라 500 ms 이동, 움직임 줄이기면 즉시) |
+| 섬(3D) | 화면 투영 ≥ 240 px 폭 | `map.map_anchor` 자리, 월드 `theme.palette`로 절차 생성 | 열림 / 잠김(구름+🔒) / 완료(깃발 ✓) / 선택(살짝 떠오름+테두리 빛) · **보코는 고른 섬 위**(잠김 · 쉬는 섬이면 마지막에 섰던 섬에서 그쪽을 봄. 섬을 바꾸면 0.55 s 뛰어 건너감, 움직임 줄이기면 즉시 — Core 0.3.5) | 클릭·←→ = 선택(카메라 500 ms 이동, 움직임 줄이기면 즉시) |
 | 섬 이름표 | 2D, 섬 위 | `<module>.world.name`(manifest `display_name`) + ⭐ n/m | 잠김이면 이름 대신 "???"는 쓰지 않고 이름 그대로(기대감) | — |
 | 해금 조건 칩 | 최대 2개 | `core.unlock.<type>`(예 `core.unlock.world_completed` = "{world}을(를) 끝내면 열려", `core.unlock.stars_total_at_least` = "⭐ {stars}개 모으면 열려") | 잠김만 | — |
 | 섬 카드 | 1040×200 | `tagline_key` · 별 · 진행 막대 | 잠김 섬 선택 시 「들어가기」 비활성 + 조건 문장 | 「들어가기」 → `GameManager.enter_world(world_id)` · 「스테이지 목록」 → `UIManager.push(stage_select, {world_id})` |

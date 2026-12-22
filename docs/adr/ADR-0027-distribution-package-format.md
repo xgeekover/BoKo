@@ -38,6 +38,7 @@
 7. **앱 ID · 저작권 줄**(개정 2026-12-22 추가 — 사용자 D-167 U-P8-2 · U-P8-3): macOS 앱 ID(bundle identifier) = **`app.boko.codingadventure`**(한 번 정하면 바꾸지 않는다 — 개인 이름 없는 중립 이름). 저작권 줄 = **`© 2026 BoKo` · 모든 권리 보유**(All rights reserved — 코드가 공개 저장소에 있어도 다시 쓰기 허락은 따로). 같은 글이 Windows 판 정보 `LegalCopyright` · macOS `NSHumanReadableCopyright` · README · 패키지 안내 글에 들어간다(값은 내보내기 프리셋 — Core 변경 0).
 8. **고지 글**(개정 2026-12-22 추가 — Queen D-166 결정 9): 패키지마다 `THIRD_PARTY.txt` + `licenses/` — 엔진 저작권 · 라이선스 정보 함수로 만든 엔진 · 엔진 서드파티 고지 + 글꼴 OFL + CC0 소리 목록(`assets/THIRD_PARTY.md`). 포장 도구가 같은 커밋에서 만든다. 게임 안 고지 화면 확장은 v1.1(Core 변경이라).
 9. **앱 아이콘**(개정 2026-12-22 추가 — Queen D-166 결정 10): 아이콘은 **내보내기 프리셋에만**(Windows `.ico` · macOS `.icns` — 원본은 내보내기 제외 폴더, Core 변경 0). 부팅 그림은 엔진 기본 그대로(바꾸면 Core PATCH — macOS 확인 때 다시 본다). Linux 창 아이콘은 엔진 기본(연기라 영향 작음).
+   - **개정(2026-12-22 — D-170 · D-176)**: Core를 0.3.5로 올리게 되어 "Core 변경 0"이라는 까닭이 없어졌다 → 창 아이콘(`application/config/icon`)과 엔진 부팅 그림도 보코로 바꿨다(`assets/ui/brand/` — 같은 도구가 만듦). 프리셋의 `.ico` · `.icns`는 그대로. 결정 1의 판 = 0.3.5(패키지 `BoKo-0.3.5-…`).
 
 ## 근거
 

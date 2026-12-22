@@ -1,4 +1,4 @@
-# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.11, Phase 6 단계 6 — 통합 정본 줄)
+# BoKo CODING_ENGINE — 코딩 엔진 설계 (v0.4.12, Phase 8 — 다음 단계 미리 보기 · 묶은 조건의 까닭)
 
 | 항목 | 내용 |
 |---|---|
@@ -1194,6 +1194,7 @@ func get_generation() -> int: ...
 func get_state() -> State: ...
 func get_last_report() -> RunReport: ...                                   # AMP-7
 func is_editing_locked() -> bool: ...                                      # §3.5, AMP-7
+func get_next_statement_id() -> String: ...                               # v0.4.12 — PAUSED에서만 VM의 peek_next_statement_id(그 밖 "")
 func set_speed(multiplier: float) -> void: ...
 ## v0.4.5(Queen D-058 CR-E4 · D-061 CR-G2 — P3-E N-E14·P3-G N-G08, 더하기만 — 생성자 계약 불변. AR v0.9.9 §5.11과 같음)
 var logger: BokoLog                    # 선택 — ignored_call·late_callback_dropped(debug), completion_seq_mismatch·presentation_timeout·outcome_presentation_timeout(warn)
@@ -1600,6 +1601,8 @@ var nodes: Array[Dictionary]      # {node_id, block_id, value, reason_key, args}
 
 감지 결과의 `checked_cell`은 보드에 잠깐 표시(앞 칸 테두리), `entity_id`가 있으면 그 오브젝트를 반짝인다.
 
+- **화면이 한 문장만 보일 때**(v0.4.12 — BUG-0108): 그 판단이 **그렇게 나온 쪽**의 노드를 고른다 — logic_or = 예인 쪽 · logic_and(아니요) = 아니요인 쪽 · 둘 다면 감지가 있는 쪽 · logic_not = 안쪽 물음.
+
 ### 9.4 한 단계 실행 때 보여 줄 정보 (`get_step_info() -> StepInfo`)
 
 | 항목 | 내용 | 원천 |
@@ -1622,6 +1625,7 @@ var block_id: StringName
 var visible_index: int            # 단계 번호(1부터)
 var tick: int                     # 박자 — 표현까지 끝난 상태의 틱(v0.4.5 C6-1 — 시뮬레이션이 한 명령 앞선 값이 아님)
 var next_tick_cloud: Dictionary   # 구름 발판이 있는 스테이지만: entity_id → 다음 틱에 solid인가(TimedPlatformRule.is_solid(params, tick + 1)) — tick과 같은 기준
+var tick_cloud: Dictionary        # v0.4.12 — 구름 발판이 있는 스테이지만: entity_id → 지금(tick) solid인가(next_tick_cloud와 견줘 바뀌는지 안다)
 var unit_index: int               # 명령 단위 k/n
 var unit_count: int
 var iteration: int                # 반복 몇 번째 / 전체(모르면 -1)
@@ -1629,6 +1633,7 @@ var iteration_total: int
 var branch: StringName
 var condition: ConditionExplanation   # 직전 판단(§9.3), 없으면 null
 var call_stack: PackedStringArray
+var callers: PackedStringArray    # v0.4.12 — 지금 들어와 있는 함수들을 부른 블록 node_id, 바깥부터(call_stack에서 "main"을 뺀 차례)
 var variables: Dictionary         # variable_id → int(vm.get_variables())
 var actor: Dictionary             # world.snapshot().actor — 칸·높이·방향·인벤토리·자원
 var last_events: Array[SimulationEvent]   # 방금 일어난 일
@@ -2263,6 +2268,7 @@ ValidationIssue도 같은 FailureExplanation 모델로 보인다: `cheer_key` = 
 | 2026-12-12 | 0.4.9 | **Queen D-103 ③ — Core PATCH 0.2.2 칩 삽입 대상의 수명**(구현·근거 P5-F2 `docs/phase-reports/PHASE5_NOTES_F2.md` 3번 · R-α RA-03 · R-β RB-07): ED-CUR1 — 칩 자리 커서는 칩이 골라진 동안만, 식 블록 없이 닫으면 열기 전 자리로 · 문장 탭 = 그 자리에. 편집 연산·EditOp 14종·검증 규칙·`tap_target` 불변(편집기 입력 경로만) | P5-F2 |
 | 2026-12-13 | 0.4.10 | **Phase 6 단계 1.5 정본 동기화**(Queen D-114 Q-ED-1 · D-115 Q-CS-2 — `docs/phase-reports/PHASE6_STEP15_BRIEF.md` 5절 1, 반영 P6-ID(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`, 구현 P6-ED CR-ED-5): 6.10절 `replay(program)` 한 줄(ARCHITECTURE v0.9.18 §5.11과 같은 시그니처) · `run_started` 줄에 "즉시 실행·다시 보여 주기는 내지 않는다" · 6.11절 `started_by` += `replay` · 11.3절 끝 "다시 보여 주기" 문단(받는 상태 · 보통 검증 · reset 먼저 · 평가·보상·통계 없음). 블록·검증 규칙·편집 연산·시험 ID 불변 | P6-ID |
 | 2026-12-18 | 0.4.11 | **Phase 6 단계 6 통합 정본 줄**(Queen D-119 · D-120 Q-F2-2 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 8절 4 · 5, 반영 P6-I1(Queen 배정) — F2 메모 5절 요청): §1.5 로캘 블록 설명 `desc` · `help` = 반말(줄인 문장 표 넷도) · `help` ≠ `desc`(desc와 같던 21개 = 「더 알아보기」 한 줄, BUG-0068) · 글자 수 규칙 문장. §1.3 표 · 블록 ID · `blocks.catalog.json` 값 · 검증 규칙 · 시험 ID 불변 | P6-I1 |
+| 2026-12-22 | 0.4.12 | **Core 0.3.5**(Queen D-176 — P8-E 메모 6 · 11절): §6.10 다음 문장 미리 보기 · §9.3 묶은 조건은 판단이 나온 쪽의 까닭(BUG-0108) · §9.4 `callers` · `tick_cloud` |
 
 ## 부록 A. REQ 추적표 (QD-5)
 

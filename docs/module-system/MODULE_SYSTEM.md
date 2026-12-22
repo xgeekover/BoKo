@@ -1,4 +1,4 @@
-# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.25, Phase 8 단계 0 — 10.3절 "Phase 8" 판 규칙 · Core 0.3.4 동결 · 릴리스 builtin 프로필)
+# BoKo MODULE_SYSTEM — 월드 모듈 시스템 설계 (v0.7.26, Phase 8 — Core 0.3.5 한 번 올림(D-176); v0.7.25 단계 0 — 10.3절 "Phase 8" 판 규칙 · Core 0.3.4 동결 · 릴리스 builtin 프로필)
 
 | 항목 | 내용 |
 |---|---|
@@ -1568,7 +1568,7 @@ MODULE_VALIDATOR RESULT: FAIL modules=3 loaded=2 quarantined=1 disabled=0 errors
 **Phase 8**(v0.7.25 — Queen D-166 · 사용자 D-165 · D-167 U-P8-1, 계획 `docs/phase-reports/PHASE8_PLAN.md`):
 
 1. **Core는 0.3.4로 얼린다**(`core-v0.3.4` 태그 그대로): 릴리스 판 = Core 판(D-167 U-P8-1 — 패키지 이름 · 내보내기 판 정보도 같은 값, ADR-0027 개정). 1.0.0은 하지 않는다 — Core 1.x는 §9.3대로 모듈 MAJOR 일치를 요구해 지금 네 모듈(`minimum_core_version` 0.3.0)이 `VERSION_CORE_MAJOR_MISMATCH`로 격리되고, 모듈 데이터 넷을 고쳐야 한다.
-2. **Core PATCH는 꼭 필요할 때만, 모아서 0.3.5 한 번**: P8 중 `core/` `presentation/` `localization/` `assets/` `addons/` `project.godot` 변경이 생기면(예: Windows 차례의 고침 · 부팅 그림을 바꾸기로 하면 `project.godot`) 작업마다 main에 병합하되 판은 올리지 않고, 모은 뒤 `CoreInfo.CORE_VERSION` · `project.godot` · CHANGELOG를 **0.3.5**로(같은 커밋) → `core-v0.3.5` 태그 **한 번**(Queen) → 그 커밋에서 다시 포장한다. 0.3.4와 0.3.5 사이에 PATCH 태그를 더 만들지 않는다. 보고서에 이유와 함께 이름으로 적는다(동결 규칙 3과 같음).
+2. **Core PATCH는 꼭 필요할 때만, 모아서 0.3.5 한 번**: P8 중 `core/` `presentation/` `localization/` `assets/` `addons/` `project.godot` 변경이 생기면(예: Windows 차례의 고침 · 부팅 그림을 바꾸기로 하면 `project.godot`) 작업마다 main에 병합하되 판은 올리지 않고, 모은 뒤 `CoreInfo.CORE_VERSION` · `project.godot` · CHANGELOG를 **0.3.5**로(같은 커밋) → `core-v0.3.5` 태그 **한 번**(Queen) → 그 커밋에서 다시 포장한다. 0.3.4와 0.3.5 사이에 PATCH 태그를 더 만들지 않는다. 보고서에 이유와 함께 이름으로 적는다(동결 규칙 3과 같음). **→ 올렸다(v0.7.26 — D-170 · D-176)**: 까닭 = 앞 Phase가 옮긴다고 적고 만들지 않은 약속 14가지와 결함 BUG-0103 ~ 0110, 창 아이콘 · 부팅 그림(사용자 "모두 만들고 내기"). 월드 추가 때문이 아니다. 태그 `core-v0.3.5`는 전체 CI 뒤 Queen. 이 뒤로는 0.3.5로 얼린다 — 더 고치려면 게이트를 막는 결함만, 이름을 적어서.
 3. **모듈 데이터는 바꾸지 않는다**: `minimum_core_version` 0.3.0 그대로 · 새 G-1′ 없음 · 새 모듈 없음(G-1 대상 없음) · 리허설 모듈 `sky_garden`도 그대로.
 4. `export_presets.cfg`(앱 ID · 저작권 · 아이콘 · 프리셋 칸 — ADR-0027 결정 7 · 9) · `tools/` · `tests/` · `docs/` 변경은 허용하되 보고서에 **전부 나열**한다(동결 규칙 4). 앱 아이콘은 프리셋에만 넣어 Core 변경 0(D-166 결정 10).
 5. **릴리스 builtin 프로필(D-034 — §3.5.4 · 위 P8 릴리스 줄)**: 릴리스 빌드는 builtin 부팅의 어휘 검사를 생략하므로(REQ-MOD-911) 그 대가로 **같은 게이트 커밋**에서 내보내기 직전 `--all --profile full` PASS를 포장 도구가 결과 줄 그대로 manifest에 남기고, 출시 PCK 안 모듈 파일 바이트가 그 커밋의 저장소 바이트(= CI가 검사한 바이트)와 같음을 PCK 대조 도구가 확인한다(판정 TEST_PLAN §6.2 REQ-PROC-181 ① · ⑥). 둘 중 하나라도 어긋나면 그 패키지는 내보내지 않는다.
@@ -2174,6 +2174,7 @@ v1은 **게임 안 콘텐츠 편집기를 만들지 않는다**(원문은 "기�
 | 2026-12-19 | 0.7.23 | **Phase 7 단계 1 Core 고침 — BUG-0088**(Queen D-130 — `docs/phase-reports/PHASE7_STEP1_BRIEF.md` P7-O3, 반영 P7-O3(Queen 배정) — 메모 `docs/phase-reports/PHASE7_NOTES_O3.md` 4절): 2.1절 모듈 트리(`README.md` → `readme.md`) · **최상위 허용 항목** `README.md` · `CREDITS.md` · `LICENSE.txt` → `readme.md` · `credits.md` · `license.txt` — 같은 절 이름 규칙(`FILE_BAD_NAME` 오류)과 어긋나 문서대로 두면 격리되던 결함. 검증기 `ModuleValidator.TOP_FILES` 같이 고침(10.3절 "Phase 7" 1 — 단계 1 Core 고침이라 판은 그대로, 단계 3 뒤 0.3.3 PATCH 태그에 든다 · 모듈 `minimum_core_version` 0.3.0 그대로), 대문자 이름은 지금처럼 `FILE_BAD_NAME` · 회귀 `tests/module/test_module_top_files.gd`(`## @test-id BUG-0088`). **새 코드 없음 — 코드 이름 · 개수 157 · M6 · `--list-codes` 불변, 케이스 수 164 불변** | P7-O3 |
 | 2026-12-21 | 0.7.24 | **Phase 7 단계 6 정본 맞춤 — 태그 이름**(Queen D-155 Q-S-12 — `docs/phase-reports/PHASE7_STEP6_BRIEF.md` P7-T2 5번, 반영 P7-T2(Queen 배정) — 메모 `docs/phase-reports/PHASE7_NOTES_T2.md`): 10.3절 "Phase 6" 1번의 "`v0.3.0` 태그" → 실제 태그 이름 꼴 `core-v0.3.0` · "Phase 7" 2번에 판 줄(`core-v0.3.3` → 단계 6 **0.3.4** PATCH 한 번 → `core-v0.3.4` 태그 — Queen). 규칙 · 코드 이름 · 개수 157 · M6 · 케이스 수 164 불변 | P7-T2 |
 | 2026-12-22 | 0.7.25 | **Phase 8 판 규칙**(Queen D-166 · 사용자 D-165 · D-167 U-P8-1 — 계획 `docs/phase-reports/PHASE8_PLAN.md`, 반영 P8-S(Queen 배정) — 메모 `docs/phase-reports/PHASE8_NOTES_S.md`): 10.3절에 "Phase 8" 줄 — ① Core 0.3.4 동결 · 릴리스 판 = Core 판 · 1.0.0 안 함(MAJOR 일치 규칙 때문에 네 모듈 격리) ② Core PATCH는 꼭 필요할 때만 모아서 0.3.5 한 번(같은 커밋 · 태그 한 번 · 다시 포장) ③ 모듈 데이터 그대로 ④ 프리셋 · 도구 · 시험 · 문서는 허용하되 전부 나열 ⑤ 릴리스 builtin 프로필(D-034 — 같은 게이트 커밋 FULL PASS + 출시 PCK 모듈 바이트 = 커밋, TEST_PLAN 181) ⑥ CU1 · PR1 `--phase 8` 필수. 규칙 · 코드 이름 · 개수 157 · M6 · 케이스 수 164 불변 | P8-S |
+| 2026-12-22 | 0.7.26 | **Core 0.3.5**(Queen D-176): 10.3절 "Phase 8" 2에 올린 까닭과 다시 얼림. 규칙 · 검증 코드 · 케이스 불변 |
 
 ---
 

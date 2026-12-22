@@ -11,11 +11,15 @@ config_version=5
 [application]
 
 config/name="BoKo – Coding Adventure"
-config/version="0.3.4"
+config/version="0.3.5"
 run/main_scene="res://presentation/app/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="BoKo"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+boot_splash/bg_color=Color(0.56078434, 0.827451, 1, 1)
+boot_splash/stretch_mode=0
+boot_splash/image="res://assets/ui/brand/boko_wave.png"
+config/icon="res://assets/ui/brand/boko_icon.png"
 
 [audio]
 

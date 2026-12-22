@@ -890,7 +890,7 @@ GdUnit4로 돌지 않는 판정 근거도 같은 방식으로 대조한다: 게�
 **v0.7.35 — Phase 8 최소판 계약(Queen D-166 결정 5 · D-163 ⑤, 구현 = 단계 1 P8-T)**: P8 게이트 행(§6.2 181~184)도 모두 증거형이다. 위 P7 최소판의 표식 줄 · JSON · 칸 찾기 규칙을 그대로 쓰고 세 가지를 더한다 — **판정 불가 기록**, **커밋 대조**, JSON · 체크섬 목록 꼴 검사. 여전히 **있는지만** 본다: `COMPLETE`는 "증거가 다 있다"일 뿐 게이트 통과가 아니다(판정은 사람과 Phase 보고서 — 행 값은 §6.2).
 
 - **기록 자리**(정본 — 다른 이름을 쓰려면 이 절을 먼저 고친다):
-  - **판 폴더** `docs/release/<core_version>/`(지금 `0.3.4` — D-167 U-P8-1): manifest `release_manifest.json` · 체크섬 `BoKo-<core_version>-SHA256SUMS.txt`(ADR-0027 결정 3) · 릴리스 노트 `RELEASE_NOTES.md`.
+  - **판 폴더** `docs/release/<core_version>/`(지금 `0.3.5` — D-167 U-P8-1 · D-176): manifest `release_manifest.json` · 체크섬 `BoKo-<core_version>-SHA256SUMS.txt`(ADR-0027 결정 3) · 릴리스 노트 `RELEASE_NOTES.md`.
   - **설치 가이드**: `docs/release/` 바로 아래 `INSTALL_ko.md` · `INSTALL_en.md`(ADR-0027 결정 5 — 판마다 고쳐 쓴다).
   - **실행 · 대리 점검 · 판정 불가 · PCK 대조 기록**: `docs/phase-reports/evidence/P8/` 바로 아래. 게이트 run 폴더는 그 아래 `<run_id>/`.
   - 패키지 자체는 커밋하지 않는다(`build/release/` — D-166 결정 8). 기록 안 경로는 저장소 기준 상대 경로만.

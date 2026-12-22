@@ -27,13 +27,13 @@ Where you see `[not checked]`, we have not seen that part with our own eyes yet.
 ## 1. Check the file you received
 
 1. Find the file. If it came by email or a messaging app, it is usually in your **Downloads** folder.
-2. Look at the file name. It should look like one of these. The number (0.3.4) changes with each new version.
+2. Look at the file name. It should look like one of these. The number (0.3.5) changes with each new version.
 
    | Computer | File name |
    |---|---|
-   | Mac | `BoKo-0.3.4-macos-universal.dmg` |
-   | Windows | `BoKo-0.3.4-windows-x86_64.zip` |
-   | Linux | `BoKo-0.3.4-linux-x86_64.tar.gz` |
+   | Mac | `BoKo-0.3.5-macos-universal.dmg` |
+   | Windows | `BoKo-0.3.5-windows-x86_64.zip` |
+   | Linux | `BoKo-0.3.5-linux-x86_64.tar.gz` |
 
 3. Think about who gave it to you. If it came directly from someone you know, go on.
 
@@ -46,7 +46,7 @@ To see your version, click the **Apple menu** in the top left corner, then **Abo
 
 ### 2-1. Put BoKo in the Applications folder
 
-1. Double-click `BoKo-0.3.4-macos-universal.dmg`.
+1. Double-click `BoKo-0.3.5-macos-universal.dmg`.
    → A window with BoKo in it opens. [not checked M-2]
 
    > Picture goes here (taken in stage 3) — M-a: the window you see after opening the file
@@ -119,7 +119,7 @@ If you see the main menu with a **Start** button, you are done. If the text is i
 
 ### 3-1. Extract everything
 
-1. **Right-click** `BoKo-0.3.4-windows-x86_64.zip`.
+1. **Right-click** `BoKo-0.3.5-windows-x86_64.zip`.
 2. Click **Extract All…**
 3. In the new window, click **Extract**.
    → A folder named `BoKo` appears.
@@ -146,7 +146,7 @@ If your antivirus says it found a "virus" or a "threat", do not open the game. T
 
 > **We have never opened this game file on Linux.** All of this part is [not checked].
 
-1. Right-click `BoKo-0.3.4-linux-x86_64.tar.gz` and extract it.
+1. Right-click `BoKo-0.3.5-linux-x86_64.tar.gz` and extract it.
    → A folder named `BoKo` appears.
 2. Double-click **BoKo.x86_64** in that folder. It must stay in the same folder as **BoKo.pck**.
 3. If it does not start, open the properties of BoKo.x86_64, allow it to run as a program, and try again.
@@ -221,7 +221,7 @@ Close the game and follow this guide again from Part 1 with the new file. If you
 ## Extra: compare the file's checksum (optional)
 
 A checksum (SHA-256) is a long line of letters and numbers that works like a fingerprint. If even one bit of the file changes, the whole line changes.
-Ask the person who gave you BoKo for `BoKo-0.3.4-SHA256SUMS.txt` as well.
+Ask the person who gave you BoKo for `BoKo-0.3.5-SHA256SUMS.txt` as well.
 
 - **Mac**
   1. In the Applications folder, open the **Utilities** folder and then **Terminal**. It is a window with only text in it.

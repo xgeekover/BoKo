@@ -28,7 +28,7 @@
 
 | 요소 | 크기 | 키 · 자원 | 상태 |
 |---|---|---|---|
-| 로고 | 480×360 | `assets/ui/brand/logo_boko.svg`(독자 IP, GD) · `core.brand.name`(ko "보코"/en "BoKo", REQ-BRAND-004) | — |
+| 로고 | 480×360 | `assets/ui/brand/boko_wave.png`(보코 그림 240×240 — Core 0.3.5, 독자 IP) · `core.brand.name`(ko "보코"/en "BoKo", REQ-BRAND-004) | — |
 | 핵심 메시지 | 1줄 | `core.brand.message` = "CODE · PLAY · EXPLORE"(두 로케일 같은 값) | — |
 | 슬로건 | 1줄 | `core.brand.slogan` = ko 「코딩으로 만들고, 모험으로 배우는 세상!」(글자 단위 일치, REQ-BRAND-008) · en 「Build with code, learn through adventure!」(공식 — OD-20 사용자 결정 2026-11-29, 두 언어 모두 표시) |
 | 진행 막대 | 640×16 | — | 부팅이 1 s 넘으면 나타남(UX-R15) |

@@ -860,7 +860,7 @@ func test_uxh_real_w1_h05_feedback_rows() -> void:
 	await _h05("처음_자리로", [], [_p.stage()], func() -> void: bar.reset_button.pressed.emit(),
 			func() -> bool: return _p.controller().get_state() == ExecutionController.State.IDLE)
 	# 10 한 단계(IDLE에서 「한 단계」 누름 — 단계 모드로 첫 명령). P4의 반응 = 상태 칩 "▶| 한 단계 · n번째" + 방금 실행한 블록 강조(§6.4 [P3]) —
-	#    "다음" 꼬리표(점선 + core.ui.step.next)는 §6.4 [P6로 옮김], 조건·반복·함수 꼬리표는 W1 팔레트에 그 블록이 없다
+	#    "다음" 꼬리표(점선 + core.ui.step.next)는 §6.4 [Core 0.3.5](자동 실행 그림에는 없음), 조건·반복·함수 꼬리표는 W1 팔레트에 그 블록이 없다
 	var step_states: Array[ExecutionController.State] = [ExecutionController.State.PAUSED, ExecutionController.State.WAITING_PRESENTATION,
 			ExecutionController.State.STEPPING]
 	await _h05("한_단계", [editor, bar.status_chip], [], func() -> void:

@@ -8,9 +8,13 @@ extends SceneTree
 ## 실행: godot --headless --path . --script res://tools/release/icon/make_app_icon.gd -- [--out <폴더>] [--check]
 ##   만드는 것(기본 이 폴더): boko.ico(Windows 16~256) · boko.icns(macOS 16~1024) · boko_icon_1024.png(원본) · preview/*.png(사람이 보는 크기별 그림)
 ##   --check = 저장소에 있는 파일과 다시 만든 바이트를 견준다(파일을 쓰지 않음). 끝 줄 `APP_ICON RESULT: PASS|FAIL files=<n>` → quit(0 | 1).
+##   + 게임 안에서 쓰는 두 장(Core 0.3.5 — Queen D-176, --out과 상관없이 GAME_DIR): boko_icon.png(창 아이콘 — project.godot config/icon) ·
+##     boko_wave.png(바탕을 뺀 보코 — 엔진 부팅 그림과 부팅 스플래시). 이 둘은 assets/라 내보내기에 들어간다(대장 assets/THIRD_PARTY.md 자체 제작)
 ## 이 폴더는 .gdignore — 엔진이 가져오지 않고 .uid도 생기지 않으며 내보내기에 들어가지 않는다. 쓰는 곳 = export_presets.cfg application/icon 두 줄.
 
 const DIR: String = "res://tools/release/icon"
+const GAME_DIR: String = "res://assets/ui/brand"
+const WAVE_SIZE: int = 512
 const ICO_SIZES: Array[int] = [16, 24, 32, 48, 64, 128, 256]
 ## icns 칸 = [네 글자 형식, 화소 크기]. ic04 · ic05는 ARGB 압축 꼴, 나머지는 PNG(iconutil이 만드는 꼴과 같다).
 const ICNS_ENTRIES: Array = [["ic04", 16], ["ic05", 32], ["ic11", 32], ["ic12", 64], ["ic07", 128], ["ic13", 256], ["ic08", 256],
@@ -69,7 +73,7 @@ func _main(args: PackedStringArray) -> int:
 	var files: Dictionary[String, PackedByteArray] = _build_files()
 	var ok: int = 0
 	for rel: String in files.keys():
-		var target: String = out.path_join(rel)
+		var target: String = rel if rel.begins_with("res://") else out.path_join(rel)
 		var bytes: PackedByteArray = files[rel]
 		if check:
 			var same: bool = FileAccess.get_file_as_bytes(target) == bytes
@@ -126,7 +130,22 @@ func _build_files() -> Dictionary[String, PackedByteArray]:
 	for s: int in PREVIEW_SIZES:
 		files["preview/windows_%d.png" % s] = win[s].save_png_to_buffer()
 		files["preview/macos_%d.png" % s] = mac[s].save_png_to_buffer()
+	files[GAME_DIR.path_join("boko_icon.png")] = win[256].save_png_to_buffer()
+	files[GAME_DIR.path_join("boko_wave.png")] = _render_wave().save_png_to_buffer()
 	return files
+
+
+## 바탕을 뺀 보코(그린 자리만 불투명). 가장자리에는 하늘색이 조금 섞인다 — 같은 하늘색 위에만 놓으므로 테두리가 보이지 않는다.
+func _render_wave() -> Image:
+	var img: Image = _render(HIRES, HIRES, 1.0)
+	var data: PackedByteArray = img.get_data()
+	for i: int in range(_depth.size()):
+		if _depth[i] <= -999.0:
+			data[i * 4 + 3] = 0
+	img = Image.create_from_data(HIRES, HIRES, false, Image.FORMAT_RGBA8, data)
+	while img.get_width() > WAVE_SIZE:
+		img.shrink_x2()
+	return img
 
 
 ## 크기 → 그림. 64 px 이상은 같은 모습이라 HIRES 한 장을 절반씩 줄이고, 48 px 이하는 크기마다 따로 그린다.

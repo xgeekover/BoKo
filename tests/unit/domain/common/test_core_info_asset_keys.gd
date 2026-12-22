@@ -13,15 +13,16 @@ extends GdUnitTestSuite
 ## 0096 · 0097 + 발자국 번호 모양 D-142 — 판 올림 한 번): 고침뿐, 새 요구 없음(모듈 minimum_core_version 0.3.0 그대로).
 ## (P7-F — Queen D-155 · PHASE7_STEP6_BRIEF 3.1-9) Core PATCH 0.3.4(Phase 7 단계 6 Core 고침 BUG-0099 · 0100 · 0101 · BUG-0098 일부 + 미리 그리기 계약 방어 — 판 올림 한 번):
 ## 고침뿐, 새 요구 없음(모듈 minimum_core_version 0.3.0 그대로).
-## 0.3.5 · 0.4.0은 아직 없음
-func test_core_version_is_semver_0_3_4() -> void:
-	assert_str(CoreInfo.CORE_VERSION).is_equal("0.3.4")
-	assert_str(str(CoreInfo.core_version())).is_equal("0.3.4")
+## (Queen D-176 · PHASE8_STEP15_BRIEF) Core PATCH 0.3.5(Phase 8 — 빠진 약속 D-170 · D-174 + BUG-0103 ~ 0110 + 창 아이콘 · 부팅 그림): 새 요구 없음(모듈 minimum_core_version 0.3.0 그대로).
+## 0.3.6 · 0.4.0은 아직 없음
+func test_core_version_is_semver_0_3_5() -> void:
+	assert_str(CoreInfo.CORE_VERSION).is_equal("0.3.5")
+	assert_str(str(CoreInfo.core_version())).is_equal("0.3.5")
 	assert_str(str(ProjectSettings.get_setting("application/config/version", ""))).is_equal(CoreInfo.CORE_VERSION)
-	for v: String in ["0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4"]:
+	for v: String in ["0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.3.5"]:
 		var need: SemVer = SemVer.parse(v)
 		assert_bool(CoreInfo.core_version().compare(need) >= 0 and CoreInfo.core_version().major == need.major).override_failure_message(v).is_true()
-	for later: String in ["0.3.5", "0.4.0"]:
+	for later: String in ["0.3.6", "0.4.0"]:
 		assert_bool(CoreInfo.core_version().compare(SemVer.parse(later)) < 0).override_failure_message(later).is_true()
 
 
