@@ -1,0 +1,65 @@
+{
+ "format": "boko.gate_evidence",
+ "run_id": "20261222T133422Z-a5651f6-4crr",
+ "phase": 8,
+ "commit": "a5651f60bcc0c0a949174a504c6260998fed62f6",
+ "dirty": false,
+ "windowed": true,
+ "result": "PASS",
+ "failed": [],
+ "warnings": [
+  "W2 사람 확인 요청 — 그림 차이 0 · 기준 없음(후보) 12 (w2/w2_report.md — 자동 실패 아님)",
+  "W2 건너뜀(창 조건 — 통과 아님, D-160) — 해상도 1920x1080,2560x1080,1920x1200는 쓸 수 있는 화면에 안 들어가 창이 줄어 재지 않음(logs/W2 W2_SKIP 줄 · w2/w2_report.md)",
+  "PL1 tracked path max 255 > 230 chars (255 files) — Windows clone needs a folder ≤ 3 chars or core.longpaths (D-145)"
+ ],
+ "verdict_sha256": "f710b791a14dea2fc0db6da661e9a6ac5f7d4ee5fe0cef26da23fe4b5319f527",
+ "files": {
+  "run.json": {
+   "sha256_original": "ed7871adbc6de00e3ccd8b5703bbf2f8293a7e11190129f78bc9017141cf70b4",
+   "sha256_copy": "11e06843425f1ea06bf15042b7a0ae110916a34bcb9a2b07a38b5fad5456b2f0"
+  },
+  "verdict.json": {
+   "sha256_original": "f710b791a14dea2fc0db6da661e9a6ac5f7d4ee5fe0cef26da23fe4b5319f527",
+   "sha256_copy": "f710b791a14dea2fc0db6da661e9a6ac5f7d4ee5fe0cef26da23fe4b5319f527"
+  },
+  "summary.md": {
+   "sha256_original": "1dbec3b319f70d0710f18f6a07f67146f2d314a545d105012c288526521b2846",
+   "sha256_copy": "1dbec3b319f70d0710f18f6a07f67146f2d314a545d105012c288526521b2846"
+  },
+  "required_tests.json": {
+   "sha256_original": "20eac2dbd745b09c91e75a6f6de7bafb2936e8ba923b775acfcaccd78706adf5",
+   "sha256_copy": "20eac2dbd745b09c91e75a6f6de7bafb2936e8ba923b775acfcaccd78706adf5"
+  },
+  "planned_tests.json": {
+   "sha256_original": "f36bfb3e05613925cb0adad379741870354a25f3c9ffc0654441208486f3de37",
+   "sha256_copy": "f36bfb3e05613925cb0adad379741870354a25f3c9ffc0654441208486f3de37"
+  }
+ },
+ "not_copied_sha256": {
+  "gdunit/report_1/results.xml": "bf05b30c1951d7e6a9086ca50029f16abc601e5a3d064e52258dee8ab4f1c2dc",
+  "gdunit_wnd/report_1/results.xml": "e70905c361ae2737005c170e7dd6ed5d7aecd30348bef79c2aa97259a9de6347",
+  "module_report.json": "0ecfb01f1a512723ddbd813ae279669dbe83e4f369c5cee0629e31b685958080",
+  "solvability.json": "fa8e718b8c586c116e7d121147f029caefba5d0e50a16daf591fb0a5135f48cf",
+  "logs/C0_env.log": "d96dd89ee2358c470127711a30804c09f981c75c113bce637135bd5cfa724847",
+  "logs/C0b_pre_import.log": "34b9c02628655729191502c5d6a54965bfb01c577d2f931fdaf4fbcc8e01a7fa",
+  "logs/C1_import.log": "e6b0834504b06850ddc238d275106f216816ecb1c3ab82b0a75abc0fc692747f",
+  "logs/C2_check_scripts.log": "c67146e2490ea7bb8182430ed975911a221195f53d46a9694dca0d8c9a94b645",
+  "logs/C3_layers.log": "a5c094a1166efcda0b37db967f3311ca905d9017b01eaa50003ca3d1b1e49222",
+  "logs/C4_asset.log": "1dcd8523985d2ae3de42da5573515e02520de5bde208e4b44cbebf6ff8145365",
+  "logs/C4_brand.log": "eb5c2f9138170a9c198fbf6b58d77f7451a09e3fce7c9efbf6fe0d388f7be783",
+  "logs/C4_extract.log": "8d1cc9d2731739a7642f9c7fb7843bf850af3bfde1190a484f8543c29bff778a",
+  "logs/C4_i18n.log": "3930628e8e72fa8fd762e972c17b8f5c901e08ebd4c2a6b9d23b80c52e924695",
+  "logs/C4_paths.log": "401de60e796ad97145eae0a3b00b03228923a52ab32232b951d98745ff93f0d2",
+  "logs/C4_scene_perf.log": "96b2c4429894e76eec8cf487594c26f67a4ddf493f57adfe24a3a1b7e202eab7",
+  "logs/C5_modules.log": "2abd9fec1c6f624d4889066f9c0e983c3c25e40505d5e2d912e8fda823c80cdf",
+  "logs/C6_gdunit.log": "dc6b61c211bac043a5dbd74c35e5c32234f9ac5c26568ae51af8bd5c08b67363",
+  "logs/C7_solvability.log": "c6d38b804e9b1686e796b62232d89989cf9c31959b59353ded40d5d57f60d752",
+  "logs/C8_required_tests.log": "2edb51612e28f641c1a2569148a9420ad13e25e48ad3d253e791d84811e74a58",
+  "logs/C9_judge.log": "42f7e3b8966f5ea0bfe839ee23861bdf886fb89bad80a165681e058eeaf7a8b9",
+  "logs/CU_core_untouched.log": "2a8f3f9c0a4926271845b49b37ec23013a3f0dd25d9217f933f5d434024b7eb2",
+  "logs/PR_plug_rehearsal.log": "c8ac955ec72ecfa894e6f08481017b5603c859deba2752cf697f4103d165ed31",
+  "logs/W1_gdunit_wnd.log": "8a10f4973cc9bc76217bcc2f483b0f3d906a4b20fc99c1b1c694b2e3fb4710fe",
+  "logs/W2_ui_w2.log": "86dccba3d5a91213a56c9d5dd54cda9e8119320547f9f2cd0f6b16af422dc620"
+ },
+ "note": "복사본은 로컬 절대 경로를 <repo>/<home>로 바꿨다 — 원본 해시는 sha256_original(build/ci/<run_id>/와 대조)"
+}

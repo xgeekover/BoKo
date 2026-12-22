@@ -38,11 +38,11 @@
 
 | 칸 | 값 |
 |---|---|
-| 게이트 커밋(40자) | (비어 있음) |
-| 판 | (비어 있음 — 지금 계획은 0.3.5) |
-| 패키지 이름 | (비어 있음) |
-| 패키지 크기(바이트) | (비어 있음) |
-| 패키지 SHA-256 | (비어 있음) |
+| 게이트 커밋(40자) | `a5651f60bcc0c0a949174a504c6260998fed62f6`(태그 `core-v0.3.5`) |
+| 판 | 0.3.5 |
+| 패키지 이름 | `BoKo-0.3.5-windows-x86_64.zip` |
+| 패키지 크기(바이트) | 53871736 |
+| 패키지 SHA-256 | `38b516bd29996b56b2cc4bf30b5e0d3462ff6a77c1fe7bab07871090efa5a8e9` |
 | 패키지를 받는 곳 | (비어 있음 — USB 또는 사용자 본인 클라우드 폴더) |
 | 스모크 도구 이름 · 명령 | `tools/release/smoke_release.ps1` — `powershell.exe -NoProfile -ExecutionPolicy Bypass -File smoke_release.ps1 -Package <zip 경로> -Sha256 <2절 값> -KeepWork` (Windows에서 돌려 보지 않은 초안) |
 | 스모크 끝 줄의 꼴 | `RELEASE_SMOKE RESULT: PASS 또는 FAIL os=windows loaded=<수> quarantined=<수> errors=<수> reasons=<까닭> draft=never_verified` |
