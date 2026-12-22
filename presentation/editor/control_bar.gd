@@ -36,8 +36,13 @@ const ICON_PX: Dictionary = {"regular": 48, "compact": 40}       # UX-R07: 88 px
 const MARGIN: Dictionary = {"regular": 16, "compact": 12}
 const GAP: int = 16                                               # UX-R06 제어 바 ≥ 16(Regular·Compact 모두)
 const CHIP_MIN: Dictionary = {"regular": 240, "compact": 160}
-## 좁아질 때의 단계(relayout): icon 0 = 모드 기본(ICON_PX), margin 0 = 테마 그대로
-const LADDER: Array[Dictionary] = [{"icon": 0, "margin": 0}, {"icon": 32, "margin": 6}, {"icon": 32, "margin": 6}, {"icon": 24, "margin": 6}]
+## 좁아질 때의 단계(relayout): icon 0 = 모드 기본(ICON_PX), margin 0 = 테마 그대로. 마지막 단계만 칸을 지금 글 기준으로 잡는다.
+## (BUG-0126) 단계는 **그 배치에서 하나**다 — 화면 너비 · 언어 · 글자 크기 · ⚠ 칩이 있는가로만 고른다(지금 상태 글을 보지 않는다: 전에는 한 단계를 누를 때마다
+## 글 길이를 따라 단추 그림이 40 ↔ 24로 바뀌었다)
+const LADDER: Array[Dictionary] = [{"icon": 0, "margin": 0}, {"icon": 0, "margin": 6}, {"icon": 32, "margin": 6}, {"icon": 24, "margin": 6}]
+## 상태 칩 안: 그림 크기 · 좌우 여백. Compact는 칩에 나오는 가장 긴 글(en 큰 글자 189 px)을 넣고도 단추 그림이 32 아래로 가지 않는 값
+const STATUS_ICON_PX: Dictionary = {"regular": 40, "compact": 24}
+const STATUS_PAD: Dictionary = {"regular": 16, "compact": 8}
 const SPEEDS: Array[float] = [0.5, 1.0, 2.0]
 const SPEED_KEYS: Array[String] = ["core.ui.speed.slow", "core.ui.speed.normal", "core.ui.speed.fast"]
 const SPEED_ICONS: Array[String] = ["speed_slow", "speed_normal", "speed_fast"]
@@ -75,6 +80,9 @@ var _squeezed: bool = false
 var _reduce_motion: bool = false
 var _shortcuts_active: bool = false
 var _hint_glow: Tween = null
+var _status_needs: Array[float] = []     # (BUG-0126) 상태 글이 들어가는 칩 너비들(_status_needs_now — 언어 · 글자 크기 · 배치가 바뀌면 비운다)
+var _picked: Dictionary = {}             # ⚠ 칩 유무 → 이 배치의 단계(_pick_level)
+var _applied: int = -1                   # 지금 단추에 건 단계(−1 = 다시 걸어야 함)
 var _program_empty: bool = false
 var _ending_success: bool = false
 
@@ -141,6 +149,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED:
 		if what == NOTIFICATION_TRANSLATION_CHANGED and warnings_button != null:
 			_set_button_args(warnings_button, {"n": _warnings})
+		_forget_layout()
 		if is_inside_tree():
 			relayout.call_deferred()
 
@@ -303,6 +312,8 @@ func show_status_key(key: String, icon_name: String = "warn") -> void:
 	_model_stale = true                          # 다음 show_state는 같은 상태여도 원래 글로 되돌린다
 	_status_line1.set_key(key, {})
 	_status_icon.texture = _icon(icon_name)
+	if is_inside_tree():
+		relayout()                                 # 글자 크기를 이 글에 다시 맞춘다(전에는 앞 글의 크기로 끝이 잘렸다)
 
 
 ## 끝난 실행의 비종료 경고 수(§6.9 "⚠ 살펴볼 것 n" — 0이면 숨김)
@@ -402,8 +413,16 @@ func are_shortcuts_active() -> bool:
 ## 배치: 논리 너비 width, 모드 "regular" | "compact"
 func apply_layout(mode: String, width: float) -> void:
 	_mode = "compact" if mode == "compact" else "regular"
+	_forget_layout()
 	size = Vector2(width, float(_bar_height()))
 	relayout()
+
+
+## 배치 · 언어 · 테마가 바뀌었다 — 고른 단계와 잰 너비를 버린다
+func _forget_layout() -> void:
+	_status_needs.clear()
+	_picked.clear()
+	_applied = -1
 
 
 func get_bar_height() -> int:
@@ -430,26 +449,13 @@ func relayout() -> void:
 	var m: float = float(MARGIN[_mode])
 	var y: float = (float(_bar_height()) - h) * 0.5
 	var buttons: Array[Button] = [run_button, step_button, stop_button, reset_button, speed_button, hint_button]
-	# 좁아질 때의 단계(N-V02): 0 = 정본(아이콘 R 48 / C 40, 안쪽 여백 12, 칸 = 그 버튼이 보일 수 있는 가장 긴 글) → 1 = 아이콘 32·여백 6 →
-	#   2 = 지금 글 기준 칸 → 3 = 아이콘 24. 상태 칩이 최소 너비를 지키는 첫 단계를 쓴다(글자는 늘 85 % 이상 — 줄이지 못하면 칩이 좁아져 is_layout_ok = false)
-	var widths: Array[float] = []
-	var warn_w: float = 0.0
-	var chip_w: float = 0.0
-	for level: int in range(LADDER.size()):
-		_apply_level(level)
-		widths = _widths(level >= 2)
-		warn_w = 0.0
-		if warnings_button.visible:
-			warn_w = maxf(float(UiTokens.TARGET_MIN), ceilf(AutoFit.min_width(warnings_button)))
-		var fixed: float = 0.0
-		for w: float in widths:
-			fixed += w
-		var gaps: float = float(GAP) * 6.0 + (float(GAP) + warn_w if warn_w > 0.0 else 0.0)
-		chip_w = size.x - 2.0 * m - fixed - gaps
-		_level = level
-		if chip_w >= _chip_need():
-			break
-	_layout_ok = chip_w >= _chip_need()
+	# 좁아질 때의 단계(N-V02 · BUG-0126): 0 = 정본(아이콘 R 48 / C 40, 안쪽 여백 12, 칸 = 그 버튼이 보일 수 있는 가장 긴 글) → 1 = 여백 6 → 2 = 아이콘 32 →
+	#   3 = 아이콘 24 · 지금 글 기준 칸. 상태 칩에 **나올 수 있는 글이 모두** 들어가는 첫 단계를 쓴다(글자는 늘 85 % 이상 — 줄이지 못하면 is_layout_ok = false)
+	_apply_level(_pick_level())
+	var widths: Array[float] = _widths(_level == LADDER.size() - 1)
+	var warn_w: float = _warn_width()
+	var chip_w: float = _room_for_chip(widths)
+	_layout_ok = chip_w >= float(CHIP_MIN[_mode])                 # 지금 글이 들어가는지는 아래 fit_label이 본다
 	_squeezed = chip_w < float(CHIP_MIN[_mode])
 	if _squeezed:                                                  # (BUG-0073) 줄임표 단계 — 머리 주석
 		widths = _squeeze(widths, float(CHIP_MIN[_mode]) - chip_w)
@@ -462,8 +468,9 @@ func relayout() -> void:
 	var chip_h: float = float(RUN_H[_mode])                      # 칩 = 실행 버튼 높이(한 단계 모드 두 줄 — §6.4)
 	status_chip.position = Vector2(x, (float(_bar_height()) - chip_h) * 0.5)
 	status_chip.size = Vector2(chip_w, chip_h)
-	var icon_px: float = float(_icon_px())
-	_status_icon.custom_minimum_size = Vector2(icon_px - 8.0, icon_px - 8.0)
+	var icon_px: float = float(STATUS_ICON_PX[_mode])
+	_status_icon.custom_minimum_size = Vector2(icon_px, icon_px)
+	_apply_chip_pad()
 	x += chip_w + float(GAP)
 	if warn_w > 0.0:
 		_place(warnings_button, x, y, warn_w, h)
@@ -490,17 +497,56 @@ func _bar_height() -> int:
 	return 112 if _mode == "regular" else 88
 
 
-## 상태 칩에서 글이 아닌 몫(안쪽 여백 16 + 16, 아이콘, 간격 8)
+## 상태 칩에서 글이 아닌 몫(안쪽 좌우 여백, 아이콘, 간격 8)
 func _chip_chrome() -> float:
-	return 2.0 * float(UiTokens.GAP_M) + float(_icon_px()) - 8.0 + float(UiTokens.GAP_S)
+	return 2.0 * float(STATUS_PAD[_mode]) + float(STATUS_ICON_PX[_mode]) + float(UiTokens.GAP_S)
 
 
-## 상태 칩이 지금 글(두 줄 중 긴 것)을 85 %로 넣는 데 필요한 너비 — 칩 최소 너비보다 작으면 그 최소
-func _chip_need() -> float:
-	var need: float = AutoFit.text_width(_status_line1, AutoFit.shown_text(_status_line1), AutoFit.min_size(AutoFit.base_size(_status_line1)))
-	if _status_line2.visible:
-		need = maxf(need, AutoFit.text_width(_status_line2, AutoFit.shown_text(_status_line2), AutoFit.min_size(AutoFit.base_size(_status_line2))))
-	return maxf(float(CHIP_MIN[_mode]), ceilf(need) + _chip_chrome())
+func _apply_chip_pad() -> void:
+	status_chip.remove_theme_stylebox_override(&"panel")
+	var pad: float = float(STATUS_PAD[_mode])
+	var box: StyleBox = status_chip.get_theme_stylebox(&"panel")
+	if box == null or is_equal_approx(box.content_margin_left, pad):
+		return
+	var mine: StyleBox = box.duplicate() as StyleBox
+	mine.content_margin_left = pad
+	mine.content_margin_right = pad
+	status_chip.add_theme_stylebox_override(&"panel", mine)
+
+
+## (BUG-0126) 상태 칩에 나올 수 있는 글을 85 %로 넣는 데 필요한 칩 너비(최소 너비 이상) — 넉넉한 것부터: ① 모두(명령 수 세 자리까지) ② 모두(두 자리)
+## ③ ⚠ 칩이 옆에 있을 때(끝난 실행)만 — 첫 줄만. 언어 · 글자 크기 · 배치마다 한 번만 잰다. 잠깐 뜨는 "아직 준비가 덜 됐어"(show_status_key)는 세지 않는다 —
+## 그 글 하나 때문에 언제나 작은 그림이 되지 않게
+func _status_needs_now() -> Array[float]:
+	if _status_needs.is_empty():
+		var chrome: float = _chip_chrome()
+		var floor_w: float = float(CHIP_MIN[_mode])
+		var second: float = 0.0
+		var lo2: int = AutoFit.min_size(AutoFit.base_size(_status_line2))
+		for line: Array in detail_lines():
+			second = maxf(second, AutoFit.text_width(_status_line2, tr(String(line[0])).format(line[1] as Dictionary), lo2))
+		var lo1: int = AutoFit.min_size(AutoFit.base_size(_status_line1))
+		var ended: float = 0.0
+		var running: Array[float] = [0.0, 0.0]
+		for st: UiState in [UiState.READY, UiState.RUNNING, UiState.STEP_MODE, UiState.ENDING, UiState.STOPPED, UiState.FAILED, UiState.SUCCEEDED, UiState.EXPLORED]:
+			var m: Dictionary = model_for(st, false, st == UiState.ENDING)
+			for i: int in range(2):
+				var w: float = AutoFit.text_width(_status_line1, tr(String(m["status_key"])).format({"n": 188 if i == 0 else 88}), lo1)
+				running[i] = maxf(running[i], w)
+				if not bool(m["counter"]):
+					ended = maxf(ended, w)
+		for w2: float in [maxf(second, running[0]), maxf(second, running[1]), ended]:
+			_status_needs.append(maxf(floor_w, ceilf(w2) + chrome))
+	return _status_needs if warnings_button.visible else _status_needs.slice(0, 2)
+
+
+## 둘째 줄에 나올 수 있는 글 [키, 가장 긴 인수] — 다음 박자 예고 · 함수 안 · 반복 바퀴 · 방금 일어난 일(사건 종류 전부 — CodingEditorScreen.show_step_info가 고른다)
+static func detail_lines() -> Array[Array]:
+	var out: Array[Array] = [["core.ui.rhythm.next_appear", {}], ["core.ui.rhythm.next_vanish", {}], ["core.ui.step.in_function", {}],
+			["core.ui.step.iteration", {"n": 88, "total": 88}]]
+	for t: StringName in SimulationEventTypes.ALL:
+		out.append(["core.ui.event." + String(t), {}])
+	return out
 
 
 ## 지금 단계의 아이콘 크기
@@ -509,8 +555,38 @@ func _icon_px() -> int:
 	return int(ICON_PX[_mode]) if int(lv["icon"]) == 0 else int(lv["icon"])
 
 
-## 단계 적용: 아이콘 최대 너비 + (1단계부터) 좌우 안쪽 여백을 줄인 스타일 덮어쓰기
+func _warn_width() -> float:
+	return maxf(float(UiTokens.TARGET_MIN), ceilf(AutoFit.min_width(warnings_button))) if warnings_button.visible else 0.0
+
+
+## 버튼 칸이 widths일 때 상태 칩에 남는 너비
+func _room_for_chip(widths: Array[float]) -> float:
+	var fixed: float = _warn_width() + (float(GAP) if warnings_button.visible else 0.0)
+	for w: float in widths:
+		fixed += w
+	return size.x - 2.0 * float(MARGIN[_mode]) - fixed - float(GAP) * 6.0
+
+
+## (BUG-0126) 이 배치의 단계 — ⚠ 칩이 있을 때 · 없을 때 하나씩, 배치 · 언어 · 글자 크기가 바뀔 때만 고른다(실행 중에는 재지 않는다)
+func _pick_level() -> int:
+	var warned: bool = warnings_button.visible
+	if _picked.has(warned):
+		return int(_picked[warned])
+	var out: int = LADDER.size() - 1
+	for need: float in _status_needs_now():
+		for level: int in range(LADDER.size() - 1):
+			_apply_level(level)
+			if out == LADDER.size() - 1 and _room_for_chip(_widths(false)) >= need:
+				out = level
+	_picked[warned] = out
+	return out
+
+
+## 단계 적용: 아이콘 최대 너비 + (1단계부터) 좌우 안쪽 여백을 줄인 스타일 덮어쓰기. 이미 건 단계면 아무것도 하지 않는다
 func _apply_level(level: int) -> void:
+	if level == _applied:
+		return
+	_applied = level
 	_level = level
 	var lv: Dictionary = LADDER[level]
 	var all: Array[Button] = [run_button, step_button, stop_button, reset_button, speed_button, hint_button, warnings_button]

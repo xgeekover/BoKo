@@ -77,10 +77,16 @@ var _step_next: Control = null
 var _step_gap: float = 0.0
 var _step_still: bool = true
 var _step_force: bool = false
+# (P8-L) show_later — 문제가 난 블록(실패 · 「살펴볼 것」)을 넉넉한 자리에
+var _show_pending: Control = null
+var _show_up: float = 0.0
+var _show_down: float = 0.0
+var _show_still: bool = true
 var _reveal_pending: Control = null      # (0.2.2 — RB-06) 다시 만든 뒤 배치가 끝나면 보이게 할 머리
 var _reveal_frames: int = 0
 const REVEAL_MARGIN: float = 16.0        # (0.2.2 — RB-06) 보이게 넘길 때 넘김 칸 가장자리 여백
 const REVEAL_FRAMES: int = 2
+const LEFT_ROOM: float = 48.0            # (P8-L) 문제가 난 블록 왼쪽에 남기는 자리(레일 점 · 배지)
 var _grid_points: PackedVector2Array = PackedVector2Array()
 var _grid_colors: PackedColorArray = PackedColorArray()
 var _grid_color: Color = BlockView.PROGRAM_GRID      # (P6-ED CR-AX-4) 지금 격자 점 색(색 묶음 program_grid — 고대비가 바뀌면 다시 만든다)
@@ -793,8 +799,45 @@ func _process(_delta: float) -> void:
 		set_process(false)
 		if c != null and is_instance_valid(c):
 			reveal(c)
-		if _step_now != null:
+		if _show_pending != null:
+			_step_now = null                                  # 문제가 난 블록이 먼저다 — 한 단계 따라가기가 뒤이어 다른 데로 데려가지 않게
+			_step_next = null
+			_show_block()
+		elif _step_now != null:
 			_follow_step()
+
+
+## (P8-L — UI_UX_SPEC §6.8-2 "자동 스크롤로 보이게") 문제가 난 블록 하나를 보여 준다: 배치가 끝난 뒤 머리(위 up — 배지 · 아래 down — 꼬리표 틈)가 보이는 칸
+## 위아래 20 % 안쪽에 오게, 가로로도 왼쪽 끝이 보이게 넘긴다. **한 번**이고 직접 넘기고 쉬는 중이어도 한다(실행이 끝났다 — 아이가 봐야 할 것이 이것 하나다).
+## 그 뒤 아이가 넘기면 다시 데려오지 않는다
+func show_later(c: Control, up: float, down: float, reduce_motion: bool) -> void:
+	_show_pending = c
+	_show_up = up
+	_show_down = down
+	_show_still = reduce_motion
+	_reveal_frames = maxi(_reveal_frames, REVEAL_FRAMES)
+	set_process(true)
+
+
+func _show_block() -> void:
+	var c: Control = _show_pending
+	_show_pending = null
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	var hb: HScrollBar = _scroll.get_h_scroll_bar()
+	var h: float = _scroll.size.y - (hb.size.y if hb.visible else 0.0)
+	var origin: Vector2 = _content.get_global_rect().position
+	var at: Vector2 = c.get_global_rect().position - origin
+	var top: float = at.y - _show_up
+	var bottom: float = at.y + c.size.y + _show_down
+	var base: float = _follow_target if _follow_tween != null and _follow_tween.is_running() else float(_scroll.scroll_vertical)
+	var room: float = minf(h * 0.2, maxf(0.0, (h - (bottom - top)) * 0.5))
+	var to: float = _fit_range(base, top - room, bottom + room, h)
+	if absf(to - base) >= 1.0:
+		_scroll_to(to, _show_still)
+	var left: float = at.x - LEFT_ROOM
+	if left < float(_scroll.scroll_horizontal) or at.x > float(_scroll.scroll_horizontal) + _visible_scroll_w() * 0.6:
+		_scroll.scroll_horizontal = maxi(0, floori(left))
 
 
 ## (P8-E ② — 좁은 화면) 한 단계에서 멈췄을 때: ① 지금 블록(머리 + 아래 꼬리표 틈 gap)이 다 보이고 ② "다음" 블록도 함께 들어가면 그것까지 보이게
