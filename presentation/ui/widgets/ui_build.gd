@@ -125,15 +125,29 @@ static func centered(child: Control) -> CenterContainer:
 
 ## (P4-U) 버튼 아이콘(UI_UX_SPEC §1.5 아이콘 + 글 · UX-R07: 64 px 버튼 → 40, 88 px 버튼 → 48). 아이콘 SVG는 svg/scale 2.0(96 px)이라
 ## icon_max_width로 크기를 묶는다(묶지 않으면 버튼이 96 px 아이콘 높이로 커진다). 없는 아이콘이면 아무것도 하지 않는다. 붙였으면 true
+## (BUG-0113) 이름에 폴더가 있으면(`editor/trash` · `cosmetics/hat_explorer`) assets/ui/icons/ 아래 그 폴더의 그림 — 같은 일에는 이미 있는 그림을 쓴다
+## (한 그림 = 한 뜻). 모든 단추에 그림(REQ-UI-012 Must)은 tests/integration/ui/test_button_icons.gd가 화면을 돌며 지킨다.
+const ICON_ROOT: String = "res://assets/ui/icons/"
 const UI_ICON_DIR: String = "res://assets/ui/icons/ui/"
 
 
 static func set_icon(b: Button, icon_name: String, max_width: int = 40) -> bool:
 	if b == null or icon_name.is_empty():
 		return false
-	var path: String = UI_ICON_DIR + icon_name + ".svg"
+	var path: String = (ICON_ROOT if icon_name.contains("/") else UI_ICON_DIR) + icon_name + ".svg"
 	if not ResourceLoader.exists(path):
 		return false
 	b.icon = load(path) as Texture2D
 	b.add_theme_constant_override("icon_max_width", max_width)
 	return true
+
+
+## 꾸미기 · 업적 정의의 아이콘 → res:// 경로. Core 정의는 이미 res:// 그대로, **섬(모듈)이 가진 정의는 모듈 루트 기준 상대 경로**
+## (`assets/ui/cos_hat_leaf.png` — DATA_MODEL §1.6)라 AssetLoaderPort로 푼다. 풀지 않고 쓰면 그림이 조용히 비었다(섬 완료 모자 · 배지).
+static func def_icon_path(services: AppServices, def_id: StringName, ref: String) -> String:
+	if ref.is_empty() or ref.begins_with("res://"):
+		return ref
+	if services == null or services.assets == null or services.worlds == null:
+		return ""
+	var w: RegisteredWorld = services.worlds.get_world(StringName(Ids.namespace_of(String(def_id))))
+	return services.assets.resolve(ref, w.root) if w != null else ""

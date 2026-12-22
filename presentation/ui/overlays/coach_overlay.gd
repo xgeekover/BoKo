@@ -269,6 +269,8 @@ func _build() -> void:
 	col.add_child(_text)
 	_next = UiBuild.button("core.editor.coach.next", &"PrimaryButton", Vector2(200.0, 80.0))   # 주 행동 ≥ 200×80(UX-R08)
 	_next.name = "Next"
+	UiBuild.set_icon(_next, "next", 40)   # (BUG-0113) 「다음」 = 첫 실행 · 배움 노트의 「다음」과 같은 그림 · 자리(글 오른쪽)
+	_next.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_next.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_next.pressed.connect(next_pressed.emit)
 	col.add_child(_next)

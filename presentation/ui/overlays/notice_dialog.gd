@@ -24,6 +24,7 @@ func setup(_services: AppServices, args: Dictionary) -> void:
 	box.add_child(body)
 	_ok = UiBuild.button("core.ui.ok", &"PrimaryButton", Vector2(UiTokens.DIALOG_BUTTON_W, UiTokens.DIALOG_BUTTON_H))
 	_ok.name = "Ok"
+	UiBuild.set_icon(_ok, "check", 48)   # (BUG-0113) 「알겠어」 = 새 블록 카드 「알겠어」와 같은 그림
 	_ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_ok.pressed.connect(_on_ok)
 	box.add_child(_ok)

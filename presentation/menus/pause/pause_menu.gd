@@ -17,6 +17,8 @@ extends Control
 ##   {tab: &"blocks", stage_id: 퍼즐이면 그 스테이지 · 아니면 &""})` — 일시정지 위에 쌓인다(PAUSED는 그대로, 닫으면 이 메뉴로 돌아와 그 단추에 초점).
 ##   **화면 표에 그 화면이 있을 때만** 만든다(UIManager.has_screen — UI_UX_SPEC §4 "화면이 생길 때까지 누르면 아무 일 없는 버튼을 두지 않는다" ·
 ##   D-061 목적지 규칙과 같은 생각). 등록(UIManager.SCREENS 한 줄)은 I0 몫 — 메모 PHASE6_NOTES_LG 변경 요청.
+## **(BUG-0113 — REQ-UI-012)** 단추마다 그림(WF-10): 계속하기 ▶ · 다시 실행 ⟳ · 처음 자리로 ↺ · 섬으로 🏝 · 월드맵 🗺 · 배움 노트 📖 · 설정 ⚙ ·
+##   메인 메뉴 🏠. 허브의 「출발점으로」는 집 그림을 메인 메뉴와 나눠 쓰지 않게(한 메뉴에서 한 그림 = 한 뜻) 발판 위로 내려오는 화살표(`respawn`).
 ## 퍼즐 두 버튼(Flow = PUZZLE·RESULT이고 열린 세션에 컨트롤러가 있을 때만 — WF-10 "(퍼즐)"): 키는 P3-V 카탈로그(puzzle.json)의
 ##   `core.ui.restart`·`core.ui.reset`(QD-8 — 한 뜻 한 키, Queen 지시: ui.json에 따로 두지 않는다).
 ##   · 다시 실행 = 메뉴를 닫고(트리 재개) session.prepare() → 검증 오류가 없으면 controller.restart()(CE §6.3·§6.9 메뉴 행, started_by = restart).
@@ -64,6 +66,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	box.add_child(title)
 	_resume = UiBuild.button("core.ui.pause.resume", &"PrimaryButton", Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.PAUSE_PRIMARY_H))
 	_resume.name = "Resume"
+	UiBuild.set_icon(_resume, "continue", 48)
 	_resume.pressed.connect(_on_resume)
 	box.add_child(_resume)
 	var row_size := Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.MENU_BUTTON_H)
@@ -72,15 +75,18 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	for item: Dictionary in leave_items(_services):
 		var leave: Button = UiBuild.button(String(item["key"]), &"SecondaryButton", row_size)
 		leave.name = String(item["name"])
+		UiBuild.set_icon(leave, String(item["icon"]), 40)
 		leave.pressed.connect(_on_leave.bind(StringName(item["action"])))
 		box.add_child(leave)
 	var settings: Button = UiBuild.button("core.ui.menu.settings", &"SecondaryButton", row_size)
 	settings.name = "Settings"
+	UiBuild.set_icon(settings, "gear", 40)
 	settings.pressed.connect(_on_settings)
 	box.add_child(settings)
 	_settings = settings
 	var to_main: Button = UiBuild.button("core.ui.pause.to_main", &"SecondaryButton", row_size)
 	to_main.name = "ToMain"
+	UiBuild.set_icon(to_main, "home", 40)
 	to_main.pressed.connect(_on_to_main)
 	box.add_child(to_main)
 	var session: StageSession = _puzzle_session()
@@ -98,18 +104,20 @@ func _build_run_row() -> HBoxContainer:
 	var half := Vector2(float(UiTokens.PAUSE_BUTTON_W - UiTokens.GAP_M) * 0.5, UiTokens.MENU_BUTTON_H)
 	_restart = UiBuild.button("core.ui.restart", &"SecondaryButton", half)
 	_restart.name = "Restart"
+	UiBuild.set_icon(_restart, "restart", 40)
 	_restart.pressed.connect(_on_restart)
 	var program: ProgramModel = _puzzle_session().get_program()
 	_restart.disabled = program == null or program.node_count() == 0
 	row.add_child(_restart)
 	_reset = UiBuild.button("core.ui.reset", &"SecondaryButton", half)
 	_reset.name = "Reset"
+	UiBuild.set_icon(_reset, "reset", 40)
 	_reset.pressed.connect(_on_reset)
 	row.add_child(_reset)
 	return row
 
 
-## 떠나는 항목(메인 메뉴 밖) — 목적지 화면이 있는 것만(D-061): [{name, key, action}]. 흐름 = 퍼즐(PUZZLE·RESULT) → 섬으로,
+## 떠나는 항목(메인 메뉴 밖) — 목적지 화면이 있는 것만(D-061): [{name, key, icon, action}]. 흐름 = 퍼즐(PUZZLE·RESULT) → 섬으로,
 ## 허브 → 월드맵(WF-10 표 "퍼즐에서 / 허브에서")
 static func leave_items(services: AppServices) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -118,9 +126,9 @@ static func leave_items(services: AppServices) -> Array[Dictionary]:
 	var flow: GameState.Flow = services.game.get_state()
 	if (flow == GameState.Flow.PUZZLE or flow == GameState.Flow.RESULT) \
 			and SceneManager.has_destination(Route.Kind.HUB) and SceneManager.has_destination(Route.Kind.WORLD_MAP):
-		out.append({"name": "ToHub", "key": "core.ui.pause.to_hub", "action": &"to_hub"})
+		out.append({"name": "ToHub", "key": "core.ui.pause.to_hub", "icon": "island", "action": &"to_hub"})
 	elif flow == GameState.Flow.HUB and SceneManager.has_destination(Route.Kind.WORLD_MAP):
-		out.append({"name": "WorldMap", "key": "core.ui.menu.world_map", "action": &"world_map"})
+		out.append({"name": "WorldMap", "key": "core.ui.menu.world_map", "icon": "map", "action": &"world_map"})
 	return out
 
 
@@ -129,7 +137,7 @@ func bind_ui(ui: UIManager) -> void:
 	if can_respawn(_services, ui) and _respawn == null:
 		_respawn = UiBuild.button("core.ui.pause.respawn", &"SecondaryButton", Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.MENU_BUTTON_H))
 		_respawn.name = "Respawn"
-		UiBuild.set_icon(_respawn, "home", 40)
+		UiBuild.set_icon(_respawn, "respawn", 40)
 		_respawn.pressed.connect(_on_respawn)
 		_box.add_child(_respawn)
 		_box.move_child(_respawn, _resume.get_index() + 1)

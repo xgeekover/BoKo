@@ -364,6 +364,7 @@ func _build() -> void:
 	right.add_child(_bell_chip)
 	_world_map = UiBuild.button(KEY_WORLD_MAP, &"SecondaryButton", WORLD_MAP_SIZE)
 	_world_map.name = "WorldMap"
+	UiBuild.set_icon(_world_map, "map", ICON_BUTTON_ICON_PX)   # (BUG-0113) 메인 메뉴 「월드맵」과 같은 그림
 	_world_map.pressed.connect(_on_world_map_pressed)
 	right.add_child(_world_map)
 	_boko = UiBuild.button(KEY_BOKO, &"SecondaryButton", BOKO_SIZE)

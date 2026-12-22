@@ -274,7 +274,7 @@ func show_achievement_toast(achievement_id: StringName) -> void:
 		_warn("achievement toast for an unknown achievement", {"achievement_id": String(achievement_id)})
 		return
 	_toasts.append({"key": ACHIEVEMENT_TOAST_KEY, "args": {"name": def.name_key}, "seconds": UiTokens.TOAST_SEC, "action_key": "",
-			"action": Callable(), "kind": TOAST_KIND_ACHIEVEMENT, "icon": def.icon, "key_args": PackedStringArray(["name"]),
+			"action": Callable(), "kind": TOAST_KIND_ACHIEVEMENT, "icon": UiBuild.def_icon_path(_services, achievement_id, def.icon), "key_args": PackedStringArray(["name"]),
 			"id": String(achievement_id)})
 	if _toast_node == null:
 		_show_next_toast()

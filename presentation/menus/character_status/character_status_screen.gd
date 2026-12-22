@@ -39,6 +39,9 @@ const TAB_ICONS: Dictionary = {&"record": "res://assets/ui/icons/ui/star.svg", &
 const SLOTS: Array[StringName] = [&"hat", &"outfit", &"body_color", &"accessory"]
 const SLOT_KEYS: Dictionary = {&"hat": "core.ui.wardrobe.hat", &"outfit": "core.ui.wardrobe.outfit",
 		&"body_color": "core.ui.wardrobe.body_color", &"accessory": "core.ui.wardrobe.accessory"}
+## (BUG-0113) 칸 그림 = 그 칸을 대표하는 꾸미기 그림(WF-12 🎩 👕 🎨 🎀) — UiBuild.set_icon 이름
+const SLOT_ICONS: Dictionary = {&"hat": "cosmetics/hat_explorer", &"outfit": "cosmetics/outfit_star_vest",
+		&"body_color": "cosmetics/color_ocean", &"accessory": "cosmetics/acc_pinwheel"}
 const TAKE_OFF: StringName = &"take_off"
 const ICON_UI: String = "res://assets/ui/icons/ui/"
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
@@ -765,6 +768,7 @@ func _build_wardrobe() -> void:
 	for s: StringName in SLOTS:
 		var b: Button = UiBuild.button(String(SLOT_KEYS[s]), &"SelectedButton" if s == _slot else &"SecondaryButton", CHIP_SIZE)
 		b.name = "Slot_" + String(s)
+		UiBuild.set_icon(b, String(SLOT_ICONS[s]), 40)
 		b.pressed.connect(select_slot.bind(s))
 		chips.add_child(b)
 		_slot_buttons[s] = b
@@ -851,7 +855,7 @@ func _item_tile(def: CosmeticDefinition, item: Dictionary, st: String, coins: in
 	var b: Button = _tile_button("Item_" + String(def.cosmetic_id).replace(".", "_"))
 	b.set_meta(&"tile_state", st)
 	var box: VBoxContainer = b.get_node(^"Box")
-	box.add_child(_icon(def.icon, TILE_ICON_PX))
+	box.add_child(_icon(UiBuild.def_icon_path(_services, def.cosmetic_id, def.icon), TILE_ICON_PX))
 	box.add_child(_tile_text(def.name_key, &"CaptionLabel"))
 	var state_row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	state_row.name = "State"
@@ -1045,7 +1049,7 @@ func open_confirm(cosmetic_id: StringName) -> void:
 	card.add_child(box)
 	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	head.add_child(_icon(def.icon, 64.0))
+	head.add_child(_icon(UiBuild.def_icon_path(_services, def.cosmetic_id, def.icon), 64.0))
 	var name_l: Label = UiBuild.label(def.name_key, &"HeadingLabel")
 	name_l.name = "Title"
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1066,6 +1070,7 @@ func open_confirm(cosmetic_id: StringName) -> void:
 	var btn_size := Vector2(UiTokens.DIALOG_BUTTON_W, UiTokens.DIALOG_BUTTON_H)
 	_confirm_cancel = UiBuild.button("core.dialog.shop_buy.cancel", &"PrimaryButton", btn_size)
 	_confirm_cancel.name = "Cancel"
+	UiBuild.set_icon(_confirm_cancel, "back", 40)   # (BUG-0113) 확인 상자의 취소와 같은 그림(하던 곳으로)
 	_confirm_cancel.pressed.connect(close_confirm)
 	row.add_child(_confirm_cancel)
 	_confirm_buy = UiBuild.button("core.dialog.shop_buy.confirm", &"SecondaryButton", btn_size)
@@ -1193,7 +1198,7 @@ func _badge_tile(a: AchievementDefinition, st: String) -> Control:
 		box.add_child(_tile_text("core.ui.banner.badge_secret", &"CaptionLabel"))
 	else:
 		var icon: TextureRect = GreyIcon.new() if st == "not_yet" else TextureRect.new()
-		_icon_into(icon, a.icon, BADGE_ICON_PX)
+		_icon_into(icon, UiBuild.def_icon_path(_services, a.achievement_id, a.icon), BADGE_ICON_PX)
 		box.add_child(icon)
 		box.add_child(_tile_text(a.name_key, &"CaptionLabel"))
 		if st == "earned":
