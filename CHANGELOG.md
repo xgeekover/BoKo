@@ -26,7 +26,7 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
-## [0.3.5] — 2026-12-22 (Core PATCH — Phase 8 단계 1.5 빠진 약속 D-170 · D-174 + BUG-0103 ~ 0133 + 창 아이콘 · 부팅 그림, BRIEF D-170 ~ D-180 · 태그 `core-v0.3.5` = Queen)
+## [0.3.5] — 2026-12-22 (Core PATCH — Phase 8 단계 1.5 빠진 약속 D-170 · D-174 + BUG-0103 ~ 0136 + 창 아이콘 · 부팅 그림, BRIEF D-170 ~ D-181 · 태그 `core-v0.3.5` = Queen)
 
 앞 Phase 보고서가 뒤로 옮긴다고 적고 만들지 않은 것을 모두 만든 PATCH다(사용자 결정 D-170 "모두 만들고 내기" — MODULE_SYSTEM 10.3절 "Phase 8" 2: 모아서 한 번). 네 모듈
 `minimum_core_version` 0.3.0은 그대로 읽힌다(새 요구 없음). 저장 `boko.save` v1 · 설정 키 · 모듈 `schema_version` · 검증 코드 · 케이스 수 그대로. **월드 추가가 Core 변경을 요구했나 = 아니오**.

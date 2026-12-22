@@ -3196,7 +3196,7 @@ func _keep_step_in_view() -> void:
 	if _reason != null and not _reason_opening:
 		return                                          # (BUG-0122) 열어 둔 까닭의 문장이 새 판단으로 바뀐 것뿐 — 화면은 지금 도는 블록(highlight)이나 아이가 정한다
 	if _reason == null and not failed_node_id().is_empty():
-		id = failed_node_id()                          # (P8-L) 끝난 뒤 다시 잴 때도 실패한 블록을 보인다
+		return                                          # (BUG-0134) 실패한 블록은 결과가 정해질 때 한 번 보였다(show_later — §6.8-2). 그 뒤로는 아이가 보는 자리 그대로 — 고칠 때마다 되돌아가지 않는다
 	var v: BlockView = block_view(id)
 	var next: BlockView = block_view(_next_id)
 	if v != null and v.head != null:

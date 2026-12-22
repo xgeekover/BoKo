@@ -124,6 +124,8 @@ func test_mashing_one_spot_never_loses_the_reward() -> void:
 		var reward: RewardScreen = await _click_the_bubble()
 		at = _bubble_center() if where == "bubble" else (reward.find_child("Buttons", true, false).get_node(where) as Button).get_global_rect().get_center()
 		for i: int in range(12):
+			if reward.opened_for_sec() > 1.6:                                # 바쁜 컴퓨터 — 이어 누름을 먹는 1.5 s(MASH_MAX_SEC) 안에서만 잰다
+				break
 			await _click(at, i % 2 == 1)
 			await _wait_ms(90)
 			assert_str(String(_top())).override_failure_message("%s: click %d closed the reward" % [where, i + 1]).is_equal("reward")
@@ -139,6 +141,30 @@ func test_mashing_one_spot_never_loses_the_reward() -> void:
 			await _click((reward.find_child("Buttons", true, false).get_node(^"ToIsland") as Button).get_global_rect().get_center())
 			await _p.idle()                                                 # 다른 자리 = 기다리지 않는다
 			assert_int(_p.flow()).override_failure_message("another button must work at once").is_equal(GameState.Flow.HUB)
+		await after_test()
+
+
+## ⑤ (BUG-0136) 서두르는 아이: 별이 차는 동안 「다음으로」를 누르고 쉬지 않고 계속 누른다 — 누름마다 지킴이가 다시 시작되면 단추가 끝내 죽는다(고치기 전: 6 s 넘게)
+## @test-id BUG-0136
+func test_an_impatient_child_gets_through() -> void:
+	for gap: int in [250, 450]:
+		var reward: RewardScreen = await _click_the_bubble()
+		var next: Button = reward.find_child("Buttons", true, false).get_node(^"Next") as Button
+		await _wait_ms(600)
+		assert_bool(reward.is_animating()).override_failure_message("the first click must fall into the star show").is_true()
+		var t0: int = Time.get_ticks_msec()
+		var clicks: int = 0
+		while _top() == &"reward" and clicks < 14:
+			await _click(next.get_global_rect().get_center())
+			clicks += 1
+			if clicks == 2:
+				assert_str(String(_top())).override_failure_message("the second quick click must not throw the stars away").is_equal("reward")
+				_assert_all_shown(reward, "after the show was skipped")
+			if _top() == &"reward":
+				await _wait_ms(gap)
+		var took: int = Time.get_ticks_msec() - t0
+		assert_int(clicks).override_failure_message("every %d ms: %d clicks and Next is still dead" % [gap, clicks]).is_less(14)
+		assert_int(took).override_failure_message("every %d ms: it took %d ms" % [gap, took]).is_between(1000, 3500)
 		await after_test()
 
 

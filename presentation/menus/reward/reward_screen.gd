@@ -40,6 +40,7 @@ extends Control
 const STAR_SEC: float = 0.4
 const COUNT_SEC: float = 0.6
 const SKIP_AFTER_SEC: float = 0.5
+const MASH_MAX_SEC: float = 1.5             # (BUG-0136) 이어 누름을 먹는 것도 연출이 끝난 뒤 이만큼까지 — 마구 누르는 아이도 단추가 죽었다고 느끼지 않게
 const SAME_SPOT_PX: float = 48.0           # (BUG-0127) 이어 누르는 손으로 보는 거리 — 누를 곳(64)보다 작게
 const KEY_SPOT := Vector2(-9999.0, -9999.0)  # Enter · Space의 "자리"(마우스 자리와 겹치지 않게)
 const MODAL_W: Dictionary = {"regular": 1200.0, "compact": 1040.0}
@@ -83,6 +84,7 @@ var _pops: Array[Tween] = []                    # (0.2.2 — RA-06) 별마다 �
 var _opened_at: float = 0.0
 var _eaten_at: float = -INF                     # (BUG-0127) 마지막으로 먹은 누름의 때 · 자리
 var _eaten_where: Vector2 = KEY_SPOT
+var _mash_from: float = -INF                    # (BUG-0136) 이어 누름이 시작된 때(지킴이가 먹었거나 연출을 끝낸 누름) — MASH_MAX_SEC까지만 먹는다
 var _animating: bool = false
 var _primary: Button = null
 var _buttons: Dictionary = {}                   # action → Button
@@ -260,8 +262,13 @@ func _eats_press(at: Vector2) -> bool:
 		finish_animation()
 		eat = true
 	elif not eat:
-		eat = _now() - _eaten_at < SKIP_AFTER_SEC and at.distance_to(_eaten_where) <= SAME_SPOT_PX
+		if _now() - _eaten_at < SKIP_AFTER_SEC and at.distance_to(_eaten_where) <= SAME_SPOT_PX and _now() - _mash_from < MASH_MAX_SEC:
+			_eaten_at = _now()
+			_eaten_where = at
+			return true
+		return false
 	if eat:
+		_mash_from = _now()
 		_eaten_at = _now()
 		_eaten_where = at
 	return eat
