@@ -64,6 +64,7 @@ const BOUNCE_PX: float = 18.0
 const FEET_R: float = 19.0                # 발밑 ⏳ 동그라미 반지름
 const GOAL_SEC: float = 1.8               # (P8-H) 목표 칸 반짝 길이
 const GOAL_PULSES: float = 2.0
+const GOAL_SWELL: float = 0.14            # 고리가 커졌다 작아지는 폭
 const PUFF_SEC: float = 0.55              # (P8-M) 연기 · 코인 반짝 길이
 const GLINT_SEC: float = 0.45
 const PUFFS: int = 7
@@ -307,7 +308,13 @@ func get_goal_cells() -> Array[Vector2i]:
 
 ## (P8-H 시험) 목표 고리 크기 비율 — 움직임 줄이기면 언제나 1
 func goal_ring_scale() -> float:
-	return 1.0 if _reduce_motion else 1.0 + 0.14 * sin(TAU * GOAL_PULSES * _goal_t)
+	return 1.0 if _reduce_motion else 1.0 + GOAL_SWELL * sin(TAU * GOAL_PULSES * _goal_t)
+
+
+## (P8-M — BUG-0132) 그 칸의 목표 표시(고리 · 네 귀퉁이 별)가 가장 클 때 가운데에서 가로 · 세로로 닿는 거리
+func goal_mark_reach(cell: Vector2i) -> float:
+	var r: float = maxf(MIN_RING_R, cell_px(cell) * RING_RATIO) * (1.0 + GOAL_SWELL)
+	return maxf(r + 5.0, (r + 12.0) * sqrt(0.5) + 15.0)
 
 
 func _set_goal_t(t: float) -> void:

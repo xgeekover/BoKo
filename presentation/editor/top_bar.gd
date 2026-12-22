@@ -19,6 +19,8 @@ extends Control
 ## (P8-M — BUG-0119 · §6.14 "목표 진행" · §6.11-1) **목표 칩의 반응**: 진행 숫자가 늘면 그 칩이 한 번 튀어 오른다(BUMP → 1, 300 ms). 마지막 목표가 채워져 목표가 모두 이뤄지면
 ##   칩이 왼쪽부터 150 ms 간격으로 ✔로 뒤집힌다(그림 = 체크, 숫자는 그대로). 다시 하나라도 풀리면(깃발에서 벗어남 · 처음 자리로) 바로 예전 그림. 움직임 줄이기 = 튀지 않고
 ##   흐렸다 또렷해짐(150 ms) · 뒤집지 않고 차례로 그림만 바뀜. 그림만 움직인다(offset_transform_visual_only) — 칩의 자리 · 누를 곳 64 px은 그대로.
+## (P8-M — BUG-0132 · §6.8 `goals_not_met` 줄) shake_goals(목표 번호들): 못 이룬 목표의 칩("+n" 칩은 묶인 것 가운데 하나라도)이 좌우로 흔들린다(§7.7 — 3회 × 6 px, 300 ms). 움직임
+##   줄이기 = 흔들지 않고 보드의 반짝과 같은 시간(OverlayMarks.GOAL_SEC) 동안 주황 테두리. 이룬 목표의 칩은 그대로.
 
 signal pause_pressed()
 signal mission_pressed()
@@ -61,6 +63,7 @@ const BUMP: float = 1.16                   # 숫자가 늘 때 칩이 튀는 배
 const FLIP_GAP_SEC: float = 0.15           # 칩과 칩 사이(§6.11-1)
 const FLIP_SEC: float = 0.24               # 칩 하나가 뒤집히는 시간
 const DONE_ICON: String = "check"
+const META_OUTLINED: StringName = &"goal_outlined"
 const NUMBER_GAP: float = 10.0             # 스테이지 번호 ↔ 제목
 
 var pause_button: Button = null
@@ -83,6 +86,7 @@ var _goals: Array[Dictionary] = []         # {type, current, required, label_key
 var _done: bool = false                    # (P8-M) 목표가 모두 이뤄졌다
 var _flipped: int = 0                      # ✔로 뒤집힌 칩 수(왼쪽부터)
 var _flip_tween: Tween = null
+var _outline_tween: Tween = null           # (P8-M) 못 이룬 목표의 테두리가 사라질 때(움직임 줄이기)
 var _layout_ok: bool = true
 var _popover_text: Label = null
 var _popover_owner: Button = null          # 지금 팝오버를 연 단추(미션 줄 · 목표 칩)
@@ -746,6 +750,7 @@ func _set_chip_count(shown: int, force: bool = false) -> void:
 		c.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		c.pressed.connect(press_goal_chip.bind(i))
 		c.focus_exited.connect(_on_chip_blur.bind(c))
+		c.draw.connect(_draw_chip_outline.bind(c))
 		_chips_box.add_child(c)
 		_chips.append(c)
 	if _flip_tween != null and _flip_tween.is_valid():
@@ -799,6 +804,54 @@ func _bump_chip(c: Button) -> void:
 		return
 	_free_draw(c)
 	tw.tween_property(c, ^"offset_transform_scale", Vector2.ONE, UiTokens.POP_SEC).from(Vector2.ONE * BUMP).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## (P8-M — BUG-0132) 그 목표들의 칩을 흔든다. 빈 목록 = 하던 것을 그만둔다(다음 실행 · 처음 자리로)
+func shake_goals(goal_indices: PackedInt32Array) -> void:
+	_clear_outlines()
+	var still: bool = _is_motion_reduced()
+	for i: int in range(_chips.size()):
+		var c: Button = _chips[i]
+		if not Array(chip_goals(i)).any(func(g: int) -> bool: return goal_indices.has(g)):
+			continue
+		if still:
+			c.set_meta(META_OUTLINED, true)
+			c.queue_redraw()
+			continue
+		_free_draw(c)
+		var tw: Tween = c.create_tween()
+		for k: int in range(UiTokens.SHAKE_TIMES * 2 + 1):
+			var x: float = 0.0 if k == UiTokens.SHAKE_TIMES * 2 else UiTokens.SHAKE_PX * (1.0 if k % 2 == 0 else -1.0)
+			tw.tween_property(c, ^"offset_transform_position:x", x, UiTokens.SHAKE_SEC / float(UiTokens.SHAKE_TIMES * 2 + 1))
+	if still and not goal_indices.is_empty():
+		_outline_tween = create_tween()
+		_outline_tween.tween_callback(_clear_outlines).set_delay(OverlayMarks.GOAL_SEC)
+
+
+func _clear_outlines() -> void:
+	if _outline_tween != null and _outline_tween.is_valid():
+		_outline_tween.kill()
+	_outline_tween = null
+	for c: Button in _chips:
+		if c.has_meta(META_OUTLINED):
+			c.remove_meta(META_OUTLINED)
+			c.queue_redraw()
+
+
+## 그 칩에 "못 이룸" 테두리가 그려져 있는가(시험 · 진단)
+func is_chip_outlined(i: int) -> bool:
+	return i >= 0 and i < _chips.size() and _chips[i].has_meta(META_OUTLINED)
+
+
+func _draw_chip_outline(c: Button) -> void:
+	if not c.has_meta(META_OUTLINED):
+		return
+	var ring := StyleBoxFlat.new()
+	ring.draw_center = false
+	ring.border_color = BlockView.pal(self, &"oops_line")
+	ring.set_border_width_all(4)
+	ring.set_corner_radius_all(UiTokens.RADIUS_M)
+	c.draw_style_box(ring, Rect2(Vector2.ZERO, c.size))
 
 
 ## 그림만 움직이는 변환을 켠다(자리 · 누를 곳은 그대로)

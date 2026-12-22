@@ -31,6 +31,9 @@ extends Control
 ##   실패** = 실패 패널이 있는 동안(다음 실행 · 처음 자리로까지 — 까닭을 말로 알려 주는 것이 그 말뿐이다). 다른 표시 · 보코를 덮지 않는 자리에만.
 ## (P8-M — BUG-0119 · §6.14) 붙은 보드의 다른 반응도 스스로 그린다: 처음 자리로 = 시작 칸의 작은 연기 · 코인 줍기 = 그 칸의 반짝(OverlayMarks) · 연료가 바닥남 = 보코 상태
 ##   칩의 연료 칸이 주황 테두리로 깜빡(1초에 2번, 3번 뒤 켜진 채 — 다음 실행 · 처음 자리로까지. 움직임 줄이기 = 깜빡이지 않고 켜진 채).
+## (P8-M — BUG-0132 · §6.8 `goals_not_met` 줄) **못 이룬 목표**: 실패 패널이 뜨고 MISSED_AFTER_SEC 뒤(패널 → 남은 것 차례로 눈이 가게) 못 이룬 목표의 칸이 반짝이고(show_goals와
+##   같은 고리 — 패널 · 힌트 카드에 가린 칸은 뺀다) goals_missed(못 이룬 목표 번호들)로 상단 바의 그 칩이 흔들린다(TopBar.shake_goals). 이룬 목표는 건드리지 않는다. 다음 실행 ·
+##   처음 자리로가 먼저 오면 하지 않는다. 튜토리얼이 실패를 숨긴 실행은 show_failure가 불리지 않으므로 아무것도 없다.
 
 signal hint_requested()
 signal try_step_requested()
@@ -40,6 +43,7 @@ signal camera_top_toggled(on: bool)
 signal camera_rotate_requested(quarter_turns: int)
 signal together_accepted()
 signal together_declined()
+signal goals_missed(goal_indices: PackedInt32Array)     # (P8-M — BUG-0132) 못 이룬 목표를 알릴 때 · 빈 목록 = 그만
 signal result_skip_requested()             # (P8-J) 성공 말풍선·배너가 떠 있을 때 보드를 누름(§6.11-3 "또는 아무 곳 클릭")
 
 const MARGIN: Dictionary = {"regular": 16, "compact": 12}
@@ -56,6 +60,7 @@ const SUCCESS_BANNER_KEY: String = "core.ui.success.header"
 const BOKO_NAME_KEY: String = "core.ui.character"
 const SUCCESS_FACE_PX: Dictionary = {"regular": 88, "compact": 64}
 const NPC_SETTLE_SEC: float = 0.06          # 실패 패널이 제 높이를 찾는 시간(처음 배치는 한 틀 동안 크게 잰다) — 그 뒤에 NPC 말풍선 자리를 본다
+const MISSED_AFTER_SEC: float = 0.6         # 실패 패널(200 ms 페이드)과 끝 칸 고리를 본 다음
 const FUEL_BLINKS: int = 3
 const FUEL_BLINK_SEC: float = 0.25          # 켜짐 · 꺼짐 각각(한 번 = 0.5 s — 1초 3회 안)
 const SUCCESS_TOP_Y: float = 140.0          # 말풍선이 위로 갈 때의 자리 — 성공과 함께 뜨는 업적 토스트(화면 위 가운데)가 말을 덮지 않게 그 아래
@@ -121,6 +126,7 @@ var _npc_tween: Tween = null
 var _fuel_out: bool = false                 # (P8-M) 연료가 바닥난 실행
 var _fuel_lit: bool = false                 # 지금 연료 칸의 테두리를 그리는가
 var _fuel_tween: Tween = null
+var _missed_tween: Tween = null             # (P8-M — BUG-0132) 못 이룬 목표를 알리기까지의 기다림
 
 
 func _init() -> void:
@@ -383,6 +389,10 @@ func show_failure(explanation: FailureExplanation, counts: bool = true) -> void:
 	UiMotion.panel_in(failure_panel, _reduce_motion)
 	if _npc_waits:
 		create_tween().tween_callback(_settle_npc).set_delay(NPC_SETTLE_SEC)
+	_stop_missed()
+	if explanation.code == FailureCodes.GOALS_NOT_MET:
+		_missed_tween = create_tween()
+		_missed_tween.tween_callback(_show_missed.bind(_missed_goals())).set_delay(MISSED_AFTER_SEC)
 
 
 ## 비종료 경고 — 보코 머리 위 짧은 말풍선(§6.9). 패널을 띄우지 않는다. 배속에 맞춰 1.2 s 뒤 사라진다
@@ -499,6 +509,7 @@ func clear() -> void:
 	_hide_warning()
 	hide_npc_line()
 	_stop_fuel_alarm()
+	_stop_missed()
 	actor_chip.visible = false
 	marks.clear_marks()
 	_layout()
@@ -722,6 +733,10 @@ func get_pattern_cloud() -> String:
 ## 목표 번호들(스테이지 goals.list 차례)이 가리키는 칸을 반짝인다(§4.8 목표 칩 — BUG-0103). 자리가 없는 목표(연료 남기기)·다 채운 목표·안개에 숨은 칸은
 ## 반짝일 것이 없다 — 그때도 목표 칩이 문장 말풍선을 띄운다(TopBar)
 func show_goals(goal_indices: PackedInt32Array) -> void:
+	marks.show_goal_cells(_cells_of(goal_indices))
+
+
+func _cells_of(goal_indices: PackedInt32Array) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var presenter: BoardPresenter = _board.get_presenter() if is_instance_valid(_board) else null
 	if presenter != null:
@@ -729,7 +744,46 @@ func show_goals(goal_indices: PackedInt32Array) -> void:
 			for c: Vector2i in presenter.goal_cells(i):
 				if not cells.has(c):
 					cells.append(c)
-	marks.show_goal_cells(cells)
+	return cells
+
+
+## (P8-M — BUG-0132) 끝난 실행이 못 이룬 목표 번호들(실행 보고서의 목표 판정 — 여기서 다시 판정하지 않는다)
+func _missed_goals() -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	var controller: ExecutionController = _board.get_controller() if is_instance_valid(_board) else null
+	var report: RunReport = controller.get_last_report() if controller != null else null
+	if report != null:
+		for g: Dictionary in report.goal_status:
+			if not bool(g["satisfied"]):
+				out.append(int(g["goal_index"]))
+	return out
+
+
+## 못 이룬 목표의 칸을 반짝이고 그 칩을 흔들게 한다. 패널 · 카드 뒤의 칸은 반짝이지 않는다(가려진 고리는 어디인지 알려 주지 못한다 — 칩만)
+func _show_missed(goal_indices: PackedInt32Array) -> void:
+	if goal_indices.is_empty():
+		return
+	marks.show_goal_cells(_cells_of(goal_indices).filter(_is_cell_clear))
+	goals_missed.emit(goal_indices)
+
+
+func _is_cell_clear(cell: Vector2i) -> bool:
+	var p: Variant = marks.cell_point(cell)
+	if p == null:
+		return false
+	var r: float = marks.goal_mark_reach(cell)
+	var ring := Rect2((p as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)
+	for c: Control in [failure_panel, hint_card]:
+		if c.visible and ring.intersects(Rect2(c.position, c.size)):
+			return false
+	return true
+
+
+func _stop_missed() -> void:
+	if _missed_tween != null and _missed_tween.is_valid():
+		_missed_tween.kill()
+	_missed_tween = null
+	goals_missed.emit(PackedInt32Array())
 
 
 ## 3D 보드를 붙인다(부모 BoardFrame의 호스트에 들어올 때 스스로 부른다 — 시험은 직접 불러도 된다). 카메라 맞춤이 바뀌거나 소개가 끝나면 칸 표시를 다시 그린다
