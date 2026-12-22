@@ -67,6 +67,8 @@ const ROWS: Dictionary = {
 	"성공": [["성공 말풍선 + 색종이", "LIVE", "run_concluded(성공) → BoardOverlay.show_success", "success bubble"]],
 	"실패": [
 		["실패 패널", "LIVE", "run_concluded(실패) → BoardOverlay.show_failure", "failure panel"],
+		["못 이룬 목표: 그 칸 반짝(§6.8 goals_not_met)", "LIVE", "RunReport.goal_status → BoardOverlay → OverlayMarks.show_goal_cells", "missed goal glints"],
+		["못 이룬 목표: 그 칩 흔들림(§6.8 goals_not_met)", "LIVE", "BoardOverlay.goals_missed → TopBar.shake_goals", "missed goal chip shakes"],
 		["실패한 블록 표시(§6.8-2)", "P8-L", "FailureExplanation.node_id · block_marker", "BUG-0116"]],
 	"별 채움 / 코인 카운트": [["별 튀어 오름", "LIVE", "RewardScreen._fill_star", "star pops"], ["숫자 굴러감", "LIVE", "RewardScreen 카운트업", "coins count up"]],
 	"업적": [["토스트(배지 그림)", "LIVE", "events.achievement_unlocked → UIManager 토스트", "badge toast"]],
@@ -358,7 +360,10 @@ func _watch_a_run() -> void:
 		await get_tree().process_frame
 		end = _p.controller().get_state()
 		if end == ExecutionController.State.FAILED:
-			_sample()
+			t0 = Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t0 < 1200:                      # 패널 다음에 오는 것까지(못 이룬 목표)
+				_sample()
+				await get_tree().process_frame
 			return
 		if end == ExecutionController.State.SUCCEEDED and _p.sh.ui().top_screen_id() == &"reward":
 			await _sample_the_reward()
@@ -403,12 +408,16 @@ func _sample() -> void:
 		_see("success bubble")
 	if ov.failure_panel.is_visible_in_tree():
 		_see("failure panel")
+		if not ov.marks.get_goal_cells().is_empty():
+			_see("missed goal glints", ov.marks.get_goal_cells())
 	if _ask(ov, &"is_fuel_lit") == true:
 		_see("fuel blinks")
 	var chips: Array[Button] = _p.screen.top_bar.get_goal_chips()
 	for c: Button in chips:
 		if c.offset_transform_enabled and c.offset_transform_scale.x > 1.02:
 			_see("goal chip jumps", c.text)
+		if c.offset_transform_enabled and absf(c.offset_transform_position.x) > 2.0:
+			_see("missed goal chip shakes", c.text)
 	if chips.all(func(c: Button) -> bool: return c.icon != null and c.icon.resource_path.ends_with("/check.svg")):
 		_see("goal chips turn into checks", chips.size())
 	_sample_entities()
