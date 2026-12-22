@@ -1532,6 +1532,8 @@ func _start_drag(at: Vector2) -> void:
 	ghost.name = "Ghost"
 	ghost.modulate = Color(1, 1, 1, 0.92)
 	_layer.add_child(ghost)
+	ghost.raise(_reduce_motion)                                   # (BUG-0131 — §6.14 "블록 집기") 들린 블록 = 큰 그림자 + 손 모양 커서(누른 조각이 끝까지 마우스를 쥔다)
+	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	sfx_cue.emit(&"pick")
 	var origin: Rect2 = _rect_of(p) if from_palette else _rect_of(_ctx.views[p.node_id] as BlockView)
 	var grab: Vector2 = (_press["pos"] as Vector2) - origin.position
@@ -1542,7 +1544,7 @@ func _start_drag(at: Vector2) -> void:
 		program_area.show_trash(true)
 	var d: BlockDefinition = _registry.get_block(ghost_node.block_id)
 	_drag = {
-		"source": source, "item": item, "node_id": source.node_id, "from_palette": from_palette, "ghost": ghost,
+		"part": p, "source": source, "item": item, "node_id": source.node_id, "from_palette": from_palette, "ghost": ghost,
 		"grab": grab, "origin": origin, "targets": targets, "cands": _collect_candidates(targets),
 		"expr": d != null and BlockView.is_expression_type(d.block_type), "key": -1, "pointer": at,
 		"scroll0": float(program_area.get_scroll().scroll_vertical), "color": BlockView.colors_of(d)[0],
@@ -1684,6 +1686,8 @@ func _end_drag() -> void:
 	var node_id: String = String(_drag["node_id"])
 	if not node_id.is_empty() and _ctx != null and _ctx.views.has(node_id) and is_instance_valid(_ctx.views[node_id]):
 		(_ctx.views[node_id] as BlockView).modulate = Color.WHITE
+	if is_instance_valid(_drag["part"]):
+		(_drag["part"] as Control).mouse_default_cursor_shape = Control.CURSOR_ARROW
 	program_area.show_trash(false)
 	_marker.kind = &""
 	_marker.queue_redraw()
@@ -1734,6 +1738,7 @@ func _fly_in(node_id: String, from: Rect2) -> void:
 	sfx_cue.emit(&"snap")                                   # 탭으로 넣기도 끼움 소리(GAME_DESIGN §10.2 "탭 추가 포함")
 	if _reduce_motion:
 		_flash(v)
+		_sparkle(v)
 		return
 	v.modulate = Color(1, 1, 1, 0.0)
 	var gctx := BlockView.Ctx.new()
@@ -1767,6 +1772,7 @@ func _fly_in(node_id: String, from: Rect2) -> void:
 	if is_instance_valid(v):
 		v.modulate = Color.WHITE
 		_flash(v)
+		_sparkle(v)
 
 
 func _flash(v: BlockView) -> void:
@@ -1777,11 +1783,19 @@ func _flash(v: BlockView) -> void:
 	t.tween_property(v, "modulate", Color.WHITE, FLASH_SEC * 0.5)
 
 
+## (BUG-0131 — §6.14 "블록 끼움") 끼운 블록의 레일 점 반짝(알약은 레일 점이 없다 — 칸 안에 끼워지는 움직임만)
+func _sparkle(v: BlockView) -> void:
+	var line: BlockView.RailList = v.get_parent() as BlockView.RailList
+	if line != null:
+		line.sparkle(v.node_id, _reduce_motion)
+
+
 func _snap(node_id: String) -> void:
 	var v: BlockView = block_view(node_id)
 	if v == null:
 		return
 	sfx_cue.emit(&"snap")
+	_sparkle(v)
 	if _reduce_motion:
 		_flash(v)
 		return

@@ -41,6 +41,10 @@ const FLASH_FADE_SEC: float = 0.35
 const FAIL_RING: float = 5.0                # 실패 테두리 굵기(주황) — 바깥에 잉크 선, 안쪽에 종이 선(주황 · 노랑 블록 위에서도 끊겨 보이게)
 const FAIL_GROW: float = 6.0                # 머리 밖으로 나가는 만큼(블록 사이 틈 12 안 — 잉크 선까지 8)
 const GLOW_TIMES: int = 2                   # "빛" 두 번(1.2 s — 1초 3번 넘지 않음, UX-R19)
+# --- (P8-L — BUG-0131, §6.14) 집기 · 끼움 반응
+const LIFT_SHADOW: float = 20.0             # 끄는 블록의 그림자 번짐(놓인 블록의 옆면 6보다 훨씬 크다 — 들려 있다)
+const LIFT_DROP: float = 14.0               #   그림자가 아래로 떨어진 거리
+const SPARK_SEC: float = 0.35               # 끼운 자리의 레일 점 반짝
 ## 판단하는 문장(다음이면 "다음: 확인하기" — 어느 쪽으로 갈지는 판단한 뒤에야 안다). 디버거가 조건 설명을 만드는 블록과 같다
 const JUDGE_BLOCKS: Array[StringName] = [&"if", &"if_else", &"repeat_until"]
 
@@ -804,6 +808,8 @@ class RailList:
 
 	var pulsing: bool = false           # (P8-E — §6.2) 지금 블록의 별 점이 맥박 뛰나(도는 동안만 · 움직임 줄이기 = 끔)
 	var _star: PulseStar = null
+	var _spark: DotSpark = null        # (BUG-0131) 방금 끼운 블록의 점 반짝(끝나면 스스로 사라진다)
+	var _spark_id: String = ""
 	var _dots: Control = null           # 점·번호·횟수는 블록 위에 그린다(블록 왼쪽 끝이 레일 점에 얹힌 모습 — §5.1)
 
 	func _init() -> void:
@@ -831,6 +837,22 @@ class RailList:
 
 	func pulse_star() -> Node2D:
 		return _star
+
+	## (BUG-0131 — §6.14 "블록 끼움") 방금 끼운 블록의 레일 점이 한 번 반짝(움직임 줄이기 = 번지지 않는 테두리 한 번). 자리는 배치가 끝난 뒤 _draw_dots가 맞춘다
+	func sparkle(id: String, reduce: bool) -> void:
+		if not is_inside_tree():
+			return
+		if is_instance_valid(_spark):
+			_spark.queue_free()
+		_spark = DotSpark.new()
+		_spark.radius = dot * 0.5
+		_spark_id = id
+		_dots.add_child(_spark)
+		_spark.play(reduce)
+		_dots.queue_redraw()
+
+	func spark() -> DotSpark:
+		return _spark if is_instance_valid(_spark) and not _spark.is_queued_for_deletion() else null
 
 	func add_item(c: Control) -> void:
 		items.append(c)
@@ -996,6 +1018,8 @@ class RailList:
 		var badges: Array = []                 # [사각형, "×n"]
 		for m: Dictionary in dot_marks():
 			var center: Vector2 = m["center"]
+			if is_instance_valid(_spark) and String(m["node_id"]) == _spark_id:
+				_spark.position = center
 			match StringName(m["kind"]):
 				&"current":
 					if _star != null:
@@ -1070,6 +1094,43 @@ class PulseStar:
 			BlockView.draw_star(self, Vector2.ZERO, radius, _face, _edge)
 
 
+## (BUG-0131 — §6.14) 끼운 자리의 반짝: 노란 고리와 빛살 여덟이 한 번 번지며 사라진다. 한 번만 그리고 크기 · 진하기만 바꾼다.
+## 움직임 줄이기 = 같은 시간 동안 멈춘 고리 하나
+class DotSpark:
+	extends Node2D
+	var radius: float = 14.0
+	var still: bool = false
+
+	func _init() -> void:
+		name = "DotSpark"
+
+	func play(reduce: bool) -> void:
+		still = reduce
+		queue_redraw()
+		var tw: Tween = create_tween()
+		if reduce:
+			tw.tween_interval(SPARK_SEC)
+		else:
+			scale = Vector2.ONE * 0.7
+			tw.tween_property(self, ^"scale", Vector2.ONE * 1.35, SPARK_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(self, ^"modulate:a", 0.0, SPARK_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(queue_free)
+
+	func _draw() -> void:
+		var host: Control = get_parent() as Control
+		var ink: Color = BlockView.pal(host, &"ink")
+		var glow: Color = BlockView.pal(host, &"glow_star")
+		var r: float = radius + 6.0
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, ink, 7.0, true)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, glow, 5.0, true)
+		if still:
+			return
+		for i: int in range(8):
+			var ray: Vector2 = Vector2.from_angle(TAU * float(i) / 8.0)
+			draw_line(ray * (r + 6.0), ray * (r + 15.0), ink, 6.0, true)
+			draw_line(ray * (r + 7.0), ray * (r + 14.0), glow, 4.0, true)
+
+
 # =====================================================================================================================
 # BlockView 본체
 # =====================================================================================================================
@@ -1090,6 +1151,7 @@ var band: Part = null
 var tail: Part = null
 var m: Metrics = null
 var _palette: PaletteSpec = null
+var lift: float = 0.0                      # (BUG-0131 — §6.14 "블록 집기") 끄는 블록이 들린 정도 0~1 — 큰 그림자
 var badge_gap: float = 0.0                 # 한 단계 꼬리표 자리 — 머리 아래 틈(BlockEditor — R-β B3)
 var _unit_label: Label = null              # 첫 숫자 칩의 글(실행 중 단위 진행 "2/3" — §6.3)
 var _unit_text: String = ""                #   그 칩의 원래 글
@@ -2076,7 +2138,37 @@ func _notification(what: int) -> void:
 	queue_redraw()
 
 
+## (BUG-0131) 끄는 블록을 들어 올린다 — 그림자가 커진다(80~120 ms · 움직임 줄이기 = 바로)
+func raise(reduce: bool) -> void:
+	if reduce or not is_inside_tree():
+		_set_lift(1.0)
+		return
+	create_tween().tween_method(_set_lift, 0.0, 1.0, UiTokens.PRESS_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _set_lift(v: float) -> void:
+	lift = v
+	queue_redraw()
+
+
+## 들린 블록의 그림자 — 블록 모양을 따라(ㄷ자 = 머리 · 팔 · 꼬리. 몸통의 빈 오른쪽에는 그리지 않는다)
+func _draw_lift() -> void:
+	var sh := StyleBoxFlat.new()
+	sh.bg_color = Color(BlockView.pal(self, &"ink"), 0.3 * lift)
+	sh.set_corner_radius_all(int(m.radius))
+	sh.shadow_color = Color(BlockView.pal(self, &"ink"), 0.3 * lift)
+	sh.shadow_size = int(LIFT_SHADOW * lift)
+	var parts: Array[Rect2] = [Rect2(head.position, head.size)]
+	if tail != null:
+		parts.append(Rect2(0.0, head.position.y + head.size.y, m.arm, tail.position.y - head.position.y - head.size.y))
+		parts.append(Rect2(tail.position, tail.size))
+	for r: Rect2 in parts:
+		draw_style_box(sh, Rect2(r.position + Vector2(4.0, LIFT_DROP * lift), Vector2(maxf(8.0, r.size.x - 8.0), r.size.y)))
+
+
 func _draw() -> void:
+	if lift > 0.0 and head != null:
+		_draw_lift()
 	if lists.is_empty() or head == null:
 		return
 	# 몸통 바탕(카테고리 색 — 깊이 짝·홀 6%·12%로 번갈아, §5.4) + 왼쪽 팔(폭 24)
