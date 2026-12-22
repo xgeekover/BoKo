@@ -1,0 +1,9 @@
+{
+ "format": "boko.release_pck_check",
+ "commit": "1234567",
+ "result": "PASS",
+ "compared": 100,
+ "mismatch": 0,
+ "forbidden": [],
+ "same_across_os": true
+}

@@ -1,0 +1,10 @@
+{
+ "format": "boko.ci_run",
+ "run_id": "20261224T010203Z-fedcba9-zxcv",
+ "phase": 8,
+ "start_utc": "2026-12-24T01:02:03Z",
+ "commit": "fedcba9987654321098765432109876543210fed",
+ "dirty": false,
+ "windowed": true,
+ "w2": true
+}

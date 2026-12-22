@@ -1,0 +1,80 @@
+{
+ "self_id": null,
+ "kind": "evidence_live",
+ "note": "(P8-T · Queen 4) 릴리스 노트의 Linux SHA-256이 manifest와 16진 한 자 다름 → INCOMPLETE(manifest_match)",
+ "phase": 8,
+ "result": "INCOMPLETE",
+ "base": "ev_p8_complete",
+ "items": {
+  "RELEASE-MANIFEST": "PRESENT",
+  "SHA256SUMS": "PRESENT",
+  "PCK-CHECK": "PRESENT",
+  "GATE-RUN": "PRESENT",
+  "SMOKE-MACOS": "PRESENT",
+  "SMOKE-WINDOWS": "PRESENT",
+  "SMOKE-LINUX": "PRESENT",
+  "AUTO-P8-01-MACOS": "PRESENT",
+  "AUTO-P8-02-MACOS": "PRESENT",
+  "MAN-P8-01-MACOS": "PRESENT",
+  "MAN-P8-01-WINDOWS": "PRESENT",
+  "MAN-P8-01-LINUX": "PRESENT",
+  "MAN-P8-02-MACOS": "PRESENT",
+  "MAN-P8-02-WINDOWS": "PRESENT",
+  "MAN-P8-02-LINUX": "PRESENT",
+  "MAN-P8-03": "PRESENT",
+  "RELEASE-NOTES": "INCOMPLETE",
+  "INSTALL-KO": "PRESENT",
+  "INSTALL-EN": "PRESENT",
+  "PHASE-REPORT": "PRESENT"
+ },
+ "missing": {
+  "RELEASE-NOTES": [
+   "manifest_match"
+  ]
+ },
+ "basis": {
+  "RELEASE-MANIFEST": "record",
+  "SHA256SUMS": "record",
+  "PCK-CHECK": "record",
+  "GATE-RUN": "record",
+  "SMOKE-MACOS": "record",
+  "SMOKE-WINDOWS": "record",
+  "SMOKE-LINUX": "record",
+  "AUTO-P8-01-MACOS": "record",
+  "AUTO-P8-02-MACOS": "record",
+  "MAN-P8-01-MACOS": "record",
+  "MAN-P8-01-WINDOWS": "record",
+  "MAN-P8-01-LINUX": "record",
+  "MAN-P8-02-MACOS": "record",
+  "MAN-P8-02-WINDOWS": "record",
+  "MAN-P8-02-LINUX": "record",
+  "MAN-P8-03": "record",
+  "INSTALL-KO": "record",
+  "INSTALL-EN": "record",
+  "PHASE-REPORT": "record"
+ },
+ "undecidable": 0,
+ "outcome": {
+  "SMOKE-MACOS": "PASS",
+  "SMOKE-WINDOWS": "PASS",
+  "SMOKE-LINUX": "PASS",
+  "AUTO-P8-01-MACOS": "PASS",
+  "AUTO-P8-02-MACOS": "PASS",
+  "MAN-P8-01-MACOS": "PROBLEM",
+  "MAN-P8-01-WINDOWS": "PROBLEM",
+  "MAN-P8-01-LINUX": "PROBLEM",
+  "MAN-P8-02-MACOS": "PROBLEM",
+  "MAN-P8-02-WINDOWS": "PROBLEM",
+  "MAN-P8-02-LINUX": "PROBLEM",
+  "MAN-P8-03": "PASS",
+  "PCK-CHECK": "PASS",
+  "RELEASE-MANIFEST": "PASS"
+ },
+ "rows": {
+  "REQ-PROC-181": "PRESENT",
+  "REQ-PROC-182": "PRESENT",
+  "REQ-PROC-183": "PRESENT",
+  "REQ-PROC-184": "INCOMPLETE",
+  "PHASE8_REPORT": "PRESENT"
+ }
+}
