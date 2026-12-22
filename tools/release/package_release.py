@@ -600,7 +600,8 @@ class Packager:
                 "clean_clone_rebuild": "not_checked_not_reproducible",
                 "note": "Checked: the same exported files packed twice. zip and tar.gz give the same hash; hdiutil writes a new volume id and new times into every "
                         "dmg, so the two images are compared by file list, modes and bytes inside. Not claimed: a rebuild from a clean clone. A fresh engine import "
-                        "gives scenes new random node ids and different font import data, so its PCK bytes differ - the recorded hashes identify this one build.",
+                        "gives scenes new random node ids (and sometimes slightly different font import data), so its PCK bytes differ - the recorded hashes "
+                        "identify this one build.",
             },
             "tools": {"python": sys.version.split()[0], "zlib": zlib.ZLIB_RUNTIME_VERSION},
         }
