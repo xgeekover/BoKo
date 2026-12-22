@@ -13,9 +13,9 @@ extends Control
 ##   미션 패널과 같은 규칙(MissionPanel.first_clear_preview · ProgressView) — 진행이 바뀌면(첫 성공 뒤 「다시 하기」) 다시 읽는다. **미션 줄이 먼저다**:
 ##   보상 자리를 주면 미션 줄이 두 줄이 되거나 글자가 작아지거나 목표 칩이 줄어드는 조합(긴 말·큰 글자)에서는 미리보기를 그리지 않는다(미션 패널에 같은 값).
 ##   Compact = 언제나 숨김.
-## (P8-J — §4.1 · §4.3 "World Name") **섬 이름** = 제목 줄 맨 앞의 섬 그림 + 이름(누르는 것이 아니라서 칩 모양이 아니다 — WF-06 그림). 제목 줄에서 **제목이 지금 글자
-##   크기 그대로 들어가고 남는 자리에만** 놓는다 — 다 안 들어가면(Compact · 큰 글자 · 긴 말) 그리지 않는다. 그래서 미션 줄 · 목표 칩 · 제목 · 보상 미리보기는
-##   섬 이름이 있으나 없으나 똑같다.
+## (P8-J — §4.1 · §4.3 · WF-06 "섬 이름 · 3 제목") **섬 이름과 스테이지 번호** = 제목 줄 앞의 섬 그림 + 이름, 그리고 제목과 같은 글자의 번호(스테이지 선택 타일의 번호와
+##   같은 StageCard.number). 누르는 것이 아니라서 칩 모양이 아니다. 제목 줄에서 **제목이 지금 글자 크기 그대로 들어가고 남는 자리에만** 놓는다 — 번호가 먼저고
+##   (짧고, 아이가 "3번"으로 찾는다) 섬 이름은 그다음. 안 들어가면 그리지 않는다. 그래서 미션 줄 · 목표 칩 · 제목 글자 · 보상 미리보기는 둘이 있으나 없으나 똑같다.
 
 signal pause_pressed()
 signal mission_pressed()
@@ -53,7 +53,8 @@ const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const COIN_ICON: String = "res://assets/ui/icons/editor/coin.svg"          # 미션 패널 보상 줄과 같은 그림
 const POPOVER_MIN_W: float = 360.0
 const WORLD_ICON_PX: float = 28.0          # 섬 이름 앞 그림
-const WORLD_GAP: float = 14.0              # 섬 이름 ↔ 제목
+const WORLD_GAP: float = 14.0              # 섬 이름 ↔ 번호 · 제목
+const NUMBER_GAP: float = 10.0             # 스테이지 번호 ↔ 제목
 
 var pause_button: Button = null
 var briefing_button: Button = null         # 미션 줄이 말줄임일 때만 보임 — 누르면 전문 팝오버(B18)
@@ -67,6 +68,7 @@ var _mode: String = "regular"
 var _title: Label = null
 var _world_icon: TextureRect = null        # (P8-J) 섬 이름(제목 줄 맨 앞)
 var _world_name: Label = null
+var _number: Label = null                  # (P8-J) 스테이지 번호(제목 바로 앞)
 var _briefing: Label = null
 var _chips_box: Control = null
 var _chips: Array[Button] = []
@@ -111,6 +113,12 @@ func _init() -> void:
 	_world_name.visible = false
 	_world_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_block.add_child(_world_name)
+	_number = UiBuild.label("", &"MessageLabel")
+	_number.name = "StageNumber"
+	_number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED            # 숫자만
+	_number.visible = false
+	_number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_block.add_child(_number)
 	_briefing = UiBuild.label("", &"BodyLabel")
 	_briefing.name = "Briefing"
 	_briefing.clip_text = true
@@ -197,6 +205,7 @@ func bind_stage(services: AppServices, stage: StageDefinition, on_goal: Callable
 	_services = services
 	_stage = stage
 	_world_name.text = world_name_key(services, stage)
+	_number.text = stage_number_text(services, stage)
 	if on_goal.is_valid() and not goal_chip_pressed.is_connected(on_goal):
 		goal_chip_pressed.connect(on_goal)
 	if services != null and services.events != null and not services.events.progress_changed.is_connected(_on_progress_changed):
@@ -224,6 +233,14 @@ static func world_name_key(services: AppServices, stage: StageDefinition) -> Str
 	var id: StringName = services.worlds.get_stage_world_id(stage.stage_id)
 	var card: WorldCard = services.world_manager.get_world_card(id) if id != &"" else null
 	return card.display_name_key if card != null else ""
+
+
+## (P8-J) 스테이지 번호 = 스테이지 선택 타일과 같은 값(StageManager의 카드 — 여기서 따로 세지 않는다). 모르면 ""
+static func stage_number_text(services: AppServices, stage: StageDefinition) -> String:
+	if stage == null or services == null or services.stage_manager == null:
+		return ""
+	var card: StageCard = services.stage_manager.get_stage_card(stage.stage_id)
+	return str(card.number) if card != null else ""
 
 
 ## 미션 패널 보상 줄(MissionPanel._reward_row)과 같은 값·같은 규칙
@@ -453,7 +470,7 @@ func relayout() -> void:
 			_layout_ok = false
 	if not _fit_title_block(title_w, bar_h):
 		_layout_ok = false
-	_place_world_name(title_w)
+	_place_title_lead(title_w)
 	briefing_button.visible = is_briefing_ellipsized()          # 말줄임일 때만 누를 수 있는 미션 줄(B18)
 	briefing_button.position = title_block.position + Vector2(0.0, y)
 	briefing_button.size = Vector2(title_w, h)
@@ -596,24 +613,34 @@ func _fit_title_block(w: float, h: float) -> bool:
 	return false if _mode != "compact" else (fits_h and ok_title)
 
 
-## (P8-J) 섬 이름을 제목 줄 앞에(다 놓은 뒤 — 제목 글자 크기는 이미 정해졌다). 놓은 만큼 제목이 오른쪽으로 간다. 자리가 모자라면 그리지 않는다
-func _place_world_name(w: float) -> void:
-	var name_w: float = ceilf(AutoFit.text_width(_world_name, AutoFit.shown_text(_world_name), AutoFit.base_size(_world_name)))
-	var title_w: float = ceilf(AutoFit.text_width(_title, AutoFit.shown_text(_title), _title.get_theme_font_size(&"font_size")))
-	var name_x: float = WORLD_ICON_PX + 6.0
-	var line_h: float = _title.size.y
-	var name_h: float = _line_h(_world_name, 1)
-	var fits: bool = name_w > 0.0 and name_x + name_w + WORLD_GAP + title_w <= w and name_h <= line_h + 0.5
-	_world_name.visible = fits
-	_world_icon.visible = fits
-	if not fits:
-		return
+## (P8-J) 번호와 섬 이름을 제목 앞에(다 놓은 뒤 — 제목 글자 크기는 이미 정해졌다). 남는 자리를 번호가 먼저 쓰고 섬 이름이 그다음. 놓은 만큼 제목이 오른쪽으로 간다
+func _place_title_lead(w: float) -> void:
 	var y: float = _title.position.y
-	var icon_h: float = minf(WORLD_ICON_PX, line_h)
-	_place(_world_icon, 0.0, y + (line_h - icon_h) * 0.5, WORLD_ICON_PX, icon_h)
-	_place(_world_name, name_x, y + (line_h - name_h) * 0.5, name_w, name_h)
-	_title.position.x = name_x + name_w + WORLD_GAP
-	_title.size.x = w - _title.position.x
+	var line_h: float = _title.size.y
+	var px: int = _title.get_theme_font_size(&"font_size")
+	var used: float = ceilf(AutoFit.text_width(_title, AutoFit.shown_text(_title), px))
+	_number.theme_type_variation = _title.theme_type_variation                 # 제목과 같은 글자
+	_set_font_px(_number, AutoFit.base_size(_title), px)
+	var number_w: float = ceilf(AutoFit.text_width(_number, _number.text, px))
+	_number.visible = number_w > 0.0 and number_w + NUMBER_GAP + used <= w
+	if _number.visible:
+		used += number_w + NUMBER_GAP
+	var name_w: float = ceilf(AutoFit.text_width(_world_name, AutoFit.shown_text(_world_name), AutoFit.base_size(_world_name)))
+	var name_x: float = WORLD_ICON_PX + 6.0
+	var name_h: float = _line_h(_world_name, 1)
+	_world_name.visible = name_w > 0.0 and name_x + name_w + WORLD_GAP + used <= w and name_h <= line_h + 0.5
+	_world_icon.visible = _world_name.visible
+	var x: float = 0.0
+	if _world_name.visible:
+		var icon_h: float = minf(WORLD_ICON_PX, line_h)
+		_place(_world_icon, 0.0, y + (line_h - icon_h) * 0.5, WORLD_ICON_PX, icon_h)
+		_place(_world_name, name_x, y + (line_h - name_h) * 0.5, name_w, name_h)
+		x = name_x + name_w + WORLD_GAP
+	if _number.visible:
+		_place(_number, x, y, number_w, line_h)
+		x += number_w + NUMBER_GAP
+	_title.position.x = x
+	_title.size.x = w - x
 
 
 ## 한 줄씩일 때 두 줄(제목·미션) 높이가 h 안에 들어갈 때까지 둘을 함께 85 %까지 2 px씩 줄인다
