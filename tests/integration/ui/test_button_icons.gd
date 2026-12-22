@@ -376,6 +376,7 @@ func test_pause_menu_icons_are_distinct() -> void:
 	assert_int(int(seen.get("w1_puzzle", 0))).is_equal(7)    # 계속하기 · 다시 실행 · 처음 자리로 · 섬으로 · 배움 노트 · 설정 · 메인 메뉴
 
 
+## @test-id BUG-0114
 ## 섬(모듈)이 가진 모자 · 배지 그림이 실제로 보인다 — 모듈 상대 경로를 풀지 않아 꾸미기 타일 · 배지 칸이 빈 그림이던 것
 func test_module_owned_item_icons_resolve() -> void:
 	var checked: int = 0
