@@ -60,7 +60,6 @@ const REPLAY_SIZE := Vector2(240.0, 64.0)
 const STAGES_SIZE := Vector2(200.0, 64.0)
 const TOP_BUTTON_SIZE := Vector2(160.0, 64.0)
 const ICON_SIZE := Vector2(40.0, 40.0)
-const CARD_ICON_SIZE := Vector2(52.0, 52.0)            # (P8-M) 카드 머리의 섬 그림(그 섬의 map.icon — 작은 풍경이라 표식보다 크게)
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const REPLAY_METHOD: StringName = &"replay_world_intro"   # CR-U1(P4-G) — GameManager에 생기면 버튼이 나타난다
 const REPLAY_COMPLETE_METHOD: StringName = &"replay_world_complete"   # (P5-E1) T6c — 마지막 이야기
@@ -442,7 +441,6 @@ func _build_card() -> void:
 	col.add_child(head)
 	_card_icon = _icon("island")
 	_card_icon.name = "IslandIcon"
-	_card_icon.custom_minimum_size = CARD_ICON_SIZE
 	head.add_child(_card_icon)
 	_card_name = UiBuild.wrap_label("", &"HeadingLabel")
 	_card_name.name = "Name"
@@ -632,7 +630,7 @@ func _refresh_card() -> void:
 ## (P8-M — WF-03 `map.icon`) 카드 머리의 그림 = 그 섬의 그림. 없거나 못 읽으면(쉬는 섬 포함) 예전 섬 그림
 func _island_icon(world_id: StringName) -> Texture2D:
 	if not _island_icons.has(world_id):
-		var own: Texture2D = UiBuild.world_icon(_services, world_id, CARD_ICON_SIZE.x)
+		var own: Texture2D = UiBuild.world_icon(_services, world_id, ICON_SIZE.x)
 		_island_icons[world_id] = own if own != null else _tex("island")
 	return _island_icons[world_id]
 

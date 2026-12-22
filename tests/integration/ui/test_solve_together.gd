@@ -319,6 +319,8 @@ func test_no_offer_after_the_first_success() -> void:
 	await _click(_p.screen.control_bar.run_button)
 	assert_bool(await _p.wait_state(ExecutionController.State.SUCCEEDED)).is_true()
 	assert_bool(await _p.wait_until(func() -> bool: return _p.sh.ui().top_screen_id() == &"reward")).is_true()
+	var reward: RewardScreen = _p.sh.ui().get_top_screen() as RewardScreen
+	await _p.wait_until(func() -> bool: return reward.opened_for_sec() >= RewardScreen.SKIP_AFTER_SEC + 0.05)     # (BUG-0127) 열리자마자의 Esc는 먹는다
 	await _key(KEY_ESCAPE)                                  # 보상 모달만 닫고 퍼즐로(R08)
 	assert_str(String(_p.sh.ui().top_screen_id())).is_equal("coding_editor")
 	assert_bool(_p.services().save.get_progress_view().is_stage_completed(S01)).is_true()

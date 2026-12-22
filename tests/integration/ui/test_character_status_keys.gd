@@ -168,6 +168,7 @@ func test_backspace_does_not_close_the_reward_modal() -> void:
 	assert_int(_p.flow()).override_failure_message("flow left RESULT: %s" % GameState.flow_name(_p.flow())).is_equal(GameState.Flow.RESULT)
 	assert_object(_p.game().get_last_grant()).is_same(grant)
 	assert_object(_p.sh.ui().get_top_screen()).is_same(reward)
+	await _p.wait_until(func() -> bool: return reward.opened_for_sec() >= RewardScreen.SKIP_AFTER_SEC + 0.05)     # (BUG-0127) 열리자마자의 Esc는 먹는다
 	await _key(KEY_ESCAPE)
 	await _p.idle()
 	assert_str(_top_id()).override_failure_message("Esc must still close the reward").is_equal("coding_editor")

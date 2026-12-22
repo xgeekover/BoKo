@@ -2,7 +2,7 @@ extends GdUnitTestSuite
 ## (P8-M — 계획 ID 없음 · BUG-0119의 규칙 쪽, UI_UX_SPEC §6.14 · §6.11-1 · §7.7) 표의 반응이 **어떻게** 나오는가 — 있는지는 test_reaction_table.gd(BUG-0119)가 본다.
 ## ① 단추에 마우스를 올림: 화면 순회(screen_tour)의 모든 보이는 단추 — 커진 그림이 이웃 단추를 덮거나 잘리지 않고, 단추의 자리 · 크기 · 누를 곳은 그대로. 못 누르는 단추 ·
 ##    움직임 줄이기 = 커지지 않음
-## ② 목표 칩: 마지막 목표에서 왼쪽부터 150 ms 간격으로 ✔. 처음 자리로 = 바로 예전 그림. 움직임 줄이기 = 크기 변화 없이 차례로. 움직이는 동안에도 누를 곳 64 px 그대로
+## ② 목표 칩: 실행 중에 늘 때만 튄다(처음 자리에서 채워지는 연료 목표는 아님). 마지막 목표에서 왼쪽부터 150 ms 간격으로 ✔. 처음 자리로 = 바로 예전 그림. 움직임 줄이기 = 크기 변화 없이 차례로. 움직이는 동안에도 누를 곳 64 px 그대로
 ## ③ 연기: 보코가 옮겨졌을 때만(처음 실행 · 이미 처음 자리면 없음), 끝나면 다시 그리지 않음 · 코인 반짝: 그 코인의 칸, 멈추면 사라짐 · 둘 다 움직임 줄이기 = 멈춘 그림
 ## ④ 연료 칸: 1초에 3번 넘게 깜빡이지 않고 켜진 채 끝난다. 움직임 줄이기 = 깜빡이지 않음. 처음 자리로 = 꺼짐
 ## **실물**: 셸 전부 · 실제 모듈 · 화면 표의 모든 화면 · CodingEditorScreen · 실행 엔진. **대역**: TestServices.
@@ -164,6 +164,26 @@ func test_goal_chips_jump_and_turn_into_checks_one_by_one() -> void:
 	await _p.sh.frames(2)
 	assert_array(_p.screen.top_bar.get_goal_chips().map(func(c: Button) -> String: return c.icon.resource_path)).is_equal(icons)
 	assert_bool(_p.screen.top_bar.is_chip_done(0)).is_false()
+
+
+## 연료 목표는 처음부터 값이 있다 — 스테이지를 열 때 · 처음 자리로 돌아올 때 칩이 튀지 않는다
+func test_a_goal_that_starts_filled_does_not_jump_at_the_start() -> void:
+	await _open()
+	await _enter(W4_S06, "fail_no_refuel", 3.0)
+	var chips: Array[Button] = _p.screen.top_bar.get_goal_chips()
+	var jumped: Array[float] = [1.0]
+	var watch := func(ms: int) -> void:
+		var t0: int = _ms()
+		while _ms() - t0 < ms:
+			for c: Button in chips:
+				jumped[0] = maxf(jumped[0], c.offset_transform_scale.x if c.offset_transform_enabled else 1.0)
+			await get_tree().process_frame
+	await watch.call(300)
+	_p.press_run()
+	assert_bool(await _p.wait_state(ExecutionController.State.FAILED)).is_true()
+	_p.screen.control_bar.reset_pressed.emit()
+	await watch.call(300)
+	assert_float(jumped[0]).is_equal(1.0)
 
 
 func test_goal_chips_without_motion() -> void:

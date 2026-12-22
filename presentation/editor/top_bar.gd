@@ -207,7 +207,7 @@ func set_goal_progress(index: int, current: int, required: int) -> void:
 	_goals[index]["current"] = current
 	_goals[index]["required"] = required
 	_render_chip(index)
-	if current > before and index < _chips.size():
+	if current > before and index < _chips.size() and _is_run_shown():      # 처음 자리에서 값이 채워지는 것(연료 목표)은 이룬 것이 아니다
 		_bump_chip(_chips[index])
 	_set_done(_goals.all(func(g: Dictionary) -> bool: return int(g.get("current", 0)) >= int(g.get("required", 1))))
 
@@ -806,6 +806,13 @@ static func _free_draw(c: Control) -> void:
 	c.offset_transform_enabled = true
 	c.offset_transform_visual_only = true
 	c.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+
+
+## 보드가 실행의 모습인가(처음 자리 = 아니다). 세션을 모르면 그렇다고 본다
+func _is_run_shown() -> bool:
+	var session: StageSession = _services.stage_manager.get_session() if _services != null and _services.stage_manager != null else null
+	var controller: ExecutionController = session.get_controller() if session != null else null
+	return controller == null or controller.get_state() != ExecutionController.State.IDLE
 
 
 func _is_motion_reduced() -> bool:
