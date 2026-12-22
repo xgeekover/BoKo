@@ -10,6 +10,7 @@ extends GdUnitTestSuite
 ## 실물: MechanicRegistry · BoardSimulation · StageRules · HeadlessRunner(ExecutionController · VM) · 실제 모듈 4개 · CompositionRoot(TestServices). 대역: TestServices 기본.
 
 const P := preload("res://tests/support/program_builder.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const SAMPLE: String = "res://tests/fixtures/mechanics/gem_lamp.json"
 const NEW_ID: String = "gem_lamp"
 const BLOCKS_PATH: String = "res://core/data/blocks/blocks.json"
@@ -152,7 +153,7 @@ func test_existing_worlds_and_saves_are_untouched_by_a_new_mechanic() -> void:
 	assert_int(int(now["mechanics"])).is_equal(18)
 	assert_int(int(next["mechanics"])).is_equal(19)
 	assert_array(next["worlds"]).is_equal(now["worlds"])
-	assert_int((next["worlds"] as Array).size()).is_equal(4)
+	assert_int((next["worlds"] as Array).filter(func(w: String) -> bool: return Shipped.has(StringName(w.get_slice(" ", 0)))).size()).is_equal(Shipped.IDS.size())
 	assert_int((next["runs"] as Dictionary).size()).is_equal((now["runs"] as Dictionary).size())
 	assert_int((next["runs"] as Dictionary).size()).is_greater(100)                      # 실측 128개 기준 해답(스테이지 44)
 	var diff := PackedStringArray()

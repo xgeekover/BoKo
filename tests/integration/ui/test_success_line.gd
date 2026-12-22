@@ -15,6 +15,7 @@ const S01: StringName = &"adventure_island.s01"
 const S09: StringName = &"adventure_island.s09"
 const S10: StringName = &"adventure_island.s10"
 ## 말 속에 미션 NPC 이름이 나오는 스테이지 → 보코가 말한다(이 시험이 문장을 읽고 고른 것 — ko · en 같음)
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const BOKO_SAYS: Array[String] = ["adventure_island.s07", "adventure_island.s12", "space_adventure.s12"]
 const SCREENS: Dictionary = {"compact": Vector2(1280.0, 720.0), "regular": Vector2(1920.0, 1080.0)}
 
@@ -152,7 +153,7 @@ func test_every_stage_has_a_line_and_the_right_speaker() -> void:
 	await _sh.open(self, {"module_sources": [ResModuleSource.new("res://modules")]})
 	var n: int = 0
 	for st: StageDefinition in _stages():
-		n += 1
+		n += 1 if Shipped.has_stage(st.stage_id) else 0
 		var npc: NpcDefinition = _sh.services.worlds.get_npc(_sh.services.worlds.get_mission_for_stage(st.stage_id).npc_id)
 		var screen: CodingEditorScreen = L.open_screen(_sh, L.stage_session(_sh, st))
 		await _sh.frames(1)
@@ -169,7 +170,7 @@ func test_every_stage_has_a_line_and_the_right_speaker() -> void:
 		_sh.services.localization.set_locale("ko")
 		_sh.ui().pop()
 		await _sh.frames(1)
-	assert_int(n).is_equal(44)
+	assert_int(n).is_equal(Shipped.STAGES)
 
 
 func test_a_name_counts_only_as_a_word() -> void:

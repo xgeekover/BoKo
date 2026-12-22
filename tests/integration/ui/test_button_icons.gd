@@ -37,6 +37,7 @@ const EXEMPT: Dictionary = {
 	"main_menu|ExploreTest": "개발용 — 위와 같음",
 }
 ## 뒤쪽 섬의 퍼즐(숫자 칩 · 이름 칩 · 조건 · 함수 · 변수 블록이 있는 스테이지 — 첫 섬 s01에는 없다). 프로그램 = 그 스테이지 ★3 기준 해답
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const LATER_STAGES: Array[StringName] = [&"adventure_island.s08", &"robo_factory.s06", &"mystery_forest.s08", &"space_adventure.s09"]
 ## 그림이 생긴 화면들 — 글이 그림 옆에 그대로 들어가는지 크기 둘 × 글자 둘 × 언어 셋(xx = 긴 말)에서 잰다
 const FIT_STOPS: Array[String] = ["explore_hud:w1_hub", "mission_panel:w1_lumi_available", "pause:w1_hub", "pause:w1_puzzle", "character_status:wardrobe",
@@ -381,15 +382,18 @@ func test_pause_menu_icons_are_distinct() -> void:
 func test_module_owned_item_icons_resolve() -> void:
 	var checked: int = 0
 	for w: RegisteredWorld in _sh.services.worlds.list_worlds():
+		var one: int = 1 if Shipped.has(w.module_id) else 0
 		for cid: StringName in w.world.cosmetic_ids:
 			var def: CosmeticDefinition = _sh.services.progression.get_cosmetic(cid)
 			var path: String = UiBuild.def_icon_path(_sh.services, cid, def.icon)
 			assert_bool(ResourceLoader.exists(path)).override_failure_message("%s: icon '%s' → '%s'" % [cid, def.icon, path]).is_true()
-			checked += 1
+			checked += one
 		var aid := StringName(String(w.module_id) + ".ach_world_complete")
 		var ach: AchievementDefinition = _sh.services.progression.get_achievement(aid)
+		if ach == null and one == 0:                       # 끼운 섬은 완주 배지가 없어도 된다(업적은 선택) — 출시 섬은 있어야 한다
+			continue
 		assert_bool(ResourceLoader.exists(UiBuild.def_icon_path(_sh.services, aid, ach.icon))).override_failure_message("%s: badge icon" % aid).is_true()
-		checked += 1
+		checked += one
 	assert_int(checked).is_equal(8)
 	assert_str(UiBuild.def_icon_path(_sh.services, &"core.cos_hat_straw", "res://a.svg")).is_equal("res://a.svg")
 	assert_str(UiBuild.def_icon_path(null, &"adventure_island.cos_hat_leaf", "assets/ui/x.png")).is_equal("")

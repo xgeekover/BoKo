@@ -272,9 +272,9 @@ func _shot(where: String) -> void:
 
 ## @test-id UX-A03
 ## 잘림·겹침 0: 멈춤 전부(실제 W1 흐름 + 화면 표) × (P7-R — REQ-TEST-026) PERFORMANCE_PLAN §9 창 15 + 전체 화면 두 크기 × UI 배율 3 × 언어 3 × 글자 크기 2
-## (멈춤마다 306). 순회 ① 창 15(셸 하나) · ② 새 셸 + 전체 화면 한 번 → 두 크기. 시간 한도 = `timeout` 인수 — **3,300 s**(D-163 ② — P7 게이트 hvvs
+## (멈춤마다 306). 순회 ① 창 15(셸 하나) · ② 새 셸 + 전체 화면 한 번 → 두 크기. 시간 한도 = `timeout` 인수 — **4,500 s**(D-182 — P8 게이트 zybq 실측 826.4 s × 5 = 4,132. 이전 3,300 s = D-163 ② — P7 게이트 hvvs
 ## 실측 644.6 s × 5 = 3,223 → 3,300, TEST_PLAN §4.1 — W1 단계 한도 6,000 s와 같은 커밋 P8-T. 이전 3,000 s = P7-R 추정)
-func test_no_clipping_or_overlap_matrix(timeout := 3300000) -> void:
+func test_no_clipping_or_overlap_matrix(timeout := 4500000) -> void:
 	if WindowDrawGuard.stop(self, _draw):
 		return
 	var t0: int = Time.get_ticks_msec()

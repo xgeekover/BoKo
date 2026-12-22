@@ -11,6 +11,7 @@ extends GdUnitTestSuite
 const Kit := preload("res://tests/module/module_test_kit.gd")
 const ShellFixture := preload("res://tests/integration/app/shell_fixture.gd")
 const P := preload("res://tests/support/program_builder.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const REAL_ROOT: String = "res://modules"
 const ROOT: String = "user://test/add_stage/modules"
 const W1: String = "adventure_island"
@@ -175,7 +176,7 @@ func test_a_stage_added_to_an_existing_world_appears_without_core_changes() -> v
 
 	var s: AppServices = _boot(old_save)
 	assert_array(s.worlds.list_worlds().map(func(w: RegisteredWorld) -> String: return String(w.module_id))).is_equal(before_worlds)
-	assert_int(before_worlds.size()).is_equal(4)
+	assert_array(before_worlds).contains(Array(Shipped.IDS).map(func(x: StringName) -> String: return String(x)))
 	var ids: Array = s.worlds.list_stages(StringName(W1)).map(func(st: StageDefinition) -> String: return String(st.stage_id))
 	var want: Array = range(1, 14).map(func(n: int) -> String: return "adventure_island.s%02d" % n)
 	assert_array(ids).is_equal(want)
@@ -265,6 +266,11 @@ func test_the_validator_names_a_forgotten_file() -> void:
 
 ## 잘못 적은 ID: 검증기가 그 파일을 가리키고, 모험섬만 쉬고(진행 기록은 남음) 다른 세 섬은 오류 없이 그대로 열린다
 func test_a_broken_id_is_reported_and_the_other_worlds_stay() -> void:
+	var healthy: AppServices = _boot(FileAccess.get_file_as_string(OLD_SAVE))
+	var others: Array = healthy.worlds.list_worlds().map(func(w: RegisteredWorld) -> String: return String(w.module_id))
+	healthy.dispose()
+	others.erase(W1)
+	assert_array(others).contains(["robo_factory", "mystery_forest", "space_adventure"])
 	for broken: String in ["adventure_island.S 13", "robo_factory.s13", FROM]:       # 꼴이 틀림 · 남의 이름 · 있는 스테이지와 같음
 		_wipe(ROOT)
 		_copy(REAL_ROOT, ROOT)
@@ -280,11 +286,11 @@ func test_a_broken_id_is_reported_and_the_other_worlds_stay() -> void:
 		assert_bool(pointed).override_failure_message("'%s': no error points at stages/s13.json: %s" % [broken, str(lines)]).is_true()
 		var s: AppServices = _boot(FileAccess.get_file_as_string(OLD_SAVE))
 		assert_array(s.worlds.list_worlds().map(func(w: RegisteredWorld) -> String: return String(w.module_id))) \
-				.override_failure_message("'%s'" % broken).is_equal(["robo_factory", "mystery_forest", "space_adventure"])
+				.override_failure_message("'%s'" % broken).is_equal(others)
 		assert_str(String(s.modules.get_record(StringName(W1)).report_status())).is_equal("quarantined")
-		for other: String in ["robo_factory", "mystery_forest", "space_adventure"]:
+		for other: String in others:
 			assert_bool(s.modules.get_record(StringName(other)).has_errors()).override_failure_message("'%s' broke %s" % [broken, other]).is_false()
-			assert_int(s.stage_manager.list_stage_cards(StringName(other)).size()).is_greater(9)
+			assert_int(s.stage_manager.list_stage_cards(StringName(other)).size()).is_greater(9 if Shipped.has(StringName(other)) else 0)
 		assert_bool(s.save.get_progress_view().is_stage_completed(&"adventure_island.s10")).is_true()
 		assert_str(String(s.world_manager.get_world_card(StringName(W1)).state)).is_equal("resting")
 		s.dispose()
