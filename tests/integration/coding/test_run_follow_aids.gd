@@ -806,12 +806,20 @@ func _scales(screen: CodingEditorScreen) -> Dictionary:
 	var out: Dictionary = {}
 	for id: Variant in screen.editor._ctx.views.keys():
 		var v: BlockView = screen.editor.block_view(String(id))
-		if not v.head.scale.is_equal_approx(Vector2.ONE):
-			out[String(id)] = snappedf(v.head.scale.x, 0.001)
+		if not is_equal_approx(v.head.grow, 1.0):
+			out[String(id)] = snappedf(v.head.grow, 0.001)
+		assert_vector(v.head.scale).is_equal(Vector2.ONE)              # 누르는 자리(Control.scale)는 건드리지 않는다
 	return out
 
 
-## 지금 블록 머리만 1.04배(80 ms) — 그림만: 배치 0번 · 이웃 자리 그대로 · "다음" 점선과 꼬리표에 닿지 않음 · 다시 배치해도 유지 · 끝나면 원래 크기
+## 커진 그림의 사각형(머리 칸 가운데 기준) + 흰 · 잉크 테두리 3 px
+func _grown_ring(head: BlockView.Part) -> Rect2:
+	var slot: Rect2 = head.get_global_rect()
+	return Rect2(slot.get_center() - slot.size * head.grow * 0.5, slot.size * head.grow).grow(3.0 * head.grow)
+
+
+## 지금 블록 머리만 1.04배(80 ms) — 그림만: 배치 0번 · 모든 블록의 누르는 자리 그대로(UX-R06 간격 12) · 다시 그리기 0번 · "다음" 점선과 꼬리표에 닿지 않음 ·
+## 다시 배치해도 유지 · 끝나면 원래 크기
 func test_the_running_block_grows_without_moving_anything() -> void:
 	var screen: CodingEditorScreen = await _mount(P.main([P.move(1), P.left(), P.repeat(2, [P.wait(), P.right()]), P.wait(), P.left(), P.wait()]))
 	var ed: BlockEditor = screen.editor
@@ -825,15 +833,16 @@ func test_the_running_block_grows_without_moving_anything() -> void:
 	for c: Node in ed.program_area.content().find_children("*", "Container", true, false) + [ed.program_area.content()]:
 		(c as Container).sort_children.connect(func() -> void: sorts[0] += 1)
 	for id: Variant in ed._ctx.views.keys():
-		places[id] = ed.block_view(String(id)).get_global_rect()
+		places[id] = ed.block_head(String(id)).get_global_rect()
 	ed.highlight("n2")                                                   # 꼬리표 틈이 열리지 않는 옮김 — 커지고 줄어드는 것만
-	assert_float(ed.block_head("n2").scale.x).override_failure_message("it grows over time, not at once").is_less(1.035)
+	assert_float((ed.block_head("n2") as BlockView.Part).grow).override_failure_message("it grows over time, not at once").is_less(1.035)
 	await _real_ms(130)
 	assert_dict(_scales(screen)).is_equal({"n2": 1.04})
 	assert_int(sorts[0]).override_failure_message("growing must not cause a layout pass").is_equal(0)
 	for id: Variant in places.keys():
-		assert_object(ed.block_view(String(id)).get_global_rect()).is_equal(places[id])
-	ed.block_view("n2").queue_sort()                                     # 배치는 배율을 되돌린다 — 다시 걸린다
+		assert_object(ed.block_head(String(id)).get_global_rect()).is_equal(places[id])
+	ed.block_view("n2").queue_sort()
+	ed.block_head("n2").queue_redraw()                                   # 다시 배치 · 다시 그려도 유지
 	await _tree(2)
 	assert_dict(_scales(screen)).is_equal({"n2": 1.04})
 	ed.highlight("n1")
@@ -846,7 +855,7 @@ func test_the_running_block_grows_without_moving_anything() -> void:
 		paused += 1
 		var id: String = screen.get_highlighted_node()
 		assert_dict(_scales(screen)).is_equal({id: 1.04})
-		var ring: Rect2 = ed.block_head(id).get_global_rect().grow(3.0 * 1.04)
+		var ring: Rect2 = _grown_ring(ed.block_head(id) as BlockView.Part)
 		if ed.step_badge().visible:
 			assert_bool(ring.intersects(ed.step_badge().get_global_rect())).override_failure_message("pause %d: the tag touches the grown block" % paused).is_false()
 		var marks: Dictionary = _marked(screen, "next")

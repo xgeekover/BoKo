@@ -33,7 +33,7 @@ const NEXT_GROW_NOW: float = 6.0            # 다음이 지금 블록 자신일 
 const NEXT_WIDTH: float = 3.0
 const SKIP_ALPHA: float = 0.4               # 고르지 않은 몸통의 불투명도(§6.3 "40 % 흐리게") — 고대비는 흐림 대신 빗금 + 점선(RailList)
 const SKIP_HATCH: float = 22.0              # 고대비 빗금 간격
-const GROW_SCALE: float = 1.04              # 지금 실행 중인 블록 머리(§6.2 "1.04배로 커짐 80 ms") — 그림만 커진다(scale — 칸 · 이웃 배치는 그대로)
+const GROW_SCALE: float = 1.04              # 지금 실행 중인 블록 머리(§6.2 "1.04배로 커짐 80 ms") — 그림만 커진다(칸 · 이웃 배치 · 누르는 자리는 그대로)
 const GROW_SEC: float = 0.08
 const FLASH_HOLD_SEC: float = 0.35          # 바뀐 값 반짝(§5.6): 노랗게 머묾 → 흐려짐. 머무는 동안 또 바뀌면 그대로 노랗다(깜빡임 1초 3번 넘지 않음 — UX-R19)
 const FLASH_FADE_SEC: float = 0.35
@@ -138,6 +138,7 @@ class Part:
 	var hover: bool = false
 	var dim: bool = false
 	var pressed_look: bool = false
+	var grow: float = 1.0               # (P8-E — §6.2) 그림 배율(지금 실행 중인 블록 머리 1.04) — apply_grow
 	var flash: float = 0.0              # (P8-E — §5.6) 바뀐 값 반짝의 세기(1 = 노랑 → 0) — chip 꼴만
 	var flash_ring: bool = false        # 움직임 줄이기 = 반짝 대신 둘레 고리만(같은 시간)
 	var _flash_tween: Tween = null
@@ -185,6 +186,11 @@ class Part:
 	func _on_hover(on: bool) -> void:
 		hover = on
 		queue_redraw()
+
+	## 그림만 배율 grow로(가운데 기준 — 안에 든 글 · 칩도 함께). Control.scale이 아니라 **그리기 변환**에만 건다: scale은 누르는 자리까지 키워 이웃 머리와의
+	## 간격이 12보다 좁아진다(UX-R06 — 10.7 px). 엔진은 다시 그릴 때마다 그리기 변환을 배치 값으로 되돌리므로 _draw에서도 다시 건다
+	func apply_grow() -> void:
+		RenderingServer.canvas_item_set_transform(get_canvas_item(), Transform2D(0.0, Vector2.ONE * grow, 0.0, position + size * 0.5 * (1.0 - grow)))
 
 	## 값이 바뀌었다 — 잠깐 반짝(노랑 → 원래 바탕). reduce = 움직임 줄이기: 흐려지는 움직임 없이 둘레 고리만 같은 시간 보인다
 	func flash_change(reduce: bool) -> void:
@@ -255,6 +261,8 @@ class Part:
 			handler.call(self, event)
 
 	func _draw() -> void:
+		if grow != 1.0:
+			apply_grow()
 		var r := Rect2(Vector2.ZERO, size)
 		var hc: bool = BlockView.is_high_contrast(self)
 		var ink: Color = BlockView.pal(self, &"ink")
@@ -973,7 +981,6 @@ var _next_tag: RunTag = null               # (P8-E) "다음" · "다음: 확인�
 var _calling_tag: RunTag = null            # (P8-E) "⤵ 함수 실행 중"
 var _value_tag: RunTag = null              # (P8-E) "= 6"(변수 이름 칩)
 var _lively: bool = false                  # (P8-E) 지금 실행 중인 블록 — 머리 1.04배
-var _grow: float = 1.0                     # 지금 머리 크기 배율
 var _grow_tween: Tween = null
 var _variable_chip: Part = null            # (P8-E) 이 블록의 변수 이름 칩(변수 블록 · 변수 알약만)
 static var _shared_batch: CanvasBatch = null    # 레일 점 묶음(shared_batch)
@@ -1621,7 +1628,8 @@ func set_next(on: bool) -> void:
 		_next_tag.visible = false
 
 
-## 지금 실행 중인 블록(§6.2 ② "1.04배로 커짐 80 ms"): 머리의 **그림만** 가운데를 중심으로 커진다 — 최소 크기 · 이웃 배치는 바뀌지 않는다. now = 움직임 없이
+## 지금 실행 중인 블록(§6.2 ② "1.04배로 커짐 80 ms"): 머리의 **그림만** 가운데를 중심으로 커진다(Part.apply_grow) — 최소 크기 · 이웃 배치 · 누르는 자리는
+## 바뀌지 않고, 다시 그리지도 않는다. now = 움직임 없이
 func set_lively(on: bool, now: bool = false) -> void:
 	if head == null:
 		return
@@ -1629,19 +1637,18 @@ func set_lively(on: bool, now: bool = false) -> void:
 	var to: float = GROW_SCALE if on else 1.0
 	if _grow_tween != null and _grow_tween.is_valid():
 		_grow_tween.kill()
-	if is_equal_approx(_grow, to):
+	if is_equal_approx(head.grow, to):
 		return
 	if now or not is_inside_tree():
 		_set_grow(to)
 		return
 	_grow_tween = create_tween()
-	_grow_tween.tween_method(_set_grow, _grow, to, GROW_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_grow_tween.tween_method(_set_grow, head.grow, to, GROW_SEC).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func _set_grow(v: float) -> void:
-	_grow = v
-	head.pivot_offset_ratio = Vector2(0.5, 0.5)
-	head.scale = Vector2.ONE * v
+	head.grow = v
+	head.apply_grow()
 
 
 ## 커진 머리가 원래 칸 밖으로 나가는 몫(가로 · 세로 한쪽 — 꼬리표가 비켜 놓인다). 커지는 도중에도 끝 크기로 센다
@@ -1780,8 +1787,6 @@ func _notification(what: int) -> void:
 		return
 	var hs: Vector2 = head.get_combined_minimum_size()
 	fit_child_in_rect(head, Rect2(Vector2.ZERO, hs))
-	if _grow != 1.0:
-		head.scale = Vector2.ONE * _grow                    # (P8-E) 칸 맞추기는 배율을 1로 되돌린다
 	var y: float = hs.y + badge_gap
 	for i: int in range(lists.size()):
 		if i > 0 and band != null:
