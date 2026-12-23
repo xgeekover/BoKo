@@ -6,7 +6,7 @@
   "note": "스튜디오(STUDIO.md · ADR-0029) 스테이지 글 — 이름 낱말 · 미션 한 줄 · 힌트 · 안 되는 까닭. 화면 글은 studio_list.json · studio_editor.json",
   "messages": {
     "core.studio.title": "{look} {place}",
-    "core.studio.untitled": "Unnamed board",
+    "core.studio.untitled": "Unnamed stage",
     "core.studio.look.sparkly": "Sparkly",
     "core.studio.look.winding": "Winding",
     "core.studio.look.secret": "Secret",

@@ -86,7 +86,7 @@ func _init(storage: SaveStoragePort, shelf: StudioShelfPort, save: SaveManager, 
 	_runner = HeadlessRunner.new(blocks, mechanics)
 	if _stages != null:
 		_stages.stage_evaluated.connect(_on_stage_evaluated)
-		_stages.stage_opened.connect(func(session: StageSession) -> void: _play_session = session if session.is_studio else null)
+		_stages.stage_opened.connect(_on_stage_opened)                # 람다를 쓰지 않는다 — 신호가 쥔 람다가 이 서비스를 붙잡아 앱이 꺼질 때까지 남는다
 		_stages.stage_closed.connect(_on_stage_closed)
 
 
@@ -420,6 +420,9 @@ func adopt_better() -> Result:
 		return Result.failure_code(&"studio_not_solved", "there is no better solution")
 	current.solution = better_solution
 	better_solution = {}
+	if _play_session != null and not _play_session.is_closed():      # 열려 있는 퍼즐도 새 기준으로 별을 준다(「다시 하기」)
+		var issues: Array[SchemaIssue] = []
+		_play_session.stage = StageDefinition.parse(current.stage_dict(), issues, StudioStageBuilder.NAMESPACE)
 	return _write_now()
 
 
@@ -442,6 +445,10 @@ func _on_stage_evaluated(result: StageResult, _grant: RewardGrant) -> void:
 		if _shorter(mine, current.solution):
 			better_solution = mine
 	_write_now()
+
+
+func _on_stage_opened(session: StageSession) -> void:
+	_play_session = session if session.is_studio else null
 
 
 ## 퍼즐을 떠남 — 하던 블록을 남긴다(다시 풀어 볼 때 그대로 놓인다)

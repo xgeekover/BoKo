@@ -131,6 +131,36 @@ func test_the_childs_blocks_wait_for_them() -> void:
 	assert_int((StudioStageBuilder.trim_program(s.studio.current.work, ["move_forward"])["main"] as Array).size()).is_equal(1)
 
 
+## 더 짧은 풀이로 별 기준을 바꾸면 열려 있는 퍼즐도 새 기준으로 센다(전에는 「다시 하기」가 옛 기준으로 별 셋을 줬다)
+func test_adopted_stars_count_at_once() -> void:
+	await _open()
+	var s: AppServices = _sh.services
+	s.game.open_studio()
+	await _sh.idle()
+	s.studio.create()
+	s.studio.current.solution = {"program": Kit.program([["move_forward", 2], ["move_forward", 3], ["turn_left"], ["move_forward", 4]]), "blocks": 4, "commands": 10}
+	s.studio.touch()
+	assert_bool(s.studio.finish(&"fun", &"maze").ok).is_true()
+	s.game.play_studio_stage(s.studio.playable_stage(StudioService.PLAY), {}, {})
+	await _sh.idle()
+	await _solve()                                                            # 3블록 — 기준 4보다 짧다
+	assert_dict(s.studio.better_solution).is_not_empty()
+	assert_bool(s.studio.adopt_better().ok).is_true()
+	assert_int(s.stage_manager.get_session().stage.par_blocks()).is_equal(3)
+	s.game.leave_stage()
+	await _sh.idle()
+
+
+## 서비스가 신호에 묶여 남지 않는다(조립을 풀면 사라진다)
+func test_the_service_goes_with_the_app() -> void:
+	var s: AppServices = TestServices.build({"core_data": CoreDataLoader.new()})
+	var ref: WeakRef = weakref(s.studio)
+	s.dispose()
+	s = null
+	await get_tree().process_frame
+	assert_bool(ref.get_ref() == null).is_true()
+
+
 func test_leaving_to_the_main_menu_still_works() -> void:
 	await _open()
 	var s: AppServices = _sh.services
