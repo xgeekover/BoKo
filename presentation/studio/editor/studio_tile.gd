@@ -1,9 +1,10 @@
 class_name StudioTile
 extends Button
-## 조각 타일 하나(ST-2): 위 = 그림, 아래 = 이름. 고른 타일 = 파란 테두리, 아직 못 만난 조각 = 흐린 그림 + 자물쇠(누를 수는 있다 — 어디서 만나는지 말한다).
+## 조각 타일 하나(ST-2): 위 = 그림, 아래 = 이름. 고른 타일 = 파란 테두리 + 옅은 파란 바탕(고대비에서는 테두리가 모두 진하므로 ✓도), 아직 못 만난 조각 = 흐린 그림 + 자물쇠(누를 수는 있다 — 어디서 만나는지 말한다).
 
 const EDGE: float = 6.0
 const LOCK_PX: float = 36.0
+const CHECK_PX: float = 30.0
 
 var piece: StringName = &""
 var picture: TextureRect = null
@@ -11,6 +12,7 @@ var caption: Label = null
 
 var _frame: Panel = null
 var _lock: TextureRect = null
+var _check: TextureRect = null
 var _locked: bool = false
 var _picked: bool = false
 var _dashed: bool = false                  # 빈 곳 — 하늘 위 점선 칸
@@ -38,6 +40,11 @@ func setup(p_piece: StringName) -> void:
 	add_child(_lock)
 	_frame = StudioLook.overlay_panel("Frame")
 	add_child(_frame)
+	_check = StudioLook.icon("check", CHECK_PX)
+	_check.name = "Check"
+	_check.visible = false
+	add_child(_check)
+	StudioLook.track_keys(self)
 	resized.connect(arrange)
 
 
@@ -97,6 +104,8 @@ func arrange() -> void:
 	caption.size = Vector2(size.x - 4.0, text_h)
 	_lock.position = r.get_center() - Vector2(LOCK_PX, LOCK_PX) * 0.5
 	_lock.size = Vector2(LOCK_PX, LOCK_PX)
+	_check.position = Vector2(size.x - CHECK_PX - EDGE, EDGE)
+	_check.size = Vector2(CHECK_PX, CHECK_PX)
 	queue_redraw()
 
 
@@ -110,10 +119,15 @@ func _style() -> void:
 		return
 	_styling = true
 	_frame.add_theme_stylebox_override("panel", StudioLook.picked_box(self, false) if _picked else StudioLook.edge_box(self))
-	caption.add_theme_color_override("font_color", StudioLook.color(self, &"ink_disabled" if _locked else &"ink"))
+	_check.visible = _picked and BlockView.is_high_contrast(self)
+	caption.add_theme_color_override("font_color", StudioLook.color(self, &"ink_soft" if _locked else &"ink"))      # 회색 바탕 위에서도 4.5 : 1(UX-R11)
 	for state: String in ["normal", "hover", "pressed"]:
 		if _locked:
 			add_theme_stylebox_override(state, get_theme_stylebox("disabled", "SecondaryButton"))
+		elif _picked:
+			var b := get_theme_stylebox(state, "SecondaryButton").duplicate() as StyleBoxFlat
+			b.bg_color = StudioLook.color(self, &"paper").lerp(StudioLook.color(self, &"brand_blue"), 0.14)
+			add_theme_stylebox_override(state, b)
 		else:
 			remove_theme_stylebox_override(state)
 	_styling = false

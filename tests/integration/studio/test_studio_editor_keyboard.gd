@@ -62,6 +62,27 @@ func test_every_control_is_reached_by_tab() -> void:
 			assert_bool(seen.has(c)).override_failure_message("page %d: Tab never reaches %s" % [page, _d.ed.get_path_to(c)]).is_true()
 
 
+## 도구를 Enter로 고르고 한 번 더 누르면 판으로 간다(도구는 든 채로). 마우스로 한 번 더 누르면 전처럼 내려놓는다. 지우개도 같다
+func test_the_same_key_again_goes_to_the_board() -> void:
+	var page: StudioBoardPage = _d.ed.board_page
+	for tool: StringName in [&"water", StudioPieces.ERASER]:
+		var b: Button = _d.ed.eraser_button if tool == StudioPieces.ERASER else page.tools.get_tile(tool)
+		for key: Key in [KEY_ENTER, KEY_SPACE]:
+			page.set_tool(&"wall")
+			await _tab_to(b)
+			await _d.key(key)
+			assert_str(String(page.get_tool())).is_equal(String(tool))
+			assert_object(_focus()).is_same(b)
+			if tool != StudioPieces.ERASER:
+				assert_str(_d.status()).is_equal("core.studio.line.to_board")
+			await _d.key(key)
+			assert_object(_focus()).is_same(_d.canvas())
+			assert_bool(_d.canvas().has_focus(true)).is_true()
+			assert_str(String(page.get_tool())).is_equal(String(tool))
+		await _d.press(b)
+		assert_str(String(page.get_tool())).override_failure_message("a mouse press did not put %s down" % tool).is_equal("")
+
+
 ## 키보드만으로 4×3 판: 크기 줄이기 · 벽 · 보석 · 스위치 · 다리 잇기 · 지우기 → 목표 끄기 → 풀어 보기
 func test_a_small_board_is_made_without_a_mouse() -> void:
 	var b: StudioBoard = _d.board()

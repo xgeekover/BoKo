@@ -90,11 +90,23 @@ func click(at: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	await frames(2)
 
 
+## 쪽을 바꾼 바로 뒤에는 막대 단추가 쉰다(두 번 누르기 막기) — 아이가 다음 단추를 찾는 시간만큼 기다린다
+func rested() -> void:
+	while is_instance_valid(ed) and ed.is_resting():
+		await suite.get_tree().process_frame
+
+
 func press(c: Control) -> void:
+	await rested()
 	await click(c.get_global_rect().get_center())
 
 
 func key(code: Key, ctrl: bool = false, shift: bool = false) -> void:
+	await rested()
+	await key_now(code, ctrl, shift)
+
+
+func key_now(code: Key, ctrl: bool = false, shift: bool = false) -> void:
 	for down: bool in [true, false]:
 		var ev := InputEventKey.new()
 		ev.keycode = code
@@ -131,6 +143,22 @@ func pick_tool(piece: StringName) -> void:
 	if ed.board_page.tools.get_tab() != tab:
 		await press(ed.board_page.tools.get_tab_button(tab))
 	await press(ed.board_page.tools.get_tile(piece))
+
+
+## 서비스가 이 판을 풀 길을 다 찾아볼 때까지(Main의 poll) + 화면이 그 답을 말할 때까지
+func way_is_known() -> StringName:
+	await frames(2)
+	while s.studio.way() == StudioSolver.LOOKING:
+		await suite.get_tree().process_frame
+	await frames(2)
+	return s.studio.way()
+
+
+## 읽는 말이 머무는 시간을 보낸다
+func wait_ms(ms: int) -> void:
+	var t0: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < ms:
+		await suite.get_tree().process_frame
 
 
 func status() -> String:

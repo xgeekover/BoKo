@@ -68,8 +68,11 @@ func _style() -> void:
 		b.content_margin_left = 10.0 if _tight else 18.0
 		b.content_margin_right = 12.0 if _tight else 20.0
 		add_theme_stylebox_override(state, b)
-	var ring: StyleBoxFlat = ThemeFactory.focus_ring_box(StudioLook.color(self, &"ink"), 3, true)
-	ring.set_corner_radius_all(UiTokens.TARGET_MIN / 2 + 3)
+	# 초점 테두리는 칩에서 조금 떨어뜨린다 — 지금 걸음의 파란 칩(고대비 = 남색)에 붙이면 검은 테두리가 묻힌다
+	var ring_px: int = get_theme_constant(&"focus_px", UiTokens.PALETTE_TYPE) if has_theme_constant(&"focus_px", UiTokens.PALETTE_TYPE) else 3
+	var ring: StyleBoxFlat = ThemeFactory.focus_ring_box(StudioLook.color(self, &"ink"), ring_px, true)
+	ring.set_expand_margin_all(float(ring_px) + 2.0)
+	ring.set_corner_radius_all(UiTokens.TARGET_MIN / 2 + ring_px + 2)
 	add_theme_stylebox_override("focus", ring)
 	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		add_theme_color_override(c, ink)

@@ -98,9 +98,14 @@ func show_blocks(icons: PackedStringArray, used: Array[bool]) -> void:
 		r.visible = i < icons.size()
 		if r.visible:
 			r.texture = load(icons[i]) as Texture2D
-			r.modulate.a = 1.0 if used[i] else 0.35
+			r.modulate.a = 1.0 if used[i] else StudioLook.DIM
 	_blocks.visible = not icons.is_empty()
 	arrange()
+
+
+## 블록 그림의 지금 투명도(시험 · 진단)
+func block_alphas() -> Array:
+	return _blocks.get_children().filter(func(n: Node) -> bool: return (n as Control).visible).map(func(n: Node) -> float: return (n as Control).modulate.a)
 
 
 func is_on() -> bool:
@@ -177,7 +182,7 @@ func _style() -> void:
 	if not is_inside_tree():
 		return
 	_styling = true
-	_title.add_theme_color_override("font_color", StudioLook.color(self, &"ink_disabled" if _blocked else &"ink"))
+	_title.add_theme_color_override("font_color", StudioLook.color(self, &"ink_soft" if _blocked else &"ink"))
 	var fill: Color = StudioLook.color(self, &"program_bg")
 	if _blocked:
 		fill = StudioLook.color(self, &"paper").lerp(StudioLook.color(self, &"disabled_bg"), 0.6)

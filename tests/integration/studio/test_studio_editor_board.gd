@@ -342,6 +342,27 @@ func test_link_mode() -> void:
 	assert_int(b.links_of(sw).size()).is_equal(2)
 
 
+## 「선물 바꾸기」를 거듭 눌러도 말 칩은 지금 맞는 말: 줄 것이 없어져 목표가 꺼짐 → 지금 모자란 것 → 다시 있으면 보통 안내
+func test_changing_the_gift_never_leaves_a_stale_line() -> void:
+	await _d.open(self)
+	var b: StudioBoard = _d.board()
+	b.place_entity(Vector2i(1, 1), &"package")
+	b.place_entity(Vector2i(2, 2), &"npc")
+	await _d.frames(2)
+	await _d.pick_tool(&"npc")
+	await _d.click_cell(Vector2i(2, 2))
+	var act: Button = _d.ed.board_page.card.act_button
+	await _d.press(act)                                        # 보석을 바란다 — 판에 없다
+	assert_str(_d.status()).is_equal("core.studio.dropped.friend")
+	await _d.press(act)                                        # 열쇠를 바란다 — 역시 없다. 목표는 이미 꺼져 있다
+	assert_str(_d.status()).is_equal("core.studio.sub.need_gift")
+	assert_str(_d.ed.get_status_text()).contains(tr("core.mechanic.key.name"))
+	await _d.press(act)                                        # 다시 소포
+	assert_bool(b.is_goal_on(&"friend")).is_true()
+	assert_str(_d.status()).is_equal("core.studio.line.place")
+	assert_str(tr("core.studio.line.link") + tr("core.studio.line.card_switch")).contains("컨베이어")
+
+
 ## 접힌 다리는 게임에서 안 보인다 → 고치기 화면에서는 반투명으로 펴서 그리고, 펴 두면 보통으로 그린다
 func test_a_folded_bridge_is_drawn_as_a_ghost() -> void:
 	await _d.open(self)
@@ -370,11 +391,80 @@ func test_a_locked_piece_says_where_to_meet_it() -> void:
 		var tile: StudioTile = page.tools.get_tile(piece)
 		assert_bool(tile.is_visible_in_tree() and tile.is_locked()).override_failure_message("%s is not shown as locked" % piece).is_true()
 		await _d.press(tile)
-		assert_str(_d.status()).is_equal("core.studio.line.meet")
+		assert_str(_d.status()).is_equal("core.studio.line.meet_piece")
 		var world: String = tr(_d.s.studio.meet_world_key(StudioPieces.lock_of(piece)))
 		assert_str(_d.ed.get_status_text()).contains(world)
 		assert_str(String(page.get_tool())).is_equal("wall")
 	assert_bool(page.tools.get_tile(&"coin").is_locked()).is_false()
+	# 흔들림이 끝나면 제자리 — 거듭 눌러도 자리가 밀리지 않는다
+	var tile2: StudioTile = page.tools.get_tile(&"raise")
+	await _d.wait_ms(400)
+	var home: Vector2 = tile2.position
+	for i: int in range(3):
+		await _d.press(tile2)
+		await _d.wait_ms(60)
+	await _d.wait_ms(400)
+	assert_vector(tile2.position).is_equal(home)
+
+
+## 첫 미션만 끝낸 아이(앞으로 가기 · 왼쪽 · 오른쪽 돌기)도 놀 만한 판을 만든다: 땅 다섯 · 코인 · 장애물 · 컨베이어. 나머지는 자물쇠 + 어디서 열리는지
+func test_a_child_after_the_first_mission_can_build() -> void:
+	await _d.open(self, ["move_forward", "turn_left", "turn_right"] as Array[String])
+	var b: StudioBoard = _d.board()
+	var page: StudioBoardPage = _d.ed.board_page
+	var free: Dictionary = {&"wall": Vector2i(1, 1), &"water": Vector2i(2, 1), &"void": Vector2i(3, 1), &"goal": Vector2i(4, 1), &"coin": Vector2i(1, 3), &"obstacle": Vector2i(2, 3),
+			&"conveyor": Vector2i(3, 3)}
+	for piece: StringName in free.keys():
+		await _d.pick_tool(piece)
+		await _d.click_cell(free[piece])
+	for piece2: StringName in free.keys():
+		var there: String = String(b.entity_at(free[piece2]).get("type", b.tile_at(free[piece2])))
+		assert_str(there).override_failure_message("%s could not be placed" % piece2).is_equal(String(piece2))
+	assert_str(String(await _d.way_is_known())).is_equal("yes")
+	for tab: StringName in StudioPieces.TABS:
+		await _d.press(page.tools.get_tab_button(tab))
+		for piece3: StringName in StudioPieces.in_tab(tab):
+			var open: bool = free.has(piece3) or piece3 == &"ground" or piece3 == StudioPieces.START
+			assert_bool(page.tools.get_tile(piece3).is_locked()).override_failure_message("%s lock" % piece3).is_equal(not open)
+			if not open:
+				await _d.press(page.tools.get_tile(piece3))
+				assert_str(_d.status()).is_equal("core.studio.line.meet_piece")
+				_assert_words("meet_piece")
+
+
+## 구멍 타일의 이름은 퍼즐과 같은 「구멍」. 구름 · 다리를 땅에 놓으면 구멍이 있는 「땅」 탭을 잠깐 반짝여 준다(움직임 줄이기면 테두리만)
+func test_a_refused_cloud_points_to_the_land_tab() -> void:
+	await _d.open(self)
+	var tools: StudioPalettePanel = _d.ed.board_page.tools
+	assert_str(AutoFit.shown_text(tools.get_tile(&"void").caption)).is_equal("구멍")
+	for reduced: bool in [false, true]:
+		_d.s.settings.set_value(&"accessibility", &"reduce_motion", reduced)
+		for piece: StringName in [&"timed_platform", &"bridge"]:
+			await _d.pick_tool(piece)
+			assert_str(String(tools.get_hinted_tab())).is_equal("")
+			await _d.click_cell(Vector2i(2, 2))
+			assert_str(String(tools.get_hinted_tab())).override_failure_message("%s does not point to the land tab" % piece).is_equal("land")
+			var grown: float = 1.0
+			while tools.get_hinted_tab() != &"":
+				await _d.frames(1)
+				grown = maxf(grown, tools.get_tab_button(&"land").scale.x)
+			assert_bool(grown > 1.01).is_equal(not reduced)
+	await _d.pick_tool(&"gem")
+	await _d.click_cell(_d.board().get_start())                # 다른 까닭은 탭을 가리키지 않는다
+	assert_str(String(tools.get_hinted_tab())).is_equal("")
+
+
+## 고대비: 고른 타일은 테두리 색만이 아니라 바탕과 ✓로도 다르다
+func test_the_picked_tile_stands_out_in_high_contrast() -> void:
+	await _d.open(self)
+	var tools: StudioPalettePanel = _d.ed.board_page.tools
+	for hc: bool in [false, true]:
+		await _d.use_locale("ko", "normal", hc)
+		var picked: StyleBoxFlat = tools.get_tile(&"wall").get_theme_stylebox("normal") as StyleBoxFlat
+		var other: StyleBoxFlat = tools.get_tile(&"water").get_theme_stylebox("normal") as StyleBoxFlat
+		assert_bool(picked.bg_color.is_equal_approx(other.bg_color)).override_failure_message("hc=%s: same fill" % hc).is_false()
+		assert_bool((tools.get_tile(&"wall").find_child("Check", true, false) as Control).visible).is_equal(hc)
+		assert_bool((tools.get_tile(&"water").find_child("Check", true, false) as Control).visible).is_false()
 
 
 ## 판 크기 카드: 3 ~ 8칸. 줄여서 사라진 것은 되돌리기로 돌아온다
@@ -419,6 +509,93 @@ func test_dropped_goal_and_stale_solution_are_said() -> void:
 	await _d.click_cell(Vector2i(5, 0))
 	assert_bool(_d.board().is_goal_on(&"flag")).is_false()
 	assert_str(_d.status()).is_equal("core.studio.dropped.flag")
+
+
+## 풀 길이 없는 판: 다 찾아본 뒤 까닭을 조용히 한 번 말한다. 고치기도 「다음」도 막지 않고, 같은 까닭은 풀 수 있게 될 때까지 1쪽에서 되풀이하지 않는다
+func test_a_dead_board_is_told_once_and_never_blocks() -> void:
+	await _d.open(self)
+	var b: StudioBoard = _d.board()
+	await _d.pick_tool(&"wall")
+	await _d.click_cell(Vector2i(4, 0))
+	assert_str(String(await _d.way_is_known())).is_equal("yes")
+	assert_str(_d.status()).is_equal("core.studio.line.paint")
+	await _d.click_cell(Vector2i(5, 1))                        # 깃발이 갇혔다
+	assert_str(String(await _d.way_is_known())).is_equal("no")
+	assert_str(_d.status()).is_equal("core.studio.problem.no_way")
+	_assert_words("no_way")
+	await _d.click_cell(Vector2i(1, 1))                        # 계속 고친다 — 여전히 막혔지만 다시 말하지 않는다
+	assert_str(String(b.tile_at(Vector2i(1, 1)))).is_equal("wall")
+	assert_str(String(await _d.way_is_known())).is_equal("no")
+	assert_str(_d.status()).is_equal("core.studio.line.paint")
+	await _d.press(_d.ed.primary_button)                       # 「다음」은 된다. 2쪽은 지금 맞는 말
+	assert_int(_d.ed.get_page()).is_equal(StudioEditorScreen.Page.GOALS)
+	assert_str(_d.status()).is_equal("core.studio.problem.no_way")
+	_d.ed.say("core.studio.line.solve_next")
+	await _d.press(_d.ed.primary_button)                       # 「풀어 보기」는 까닭을 말한다
+	assert_str(_d.status()).is_equal("core.studio.problem.no_way")
+	assert_str(String(GameState.flow_name(_d.s.game.get_state()))).is_equal("studio")
+	await _d.press(_d.ed.to_board_button)
+	await _d.pick_tool(&"ground")
+	await _d.click_cell(Vector2i(5, 1))                        # 길을 열었다가
+	assert_str(String(await _d.way_is_known())).is_equal("yes")
+	await _d.pick_tool(&"water")
+	await _d.click_cell(Vector2i(5, 1))                        # 다시 막으면 다시 말한다
+	await _d.way_is_known()
+	assert_str(_d.status()).is_equal("core.studio.problem.no_way")
+
+
+## 까닭이 여럿일 때 짐작 가는 것 하나: 이어지지 않은 다리. 방금 한 거절 · 알림은 읽을 동안 덮지 않는다
+func test_an_unlinked_bridge_is_named_after_the_line_was_read() -> void:
+	await _d.open(self)
+	var b: StudioBoard = _d.board()
+	for y: int in range(5):
+		b.place_tile(Vector2i(3, y), &"water")
+	b.place_entity(Vector2i(3, 2), &"bridge")
+	await _d.frames(1)
+	await _d.pick_tool(&"gem")
+	await _d.click_cell(b.get_start())                         # 거절 — 길 찾기의 답이 곧 와도
+	assert_str(_d.status()).is_equal("core.studio.no.start_here")
+	assert_str(String(await _d.way_is_known())).is_equal("no")
+	assert_str(_d.status()).is_equal("core.studio.no.start_here")
+	await _d.wait_ms(int(StudioEditorScreen.LINE_HOLD_SEC * 1000.0) + 50)
+	assert_str(_d.status()).is_equal("core.studio.problem.no_link")
+
+
+## 끄는 동안에는 말을 끼워 넣지 않는다 — 손을 뗀 뒤에
+func test_a_drag_is_not_interrupted_by_the_dead_board_line() -> void:
+	await _d.open(self)
+	await _d.pick_tool(&"wall")
+	var frozen: Array[Vector2] = [_d.at_cell(Vector2i(4, 0)), _d.canvas().global_position + _frozen_center(Vector2i(4, 1)), _d.canvas().global_position + _frozen_center(Vector2i(5, 1))]
+	_d.mouse(frozen[0], true)
+	_d.move(frozen[1], true)
+	_d.move(frozen[2], true)
+	assert_str(String(await _d.way_is_known())).is_equal("no")
+	await _d.wait_ms(100)
+	assert_str(_d.status()).is_equal("core.studio.line.paint")
+	_d.mouse(frozen[2], false)
+	await _d.frames(2)
+	assert_str(_d.status()).is_equal("core.studio.problem.no_way")
+	assert_int(_d.board().count_tiles(&"wall")).is_equal(3)
+
+
+## 되돌려서 아까 풀이가 다시 통하면 기쁘게 말한다. 완성한 스테이지면 별도 그대로라고
+func test_undo_that_brings_the_solution_back_is_said() -> void:
+	await _d.open(self)
+	const Kit := preload("res://tests/support/studio_kit.gd")
+	var doc: StudioDoc = _d.s.studio.current
+	doc.solution = {"program": Kit.fresh_solution(), "blocks": 3, "commands": 11}
+	assert_str(String(_d.s.studio.touch())).is_equal("kept")
+	for ready: bool in [false, true]:
+		if ready:
+			assert_bool(_d.s.studio.finish(&"rainbow", &"cave").ok).is_true()
+		await _d.pick_tool(&"wall") if not ready else await _d.pick_tool(&"water")
+		await _d.click_cell(Vector2i(5, 2))
+		assert_str(_d.status()).is_equal("core.studio.line.board_changed")
+		assert_bool(doc.is_ready()).is_false()
+		await _d.press(_d.ed.undo_button)
+		assert_str(_d.status()).is_equal("core.studio.line.restored_stars" if ready else "core.studio.line.restored")
+		assert_bool(doc.is_ready()).is_equal(ready)
+		assert_int(_d.ed.chips[2].get_look()).is_equal(StudioStepChip.Look.DONE)
 
 
 ## 저장이 안 되면 토스트 한 번(계속 안 되는 동안 다시 띄우지 않는다). 다시 됐다가 또 안 되면 또 한 번

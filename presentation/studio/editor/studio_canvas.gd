@@ -5,6 +5,18 @@ extends Control
 ## 자리 셈은 모두 StudioProjection(논리 px)이다. SubViewport 화소 수(render_size)는 그림의 선명도일 뿐 누르는 자리와 무관하다.
 ## 카드가 열리면 판을 왼쪽으로 필요한 만큼만 밀어 카드가 판을 가리지 않게 한다(ST-3).
 
+## 키보드 초점 테두리(맨 위에 그린다). 마우스로 얻은 숨은 초점에는 그리지 않는다
+class Ring:
+	extends Control
+
+	func is_drawing() -> bool:
+		return get_parent_control().has_focus(true)
+
+	func _draw() -> void:
+		if is_drawing():
+			draw_style_box(get_parent_control().get_theme_stylebox(&"focus"), Rect2(Vector2.ZERO, size))
+
+
 signal pressed_at(cell: Vector2i)          # 왼쪽 누름 · Space · Enter
 signal dragged_to(cell: Vector2i)          # 누른 채 다른 칸으로(건너뛴 칸도 차례로)
 signal released()
@@ -33,6 +45,8 @@ var _viewport: SubViewport = null
 var _texture: TextureRect = null
 var _frame: Panel = null
 var _marks: Control = null
+var _ring: Ring = null
+var _styling: bool = false
 var _batch := CanvasBatch.new()
 var _to := StudioProjection.new()          # 가야 할 자리
 var _now := StudioProjection.new()         # 지금 그린 자리(밀리는 동안 다르다)
@@ -81,9 +95,15 @@ func setup(services: AppServices) -> void:
 	UiBuild.full_rect(_marks)
 	_marks.draw.connect(_draw_marks)
 	add_child(_marks)
+	_ring = Ring.new()
+	_ring.name = "FocusRing"
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiBuild.full_rect(_ring)
+	add_child(_ring)
 	resized.connect(_on_resized)
-	focus_entered.connect(_marks.queue_redraw)
-	focus_exited.connect(_marks.queue_redraw)
+	for s: Signal in [focus_entered, focus_exited]:
+		s.connect(_marks.queue_redraw)
+		s.connect(_ring.queue_redraw)
 
 
 func _ready() -> void:
@@ -101,7 +121,7 @@ func _exit_tree() -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_THEME_CHANGED:
-			if _frame != null:
+			if _ring != null and not _styling:
 				_style()
 		NOTIFICATION_MOUSE_EXIT:
 			_hovering = false
@@ -315,6 +335,7 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.is_pressed():
 		if not has_focus(true):
 			grab_focus()                                 # 마우스로 얻은 초점은 숨어 있다 — 키보드를 쓰기 시작하면 테두리를 보인다
+			_ring.queue_redraw()
 		_on_key(event as InputEventKey)
 
 
@@ -344,6 +365,7 @@ func _on_button(b: InputEventMouseButton) -> void:
 			_end_stroke()
 		return
 	grab_focus(true)
+	_ring.queue_redraw()
 	var cell: Variant = _now.pick(b.position)
 	if cell == null:
 		missed.emit()
@@ -400,6 +422,13 @@ func _style() -> void:
 	var hc: bool = BlockView.is_high_contrast(self)
 	var edge: Color = StudioLook.color(self, &"ink") if hc else sky.darkened(0.22)
 	_frame.add_theme_stylebox_override("panel", StudioLook.box(sky, edge, FRAME_PX, UiTokens.RADIUS_L))
+	var px: int = get_theme_constant(&"focus_px", UiTokens.PALETTE_TYPE) if has_theme_constant(&"focus_px", UiTokens.PALETTE_TYPE) else 3
+	var ring: StyleBoxFlat = ThemeFactory.focus_ring_box(StudioLook.color(self, &"ink"), px, false)
+	ring.set_corner_radius_all(UiTokens.RADIUS_L)
+	_styling = true
+	add_theme_stylebox_override("focus", ring)
+	_styling = false
+	_ring.queue_redraw()
 	_marks.queue_redraw()
 
 
@@ -417,10 +446,6 @@ func _draw_marks() -> void:
 		_draw_ring(_selected as Vector2i, &"brand_blue", true)
 	if (_hovering or has_focus()) and _cursor != _selected:
 		_draw_ring(_cursor, &"brand_blue" if _selected == null else &"ink", false)
-	if has_focus(true) and has_theme_stylebox(&"focus", &"Button"):
-		var ring: StyleBox = ThemeFactory.focus_ring_box(StudioLook.color(self, &"ink"), get_theme_constant(&"focus_px", UiTokens.PALETTE_TYPE), false)
-		(ring as StyleBoxFlat).set_corner_radius_all(UiTokens.RADIUS_L)
-		_marks.draw_style_box(ring, Rect2(Vector2.ZERO, size))
 
 
 ## 칸 테두리: 흰 밑테두리 위에 색 테두리(물 · 풀 · 바위 어디서나 보이게)

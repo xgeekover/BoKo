@@ -11,8 +11,8 @@ const ERASER: StringName = &"eraser"
 
 const TABS: Array[StringName] = [&"land", &"items", &"machines"]
 const TAB_ICONS: Dictionary = {&"land": "studio_land", &"items": "studio_items", &"machines": "studio_machines"}
-## 게임 속 이름과 다르게 부르는 것(깃발 = 메커닉 「목표」 · 구름 = 영어가 길다)
-const OWN_NAMES: Dictionary = {&"goal": "core.studio.piece.goal", &"start": "core.studio.piece.start", &"raise": "core.studio.piece.raise",
+## 게임 속 이름과 다르게 부르는 것(깃발 = 메커닉 「목표」 · 구멍 = 메커닉 「빈 곳」 — 아이는 빈 풀밭으로 읽고, 퍼즐도 구멍이라고 한다 · 구름 = 영어가 길다)
+const OWN_NAMES: Dictionary = {&"goal": "core.studio.piece.goal", &"void": "core.studio.piece.void", &"start": "core.studio.piece.start", &"raise": "core.studio.piece.raise",
 		&"lower": "core.studio.piece.lower", &"timed_platform": "core.studio.piece.cloud", &"eraser": "core.studio.btn.eraser"}
 ## 3D 그림(StudioPieceSheet)을 아직 그리지 않은 첫 순간과 그림을 그리지 못하는 실행(headless)에 보일 그림
 const STAND_INS: Dictionary = {&"goal": "flag", &"start": "face", &"raise": "editor/up", &"lower": "editor/down", &"gem": "gem", &"coin": "coin",
