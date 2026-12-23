@@ -2,6 +2,10 @@ class_name StudioLook
 extends RefCounted
 ## 고치기 화면의 그림 도우미: 아이콘 · 테마 색 묶음에서 만든 상자. 색 숫자는 여기에도 없다 — UiTokens.PALETTE_TYPE에서 읽어 고대비를 따라간다.
 
+const BY_KEY: StringName = &"studio_by_key"
+## 꺼진 것의 그림 투명도 — 줄 바탕과 3 : 1보다 또렷하게(UX-R11 그림 몫)
+const DIM: float = 0.6
+
 
 static func icon(icon_name: String, px: float) -> TextureRect:
 	var r := TextureRect.new()
@@ -46,6 +50,17 @@ static func fit_button(b: Button, wanted: Vector2) -> bool:
 	b.clip_text = true
 	b.size = wanted
 	return AutoFit.fit_button(b)
+
+
+## 단추를 마지막으로 누른 것이 키보드였나를 적어 둔다(pressed 신호는 알려 주지 않는다)
+static func track_keys(b: Button) -> void:
+	b.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventKey or e is InputEventMouseButton:
+			b.set_meta(BY_KEY, e is InputEventKey))
+
+
+static func was_key(b: Button) -> bool:
+	return bool(b.get_meta(BY_KEY, false))
 
 
 ## 고르지 않은 타일의 옅은 테두리(흰 칸 위의 흰 타일이 묻히지 않게)

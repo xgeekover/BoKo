@@ -2,13 +2,14 @@ class_name StudioPalettePanel
 extends Control
 ## 오른쪽 도구 칸(ST-2 · ST-3): 탭 셋(땅 · 물건 · 기계) + 조각 타일 3열. 고르면 tool_picked만 보낸다 — 잠긴 조각을 누르면 locked_pressed.
 
-signal tool_picked(piece: StringName)
+signal tool_picked(piece: StringName, by_key: bool)
 signal locked_pressed(piece: StringName)
 
 const COLUMNS: int = 3
 const GAP: float = 12.0
 const TAB_H: float = 64.0
 const TAB_ICON: int = 32
+const HINT_SEC: float = 1.2
 const TILE_BASE: Dictionary = {"compact": Vector2(112.0, 112.0), "regular": Vector2(144.0, 144.0)}
 
 var _services: AppServices = null
@@ -19,6 +20,8 @@ var _tiles: Dictionary = {}                 # 조각 → StudioTile
 var _sheet: StudioPieceSheet = null
 var _tab: StringName = StudioPieces.TABS[0]
 var _tool: StringName = StudioPieces.LOOK
+var _hint: Panel = null                     # 「여기 있어」 — 탭 둘레의 주황 테두리(안 된 칸의 테두리와 같은 색)
+var _hint_tween: Tween = null
 var _mode: String = "compact"
 
 
@@ -41,6 +44,10 @@ func setup(services: AppServices) -> void:
 		var f: Panel = StudioLook.overlay_panel("Picked")
 		b.add_child(f)
 		_tab_frames[tab] = f
+	_hint = StudioLook.overlay_panel("Hint")
+	_hint.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_hint.visible = false
+	add_child(_hint)
 	for tab2: StringName in StudioPieces.TABS:
 		for piece: StringName in StudioPieces.in_tab(tab2):
 			var t := StudioTile.new()
@@ -63,6 +70,29 @@ func show_tab(tab: StringName) -> void:
 		(_tab_frames[t] as Panel).visible = t == tab
 	for piece: StringName in _tiles.keys():
 		(_tiles[piece] as StudioTile).visible = StudioPieces.in_tab(tab).has(piece)
+
+
+## 그 탭을 잠깐 반짝인다(구름 · 다리를 놓을 구멍은 땅 탭에 있다). 움직임 줄이기면 테두리만
+func hint_tab(tab: StringName, reduced: bool) -> void:
+	var b: Button = _tabs[tab]
+	_hint.position = b.position - Vector2(4.0, 4.0)
+	_hint.size = b.size + Vector2(8.0, 8.0)
+	_hint.visible = true
+	if _hint_tween != null:
+		_hint_tween.kill()
+	_hint_tween = create_tween()
+	_hint_tween.tween_interval(HINT_SEC)
+	_hint_tween.tween_callback(_hint.hide)
+	b.scale = Vector2.ONE
+	UiMotion.pulse(b, reduced, 1)
+
+
+## 지금 반짝이는 탭(시험 · 진단). 없으면 &""
+func get_hinted_tab() -> StringName:
+	for tab: StringName in _tabs.keys():
+		if _hint.visible and _hint.position.is_equal_approx((_tabs[tab] as Button).position - Vector2(4.0, 4.0)):
+			return tab
+	return &""
 
 
 func get_tab() -> StringName:
@@ -143,6 +173,7 @@ func _notification(what: int) -> void:
 		_back.add_theme_stylebox_override("panel", get_theme_stylebox("panel", "CardPanel"))
 		for f: Panel in _tab_frames.values():
 			f.add_theme_stylebox_override("panel", StudioLook.picked_box(self, true))
+		_hint.add_theme_stylebox_override("panel", StudioLook.box(Color(1, 1, 1, 0), StudioLook.color(self, &"oops_line"), 5, UiTokens.RADIUS_M + 6))
 
 
 func _tile_size(mode: String) -> Vector2:
@@ -173,4 +204,4 @@ func _on_tile(piece: StringName) -> void:
 	if (_tiles[piece] as StudioTile).is_locked():
 		locked_pressed.emit(piece)
 	else:
-		tool_picked.emit(piece)
+		tool_picked.emit(piece, StudioLook.was_key(_tiles[piece]))

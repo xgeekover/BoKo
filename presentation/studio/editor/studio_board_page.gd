@@ -64,6 +64,11 @@ func setup(services: AppServices, doc: StudioDoc) -> void:
 	refresh()
 
 
+## 지금 끌어서 칠하는 중인가(화면이 말을 끼워 넣지 않게)
+func is_painting() -> bool:
+	return _painting
+
+
 func bind_ui(ui: UIManager) -> void:
 	_ui = ui
 
@@ -305,11 +310,19 @@ func _link(cell: Vector2i) -> void:
 func _on_act(action: StringName) -> void:
 	if _selected == null:
 		return
+	goal_was_dropped = false
 	var why: StringName = _doc.board.act(_selected, action)
 	if why != &"":
 		_refuse(_selected, why)
+		return
+	_sound(&"core.sfx.param_change")
+	if goal_was_dropped:
+		return
+	var gift: StringName = _doc.board.missing_gift() if action == StudioBoard.ACT_WANT else &""
+	if gift != &"":                                      # 아까 한 말("줄 것이 없어서 껐어")은 이제 맞지 않다 — 지금 모자란 것을 말한다
+		said.emit("core.studio.sub.need_gift", {"item": StudioPieces.name_key(gift)}, PackedStringArray(["item"]))
 	else:
-		_sound(&"core.sfx.param_change")
+		say_hint()
 
 
 func _on_link_toggle() -> void:
@@ -339,23 +352,35 @@ func _on_resize(change: Vector2i) -> void:
 		_sound(&"core.sfx.param_change")
 
 
-func _on_tool_picked(piece: StringName) -> void:
+## 고른 것을 다시 누르면: 마우스 = 도구를 내려놓기, 키보드 = 판으로 가기(타일에서 판까지 Tab을 여러 번 누르지 않게)
+func _on_tool_picked(piece: StringName, by_key: bool) -> void:
+	if by_key and piece == _tool:
+		go_to_board()
+		return
 	set_tool(StudioPieces.LOOK if piece == _tool else piece)
+	if by_key:
+		_say("core.studio.line.to_board")
+
+
+func go_to_board() -> void:
+	canvas.grab_focus()
+	say_hint()
 
 
 ## 아직 못 만난 조각: 어디서 만나는지 말한다(꾸중 없이)
 func _on_locked(piece: StringName) -> void:
-	say_where_to_meet(_services, StudioPieces.lock_of(piece), said)
+	say_where_to_meet(_services, StudioPieces.lock_of(piece), "core.studio.line.meet_piece", said)
 	UiMotion.shake(tools.get_tile(piece), _reduce_motion())
 	_sound(&"core.sfx.block_reject")
 
 
-static func say_where_to_meet(services: AppServices, what: StringName, to: Signal) -> void:
+## key = 블록 묶음은 "먼저 만나", 조각은 "놀면 열려"(열쇠 · 문이 그 섬에 있는 것이 아니라 그것을 쓰는 블록이 그 섬에 있다)
+static func say_where_to_meet(services: AppServices, what: StringName, key: String, to: Signal) -> void:
 	var world: String = services.studio.meet_world_key(what)
 	if world.is_empty():
 		to.emit("core.studio.line.meet_later", {}, PackedStringArray())
 	else:
-		to.emit("core.studio.line.meet", {"world": world}, PackedStringArray(["world"]))
+		to.emit(key, {"world": world}, PackedStringArray(["world"]))
 
 
 # ------------------------------------------------------------------------------------------------ 안쪽
@@ -364,6 +389,8 @@ func _refuse(cell: Vector2i, why: StringName) -> void:
 	canvas.shake_cell(cell)
 	_say("core.studio.no.%s" % why)
 	_sound(&"core.sfx.block_reject")
+	if why == &"needs_gap" or why == &"needs_void":
+		tools.hint_tab(&"land", _reduce_motion())
 
 
 func _type_at(cell: Vector2i) -> StringName:

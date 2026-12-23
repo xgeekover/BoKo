@@ -74,7 +74,6 @@ func test_longer_words_xx() -> void:
 				_d.ed.show_page(page)
 				await _d.frames(2)
 				_check_screen("xx %d %s page %d" % [window.x, text, page])
-				_check_status_now("xx %d %s page %d" % [window.x, text, page])
 	assert_int(_measured).is_greater(200)
 	assert_array(Array(_problems)).override_failure_message("\n".join(_problems)).is_empty()
 
@@ -89,6 +88,15 @@ func test_locked_rows_fit() -> void:
 		_d.ed.board_page.said.emit("core.studio.line.meet", {"world": _d.s.studio.meet_world_key(&"function")}, PackedStringArray(["world"]))
 		_check_status_now("locked %s %s" % [look[0], look[1]])
 	assert_array(Array(_problems)).override_failure_message("\n".join(_problems)).is_empty()
+
+
+## 영어 낱말: 장치 = device(말마다 machine으로 부르지 않는다), 구멍 = hole
+func test_english_words_are_the_same_everywhere() -> void:
+	await _d.open(self)
+	var messages: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://localization/en/studio_editor.json"))["messages"]
+	for key: String in messages.keys():
+		var text: String = String(messages[key]).to_lower()
+		assert_bool(text.contains("machine") or text.contains("gap")).override_failure_message("%s: %s" % [key, text]).is_false()
 
 
 ## 언어를 바꾸면 열린 화면의 글이 바로 바뀐다(말 칩 · 판 크기 단추 · 타일 · 카드)
@@ -121,6 +129,7 @@ func _check_screen(where: String) -> void:
 	_problems.append_array(UiCheck.min_size_problems(hits, _d.ed, where))
 	_problems.append_array(UiCheck.spacing_problems(hits, _d.ed, where))
 	_problems.append_array(UiCheck.clipped_away_problems(_d.ed, where))
+	_check_status_now(where)
 	if UiCheck.primary_count(_d.ed) != 1:
 		_problems.append("%s: %d primary buttons" % [where, UiCheck.primary_count(_d.ed)])
 	_check_inside(where, _d.ed)
@@ -249,16 +258,21 @@ func _check_status(where: String) -> void:
 			var kind: String = key.get_slice(".", 2)
 			if not (["no", "problem", "dropped"] as Array[String]).has(kind) and (kind != "line" or key.contains("card_")):
 				continue
-			_d.ed.say(key, {"piece": "core.mechanic.conveyor.name", "world": _d.s.worlds.list_worlds()[3].manifest.display_name}, PackedStringArray(["piece", "world"]))
+			_d.ed.say(key, {"piece": "core.mechanic.conveyor.name", "world": _d.s.worlds.list_worlds()[3].manifest.display_name,
+					"pack": "core.studio.pack.condition"}, PackedStringArray(["piece", "world", "pack"]))
 			_check_status_now("%s says %s" % [where, key])
 	_d.ed.board_page.say_hint()
 
 
+## 지금 말이 두 줄 안에 들어가고, 글은 칩 안에, 칩은 왼쪽 단추와 큰 단추 사이 제자리에(긴 말이 왔다 가도 자라지 않는다)
 func _check_status_now(where: String) -> void:
-	var l := _d.ed.find_child("Status", true, false).find_child("Text", true, false) as Label
+	var box := _d.ed.find_child("Status", true, false) as Control
+	var l := box.find_child("Text", true, false) as Label
 	_measured += 1
 	if not AutoFit.is_fit(l):
 		_problems.append("%s: '%s' does not fit the status chip" % [where, l.text])
-	var box: Control = _d.ed.find_child("Status", true, false) as Control
-	if box.get_combined_minimum_size().x > box.size.x + TEXT_EPS or box.get_combined_minimum_size().y > box.size.y + TEXT_EPS:
-		_problems.append("%s: '%s' needs %s, the chip is %s" % [where, l.text, box.get_combined_minimum_size(), box.size])
+	if not box.get_global_rect().encloses(l.get_global_rect()):
+		_problems.append("%s: '%s' %s leaves the status chip %s" % [where, l.text, l.get_global_rect(), box.get_global_rect()])
+	for b: Button in [_d.ed.undo_button, _d.ed.redo_button, _d.ed.eraser_button, _d.ed.size_button, _d.ed.to_board_button, _d.ed.primary_button]:
+		if b.is_visible_in_tree() and box.get_global_rect().grow(UiCheck.GAP_MIN - UiCheck.EPS).intersects(b.get_global_rect()):
+			_problems.append("%s: the status chip %s is too close to %s %s ('%s')" % [where, box.get_global_rect(), b.name, b.get_global_rect(), l.text])
