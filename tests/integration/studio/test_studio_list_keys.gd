@@ -3,6 +3,7 @@ extends GdUnitTestSuite
 
 const Rig := preload("res://tests/integration/studio/test_studio_list_rig.gd")
 const A: Array = [&"winding", &"treasure_path"]
+const DISK: String = "user://test/studio_list_50/"          # 여는 시간은 진짜 파일로 잰다
 
 var _r: Rig = null
 
@@ -13,6 +14,7 @@ func before_test() -> void:
 
 func after_test() -> void:
 	await _r.close()
+	_wipe(DISK)
 
 
 ## 월드맵에서 키보드만으로 완성한 스테이지를 시작한다
@@ -72,18 +74,26 @@ func test_arrows_and_tab_stops() -> void:
 
 ## 50장: 첫 틀까지의 시간(한도 1초 — 시험 기계가 바쁠 때를 위해 3초로 단언) · 바퀴 · ▲▼ · 키보드로 끝까지
 func test_fifty_cards_open_fast_and_scroll(_timeout := 60000) -> void:
-	await _r.open(self)
+	_wipe(DISK)
+	await _r.open(self, true, Vector2i(1280, 720), {"save_storage": FileSaveStorage.new(DISK), "studio_shelf": FileStudioShelf.new(DISK)})
 	for i: int in range(StudioService.MAX_DOCS):
 		_r.add_stage([StudioWords.LOOKS[i % 10], StudioWords.PLACES[(i * 3) % 10]] if i % 3 != 0 else [])
 	(_r.studio().get(&"_cache") as Dictionary).clear()                             # 새로 켠 것처럼 파일 50개를 읽는다
 	_r.studio().call(&"_set_current", null)
+	assert_int(Array(DirAccess.get_files_at(DISK + "studio")).filter(func(f: String) -> bool: return f.ends_with(".json")).size()).is_equal(StudioService.MAX_DOCS)
+	var windowed: bool = DisplayServer.get_name() != "headless"                   # GdUnit은 창을 최소화해 둔다 — 창 모드에서는 되살려 진짜 그린 틀까지 잰다
+	if windowed and WindowDrawGuard.stop(self, await WindowDrawGuard.restore(get_tree())):
+		return
 	var t0: int = Time.get_ticks_usec()
 	_r.services().game.open_studio()
 	while _r.list() == null or _r.list().get_card_ids().size() < 50:
 		await get_tree().process_frame
-	await get_tree().process_frame
+	if windowed:
+		assert_bool(await WindowDrawGuard.post_draw(get_tree())).is_true()
+	else:
+		await get_tree().process_frame
 	var ms: float = float(Time.get_ticks_usec() - t0) / 1000.0
-	prints("STUDIO_LIST_50 open_to_first_frame_ms=%.0f" % ms)
+	prints("STUDIO_LIST_50 open_to_first_frame_ms=%.0f display=%s" % [ms, DisplayServer.get_name()])
 	assert_float(ms).is_less(3000.0)
 	await _r.sh.idle(3)
 	var list: StudioListScreen = _r.list()
@@ -119,3 +129,13 @@ func test_the_wanted_card_is_in_view() -> void:
 	await _r.sh.frames(3)
 	assert_str(list.get_selected_id()).is_equal(oldest)
 	assert_bool(_r.node("Scroll").get_global_rect().encloses(list.get_card(oldest).get_global_rect())).is_true()
+
+
+func _wipe(dir: String) -> void:
+	if not DirAccess.dir_exists_absolute(dir):
+		return
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	for d: String in DirAccess.get_directories_at(dir):
+		_wipe(dir.path_join(d))
+	DirAccess.remove_absolute(dir)

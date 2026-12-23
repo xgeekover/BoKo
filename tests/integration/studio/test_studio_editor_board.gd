@@ -634,7 +634,10 @@ func test_the_board_is_drawn_only_when_it_changes() -> void:
 	assert_int(_d.canvas().get_render_count() - n).is_less_equal(2)
 	print("STUDIO_EDITOR commit on a full 8x8 board: %.1f ms" % ms)
 	assert_float(ms).is_less(1000.0)                            # 느슨한 상한 — 시험 기계가 바쁠 수 있다
-	# 누른 때부터 바뀐 판이 그려진 틀이 끝날 때까지(칸을 바꿔 가며 20번)
+	# 누른 때부터 바뀐 판이 그려진 틀이 끝날 때까지(칸을 바꿔 가며 20번). GdUnit은 창을 최소화해 두므로 창 모드에서는 먼저 되살린다
+	var windowed: bool = DisplayServer.get_name() != "headless"
+	if windowed and WindowDrawGuard.stop(self, await WindowDrawGuard.restore(get_tree())):
+		return
 	await _d.pick_tool(&"wall")
 	var drawn: Array[float] = []
 	for i2: int in range(20):
@@ -647,15 +650,14 @@ func test_the_board_is_drawn_only_when_it_changes() -> void:
 		var before: int = _d.canvas().get_render_count()
 		var t1: int = Time.get_ticks_usec()
 		_d.mouse(at, true, MOUSE_BUTTON_LEFT)
-		if DisplayServer.get_name() == "headless":
-			await get_tree().process_frame
+		if windowed:
+			assert_bool(await WindowDrawGuard.post_draw(get_tree())).is_true()
 		else:
-			await RenderingServer.frame_post_draw
-			while _d.canvas().get_render_count() == before:
-				await RenderingServer.frame_post_draw
+			await get_tree().process_frame
 		drawn.append(float(Time.get_ticks_usec() - t1) / 1000.0)
+		assert_int(_d.canvas().get_render_count()).is_greater(before)          # 그 틀에 바뀐 판이 들어 있다
+		assert_str(String(_d.board().tile_at(cell))).is_equal("wall")
 		_d.mouse(at, false, MOUSE_BUTTON_LEFT)
 		await _d.frames(1)
-		assert_str(String(_d.board().tile_at(cell))).is_equal("wall")
 	drawn.sort()
 	print("STUDIO_EDITOR press_to_picture_ms median=%.1f max=%.1f n=%d display=%s" % [drawn[10], drawn[-1], drawn.size(), DisplayServer.get_name()])
