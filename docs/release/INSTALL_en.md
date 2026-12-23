@@ -294,7 +294,7 @@ If the lines are different, do not open the file. Get it again.
 
 ## For the makers — not checked yet
 
-We saw the warning and the Open Anyway button ourselves with a 0.4.0 candidate marked as downloaded, on the Mac this project is built on (macOS 27.2, 2026-12-22). We did not click through to the end. Reasons and evidence for each mark are in the Korean guide's last part.
+We saw the warning and the Open Anyway button ourselves with a candidate of the version just before this one, marked as downloaded, on the Mac this project is built on (macOS 27.2, 2026-12-22). We did not click through to the end. Reasons and evidence for each mark are in the Korean guide's last part.
 
 | Mark | To check |
 |---|---|
