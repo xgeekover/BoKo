@@ -89,6 +89,41 @@
       "sentence_rule": true
     },
     {
+      "key_regex": "^core\\.studio\\.(look|place)\\.",
+      "category": "studio_word",
+      "ko": 6,
+      "en": 14,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.studio\\.(title|untitled)$",
+      "category": "studio_title",
+      "ko": 12,
+      "en": 28,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.studio\\.(pack|step|tab|piece|btn)\\.",
+      "category": "studio_button",
+      "ko": 8,
+      "en": 18,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.studio\\.head\\.",
+      "category": "studio_head",
+      "ko": 16,
+      "en": 36,
+      "sentence_rule": false
+    },
+    {
+      "key_regex": "^core\\.studio\\.(brief|hint|problem|no|dropped|line|sub)\\.|^core\\.studio\\.(success|friend_line)$",
+      "category": "studio_line",
+      "ko": 30,
+      "en": 64,
+      "sentence_rule": true
+    },
+    {
       "key_regex": "^core\\.(ui|dialog)\\.",
       "category": "button",
       "ko": 6,

@@ -454,7 +454,7 @@ static func music_for(flow: GameState.Flow, world_music: StringName, ending: boo
 	if ending:
 		return MUSIC_ENDING
 	match flow:
-		GameState.Flow.MAIN_MENU, GameState.Flow.WORLD_MAP:
+		GameState.Flow.MAIN_MENU, GameState.Flow.WORLD_MAP, GameState.Flow.STUDIO:
 			return MUSIC_TITLE
 		GameState.Flow.HUB, GameState.Flow.PUZZLE, GameState.Flow.RESULT:
 			return world_music
@@ -563,7 +563,7 @@ func get_music_player() -> AudioStreamPlayer:
 
 ## 흐름·끝 화면으로 곡을 다시 고른다(state_changed·끝 화면 들어옴/나감이 부른다). 지금 월드 = GameManager.get_current_world_id
 func refresh_music(fade_sec: float = MUSIC_FADE_SEC) -> void:
-	play_music(music_for(_flow, _world_music(_current_world_id()), _ending_open > 0), fade_sec)
+	play_music(music_for(_studio_flow(_flow), _world_music(_current_world_id()), _ending_open > 0), fade_sec)
 
 
 ## 실행 중 소리 결(GAME_DESIGN §10.3 · Q-PB-3): true = 실행 중(필터 풀림 · 0 dB) · false = 편집 중(저역 통과 RUN_FILTER_HZ · RUN_EDIT_DB).
@@ -910,12 +910,20 @@ func _on_route_requested(route: Route) -> void:
 			flow = GameState.Flow.WORLD_MAP
 		Route.Kind.HUB:
 			flow = GameState.Flow.HUB
+		Route.Kind.STUDIO:
+			flow = GameState.Flow.STUDIO
 		Route.Kind.PUZZLE:
 			flow = GameState.Flow.PUZZLE
 		_:
 			return
 	var world: StringName = route.world_id if route.world_id != &"" else _current_world_id()
-	play_music(music_for(flow, _world_music(world), _ending_open > 0))
+	play_music(music_for(_studio_flow(flow), _world_music(world), _ending_open > 0))
+
+
+## (0.4.0) 스튜디오 스테이지의 퍼즐은 섬이 없다 → 스튜디오와 같은 곡이 이어진다
+func _studio_flow(flow: GameState.Flow) -> GameState.Flow:
+	var play: bool = _services != null and _services.game != null and _services.game.is_studio_play()
+	return GameState.Flow.STUDIO if play and (flow == GameState.Flow.PUZZLE or flow == GameState.Flow.RESULT) else flow
 
 
 # --- 실행 중 소리 결 내부 ---

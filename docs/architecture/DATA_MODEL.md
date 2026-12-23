@@ -166,7 +166,7 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 
 | 종류 | 형식(정규식) | 예 | 비고 |
 |---|---|---|---|
-| `module_id` | `^[a-z][a-z0-9_]{2,31}$` | `adventure_island` | 디렉터리 이름과 같아야 한다. 예약어 금지: `core`, `boko`, `test`, `tests`, `user`, `builtin`, `system`, `dev` |
+| `module_id` | `^[a-z][a-z0-9_]{2,31}$` | `adventure_island` | 디렉터리 이름과 같아야 한다. 예약어 금지: `core`, `boko`, `test`, `tests`, `user`, `builtin`, `system`, `dev`, `studio`(스튜디오 스테이지 — ADR-0029) |
 | `local_id` | `^[a-z0-9][a-z0-9_]{0,39}$` | `s01`, `npc_pip` | |
 | `NsId` | `<module_id>.<local_id>` (점 정확히 1개) | `adventure_island.s01` | 전체 길이 ≤ 72 |
 | `CoreId` | `^[a-z][a-z0-9_]{0,31}$` | `move_forward`, `gem`, `reach` | 블록(BRIEF §4)·메커닉(BRIEF §5)·목표 종류·조건 종류 등 Core 어휘. 네임스페이스 없음 |
@@ -1748,6 +1748,7 @@ user://
 │   ├── slot_1.reset-<unix>.json  # 보호자 "진행 처음부터" 직전 기록(가장 최근 것 1개 — UI_UX_SPEC §10.2)
 │   ├── slot_1.corrupt-<unix>.json# 읽었지만 쓸 수 없던 파일 보관(삭제하지 않음) — PRIMARY. TEMP·BACKUP은 slot_1.corrupt-<unix>-tmp.json·-bak.json(v0.7.3)
 │   └── slot_1.conflict-<unix>.json # (v0.5) 쓰기 직전 다른 인스턴스가 바꾼 것을 알아챘을 때 이 실행의 진행(최근 3개 — ARCHITECTURE §5.14.7 SM-8)
+├── studio/                       # (Core 0.4.0 — ADR-0029) 스튜디오 스테이지 `st_<8 hex>.json`(+ .bak · .tmp) · trash/(최근 10개). 형식 = STUDIO.md 5절
 ├── boko.lock/                    # (v0.5) 단일 인스턴스 잠금 디렉터리 — 만들기 = 배타 생성(ARCHITECTURE §5.8 LK-1, G-12)
 │   └── owner.json                # boko.instance_lock — 아래 표(하트비트 rename이 끝내 실패하면 owner.json.tmp가 소유 기록 — ARCHITECTURE §5.8 LK-2, v0.7.3)
 └── logs/

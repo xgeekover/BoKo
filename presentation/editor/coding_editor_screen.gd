@@ -456,6 +456,8 @@ func _load_stage() -> void:
 						"amount": int((g as Dictionary).get("amount", 0))})    # (P6-ED) Core 요약 resource_at_least 양(TopBar.summary_args_of)
 	top_bar.set_stage(st.title_key, st.briefing_key, goals)
 	top_bar.bind_stage(_services, st, overlay.show_goals)
+	if _session.is_studio:
+		top_bar.set_studio(_session.title_args)
 	_hints.clear()
 	var hs: Variant = d.get("hints", [])
 	if hs is Array:
@@ -581,7 +583,8 @@ func _refresh_targets() -> void:
 	if _ui == null:
 		return
 	var editing: bool = _controller == null or not _controller.is_editing_locked()
-	top_bar.set_targets_available(_ui.has_screen(&"mission_panel"), _ui.has_screen(GUIDE_SCREEN) and editing)
+	var studio: bool = _session != null and _session.is_studio
+	top_bar.set_targets_available(_ui.has_screen(&"mission_panel") and not studio, _ui.has_screen(GUIDE_SCREEN) and editing)
 
 
 func teardown() -> void:
@@ -1288,9 +1291,12 @@ func request_reward(generation: int = -1) -> void:
 	var args: Dictionary = {"stage_id": _stage_id()}
 	if _audio != null:
 		args["audio"] = _audio
-	overlay_requested.emit(&"reward", args)
-	if _ui != null and _ui.has_screen(&"reward"):
-		_ui.open_modal(&"reward", args)
+	var modal: StringName = &"reward"
+	if _session != null and _session.is_studio:                         # (0.4.0 — ADR-0029) 풀어 보기 = 이름 카드 · 해 보기 = 별 카드
+		modal = &"studio_name" if _services.studio != null and _services.studio.play_mode == StudioService.PROVE else &"studio_result"
+	overlay_requested.emit(modal, args)
+	if _ui != null and _ui.has_screen(modal):
+		_ui.open_modal(modal, args)
 
 
 func _on_exploration_goals(generation: int) -> void:
@@ -1609,7 +1615,8 @@ func unseen_blocks() -> PackedStringArray:
 ## (ui_state.seen_blocks · seen_tips — 아래 unseen_blocks·_tip_seen). **Q-R1 되돌림(Queen D-086 · RB-03)**: 섬 첫 진입 기록(first_entered_at)과 무관 —
 ## 월드맵 📋로 허브를 거치지 않고 처음 들어온 섬의 퍼즐에도 안내가 뜬다. 안내를 보지 않아야 하는 시험은 본 기록을 준비한다(시험 셸 기본 저장은 그대로)
 func guides_allowed() -> bool:
-	return _session != null and _session.stage != null and _services != null and _services.save != null and _services.save.get_data() != null
+	return _session != null and _session.stage != null and not _session.is_studio and _services != null and _services.save != null \
+			and _services.save.get_data() != null                 # (0.4.0) 스튜디오에서는 안내도 본 기록도 없음 — 섬에서 처음 만나게
 
 
 ## 화면이 트리에 들어온 뒤 한 번(_ready → 다음 틀): 새 블록 카드 → (닫으면) 튜토리얼

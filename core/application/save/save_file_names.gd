@@ -3,7 +3,7 @@ extends RefCounted
 ## 저장 문서 이름 → 저장 루트 기준 상대 파일 이름(DATA_MODEL §12.1, ARCHITECTURE §5.4 포트 주석의 이름 규칙).
 ## 이름(글자)만 다루고 I/O는 없다 — application에 두어 SaveManager(SaveLoadResult.preserved·충돌 사본 이름 — 경로 아님, SM-6)와
 ## FileSaveStorage(infrastructure → application 참조 허용), 테스트 대역 InMemorySaveStorage가 같은 규칙을 쓴다(출처 하나).
-##   &"settings" → settings.json(+ .bak · .tmp) / 그 밖 문서(&"slot_1") → saves/<doc>.json(+ .bak · .tmp)
+##   &"settings" → settings.json(+ .bak · .tmp) / 스튜디오(&"st_4f9a1c7e") → studio/<doc>.json / 그 밖 문서(&"slot_1") → saves/<doc>.json(+ .bak · .tmp)
 ##   write_aside(doc, suffix) → <dir><doc>.<suffix>.json (예: saves/slot_1.conflict-1764400000.json)
 ##   preserve_copy(doc, copy, suffix) → suffix가 .bak·.json으로 끝나면 <dir><doc>.<suffix>(예: saves/slot_1.v1.premigrate.bak),
 ##                                     아니면 <dir><doc>.<suffix>.json(예: saves/slot_1.corrupt-1764400000.json)
@@ -11,6 +11,7 @@ extends RefCounted
 
 const SETTINGS_DOC: StringName = &"settings"
 const SAVES_DIR: String = "saves/"
+const STUDIO_DIR: String = "studio/"          # 스튜디오 문서 `st_<8 hex>`(ADR-0029)
 const MAX_SUFFIX_LENGTH: int = 64
 const KEEP_CONFLICT: int = 3
 const KEEP_RESET: int = 1
@@ -36,7 +37,9 @@ static func is_valid_suffix(suffix: String) -> bool:
 
 
 static func dir_of(doc: StringName) -> String:
-	return "" if doc == SETTINGS_DOC else SAVES_DIR
+	if doc == SETTINGS_DOC:
+		return ""
+	return STUDIO_DIR if StudioDoc.is_id(String(doc)) else SAVES_DIR
 
 
 static func primary_name(doc: StringName) -> String:

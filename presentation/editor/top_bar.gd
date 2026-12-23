@@ -76,6 +76,8 @@ var reward_slot: Button = null             # 보상 미리보기 — 누르면 �
 
 var _mode: String = "regular"
 var _title: Label = null
+var _title_key: String = ""
+var _title_args: Dictionary = {}           # (0.4.0) 스튜디오 제목 낱말 키
 var _world_icon: TextureRect = null        # (P8-J) 섬 이름(제목 줄 맨 앞)
 var _world_name: Label = null
 var _number: Label = null                  # (P8-J) 스테이지 번호(제목 바로 앞)
@@ -182,6 +184,7 @@ func _init() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_render_title()
 		for i: int in range(_chips.size()):
 			_render_chip(i)
 		close_briefing()                        # 팝오버 문장은 연 순간의 언어 — 닫고 새 언어로 다시 열게
@@ -191,7 +194,9 @@ func _notification(what: int) -> void:
 
 ## 스테이지 정보(제목·미션 한 줄 키 + 목표 목록 — StageDefinition.goals.list 원본, DATA_MODEL §7.5)
 func set_stage(title_key: String, briefing_key: String, goals: Array[Dictionary]) -> void:
-	_title.text = title_key
+	_title_key = title_key
+	_title_args = {}
+	_render_title()
 	_briefing.text = briefing_key
 	_briefing.visible = not briefing_key.is_empty()
 	_goals = goals.duplicate(true)
@@ -199,6 +204,25 @@ func set_stage(title_key: String, briefing_key: String, goals: Array[Dictionary]
 	_rebuild_chips()
 	if is_inside_tree():
 		relayout()
+
+
+## (0.4.0 — ADR-0029) 스튜디오 스테이지: 제목 = 낱말 두 개("{look} {place}" — 값은 글 키), 미션 단추 없음(미션 · 보상이 없다)
+func set_studio(title_args: Dictionary) -> void:
+	_title_args = title_args.duplicate()
+	_render_title()
+	mission_button.visible = false
+	if is_inside_tree():
+		relayout()
+
+
+func _render_title() -> void:
+	if _title_args.is_empty():
+		_title.text = _title_key
+		return
+	var words: Dictionary = {}
+	for k: String in _title_args.keys():
+		words[k] = tr(String(_title_args[k]))
+	_title.text = tr(_title_key).format(words)
 
 
 ## 목표 진행 갱신(goal_progress — P4 목표 칩 연결 · P3-H). 화면이 실행을 반영할 때마다 부른다 — 같은 값이면 아무것도 안 함
@@ -274,7 +298,7 @@ static func stage_number_text(services: AppServices, stage: StageDefinition) -> 
 
 ## 미션 패널 보상 줄(MissionPanel._reward_row)과 같은 값·같은 규칙
 static func reward_of(services: AppServices, stage: StageDefinition) -> Dictionary:
-	if stage == null or services == null:
+	if stage == null or services == null or Ids.namespace_of(String(stage.stage_id)) == StudioStageBuilder.NAMESPACE:
 		return {}
 	var out: Dictionary = {"best": 0, "coins": -1}
 	var completed: bool = false
@@ -433,11 +457,12 @@ func relayout() -> void:
 	_briefing.theme_type_variation = &"CaptionLabel" if _mode == "compact" else &"BodyLabel"
 	# 오른쪽 묶음
 	var guide_w: float = maxf(float(GUIDE_W[_mode]), ceilf(AutoFit.min_width(guide_button)))
-	var mission_w: float = maxf(float(MISSION_W[_mode]), ceilf(AutoFit.min_width(mission_button)))
+	var mission_w: float = maxf(float(MISSION_W[_mode]), ceilf(AutoFit.min_width(mission_button))) if mission_button.visible else -g
 	var x_right: float = size.x - m - guide_w
 	_place(guide_button, x_right, y, guide_w, h)
 	x_right -= g + mission_w
-	_place(mission_button, x_right, y, mission_w, h)
+	if mission_button.visible:
+		_place(mission_button, x_right, y, mission_w, h)
 	# 왼쪽: ≡ · 제목 · 목표 칩. 칩이 다 안 들어가면(en·xx·큰 글자) 칩 수를 줄이고 마지막 칩이 "+n"(§4.3 — 정본 규칙과 같은 꼴)
 	_place(pause_button, m, y, h, h)
 	var title_x: float = m + h + g

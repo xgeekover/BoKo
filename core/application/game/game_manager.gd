@@ -25,7 +25,9 @@ const ALLOWED_FLOWS: Dictionary = {
 	"report_boot_failure": [GameState.Flow.BOOT],                                    # T2
 	"continue_game": [GameState.Flow.MAIN_MENU],                                     # T3
 	"finish_first_run": [GameState.Flow.MAIN_MENU],                                  # T4
-	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB],                # T5
+	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB, GameState.Flow.STUDIO],   # T5(+ STUDIO — T19의 되돌아가기)
+	"open_studio": [GameState.Flow.WORLD_MAP],                                       # T19
+	"play_studio_stage": [GameState.Flow.STUDIO],                                    # T20
 	"enter_world": [GameState.Flow.WORLD_MAP],                                       # T6
 	"replay_world_intro": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],            # T6 꼴 — 이야기 다시 보기(P4-I1 CR-U1 · HUB = P6-I0 CR-LG-5)
 	"replay_world_complete": [GameState.Flow.WORLD_MAP, GameState.Flow.HUB],         # T6c — 마지막 이야기 다시 보기(P5-E1 · HUB = P6-I0 CR-LG-5)
@@ -37,7 +39,7 @@ const ALLOWED_FLOWS: Dictionary = {
 	"open_test_scene": [GameState.Flow.MAIN_MENU],                                   # T13
 	"pause": [GameState.Flow.HUB, GameState.Flow.PUZZLE, GameState.Flow.RESULT],     # T14
 	"settings": [GameState.Flow.MAIN_MENU, GameState.Flow.WORLD_MAP, GameState.Flow.HUB, GameState.Flow.PUZZLE,
-			GameState.Flow.RESULT],                                                  # T15 (BOOT 밖 전부)
+			GameState.Flow.RESULT, GameState.Flow.STUDIO],                           # T15 (BOOT 밖 전부)
 }
 ## T14: 일시정지 중 허용 흐름 호출 = T5·T11·T12(·T16) · (P6-I0 CR-LG-5) 이야기 다시 보기 T6·T6c 꼴(허브 일시정지 메뉴 위 배움 노트 🎬 —
 ## open_world_map처럼 PAUSED를 지우고 요청 — _request). 그 밖 흐름 요청은 bad_transition
@@ -53,6 +55,7 @@ const TRIGGER_WORLD_COMPLETE: StringName = &"world_complete"
 const THEN_ENDING: StringName = &"ending"
 const THEN_WORLD_MAP: StringName = &"world_map"
 
+var _studio_back: Dictionary = {}          # (0.4.0) 스튜디오 퍼즐에서 돌아갈 Route.studio args
 var _save: SaveManager
 var _worlds: WorldManager
 var _stages: StageManager
@@ -286,6 +289,45 @@ func enter_stage(stage_id: StringName) -> Result:
 	return Result.success(route)
 
 
+## T19(0.4.0 — ADR-0029) — 월드맵 「스튜디오」. 잠겼으면 부르지 않는다(StudioService.is_unlocked — 화면 몫)
+func open_studio(args: Dictionary = {}) -> Result:
+	var g: Result = _gate("open_studio")
+	if g != null:
+		return g
+	var route: Route = Route.studio(args)
+	route.reason = &"open_studio"
+	_request(route)
+	return Result.success(route)
+
+
+## T20(0.4.0 — ADR-0029) — 스튜디오 스테이지를 퍼즐로(StudioService.playable_stage가 만든 것). 떠나면(T11) 언제나 스튜디오로 돌아온다:
+## back_args = 그때의 Route.studio args
+func play_studio_stage(stage: StageDefinition, title_args: Dictionary = {}, back_args: Dictionary = {}) -> Result:
+	var g: Result = _gate("play_studio_stage")
+	if g != null:
+		return g
+	var opened: Result = _stages.open_studio_stage(stage, title_args) if _stages != null \
+			else Result.failure_code(&"stage_unknown", "no stage manager")
+	if not opened.ok:
+		return opened
+	_studio_back = back_args.duplicate(true)
+	var route: Route = Route.puzzle(opened.value)
+	route.reason = &"play_studio_stage"
+	_request(route)
+	return Result.success(route)
+
+
+## 스튜디오 퍼즐에서 돌아갈 자리를 바꾼다(완성한 뒤 = 고치기 화면 대신 목록)
+func set_studio_back(args: Dictionary) -> void:
+	_studio_back = args.duplicate(true)
+
+
+## 지금(또는 막 닫힌) 퍼즐이 스튜디오 스테이지인가
+func is_studio_play() -> bool:
+	var session: StageSession = _stages.get_session() if _stages != null else null
+	return session != null and session.is_studio
+
+
 ## T9 — 「다시 하기」: RESULT → PUZZLE(같은 세션, 씬 전환 없음 — GM-1 예외)
 func dismiss_result() -> Result:
 	var g: Result = _gate("dismiss_result")
@@ -306,6 +348,8 @@ func next_stage() -> Result:
 	var g: Result = _gate("next_stage")
 	if g != null:
 		return g
+	if is_studio_play():
+		return leave_stage()                      # 스튜디오에는 다음 스테이지가 없다
 	var session: StageSession = _stages.get_session() if _stages != null else null
 	var cur: StringName = session.stage.stage_id if session != null and session.stage != null else &""
 	var mission: StringName = &""
@@ -365,8 +409,15 @@ func leave_stage(to: Route.Kind = Route.Kind.HUB) -> Result:
 	if not LEAVE_TARGETS.has(to):
 		_warn("leave_stage: target must be HUB, WORLD_MAP or MAIN_MENU", {"to": Route.kind_name(to)})
 		return Result.failure_code(&"bad_transition", "leave_stage target must be HUB, WORLD_MAP or MAIN_MENU")
+	var from_studio: bool = is_studio_play()
 	if _stages != null:
 		_stages.close_stage(&"leave")
+	if from_studio and to != Route.Kind.MAIN_MENU:
+		var back: Route = Route.studio(_studio_back)      # T11 — 스튜디오 스테이지는 섬 · 월드맵이 아니라 스튜디오로
+		back.transition = &"tile_flip"
+		back.reason = &"leave_stage"
+		_request(back)
+		return Result.success(back)
 	var route: Route
 	if _pending_world_complete != &"" and to != Route.Kind.MAIN_MENU:
 		route = _world_complete_route(&"leave_stage", {})   # GM-8 ③ 씀(T11 HUB·WORLD_MAP — 미션 대사 없음)
@@ -467,7 +518,7 @@ func on_route_finished(route: Route) -> void:
 				_save.set_last_location(route.world_id, route.anchor, &"")
 		Route.Kind.PUZZLE:
 			_current_world = route.world_id
-			if _save != null:
+			if _save != null and not (route.session != null and route.session.is_studio):   # 「이어하기」는 섬으로만(STUDIO.md S-5)
 				_save.set_last_location(route.world_id, _current_anchor, route.stage_id)
 		Route.Kind.TEST_SCENE:
 			pass
@@ -509,6 +560,8 @@ func on_route_failed(route: Route, error: BokoError) -> void:
 			return
 		Route.Kind.TEST_SCENE:
 			fallback = Route.main_menu()
+		Route.Kind.STUDIO:
+			fallback = Route.world_map()
 		_:
 			fallback = Route.boot_error(e)
 	fallback.reason = &"fallback"
@@ -740,6 +793,8 @@ func _route_for_flow(flow: GameState.Flow) -> Route:
 			return _hub_or_map(&"fallback", {})
 		GameState.Flow.WORLD_MAP:
 			return Route.world_map()
+		GameState.Flow.STUDIO:
+			return Route.studio(_studio_back)
 	return Route.main_menu()
 
 

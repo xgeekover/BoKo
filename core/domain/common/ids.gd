@@ -4,7 +4,7 @@ extends RefCounted
 ## domain 계층이라 RegEx(엔진 클래스)를 쓰지 않고 글자 단위로 검사한다(ARCHITECTURE §2.3 허용 목록).
 ## 로컬라이즈 키 규칙(§3.1)은 domain/localization 몫이다(이 파일에 두지 않는다).
 
-const RESERVED_MODULE_IDS: Array[String] = ["core", "boko", "test", "tests", "user", "builtin", "system", "dev"]
+const RESERVED_MODULE_IDS: Array[String] = ["core", "boko", "test", "tests", "user", "builtin", "system", "dev", "studio"]
 const REQUIRED_LOCALES: Array[String] = ["ko", "en"]
 const NS_ID_MAX_LENGTH: int = 72
 const CORE_NAMESPACE: String = "core"

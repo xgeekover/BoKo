@@ -1311,7 +1311,7 @@ S-4 규칙이 `static`을 금지하므로(ARCHITECTURE §5.12.3) **검사를 통
 | 겹 | 방법 | 막는 것 |
 |---|---|---|
 | 1 | 검증기: 모듈 카탈로그의 모든 키가 `<module_id>.`로 시작(`LOC_FOREIGN_KEY`), `namespace == module_id`(`LOC_NAMESPACE_MISMATCH`), 키 정규식(`LOC_BAD_KEY`) | Core·다른 모듈 문구 덮어쓰기 |
-| 2 | `module_id` 전역 유일(`ID_DUPLICATE_MODULE`) + 예약어(`core`, `boko`, `test`, `tests`, `user`, `builtin`, `system`, `dev`, DATA_MODEL §2.1) | 두 모듈이 같은 네임스페이스를 가짐 |
+| 2 | `module_id` 전역 유일(`ID_DUPLICATE_MODULE`) + 예약어(`core`, `boko`, `test`, `tests`, `user`, `builtin`, `system`, `dev`, `studio`, DATA_MODEL §2.1) | 두 모듈이 같은 네임스페이스를 가짐 |
 | 3 | 등록 순서 Core 먼저 — 실측상 같은 로케일·같은 키는 먼저 넣은 Translation이 이긴다(E-6) | 1·2를 빠져나간 덮어쓰기(방어 심화. 엔진 동작에 기대는 것이므로 1차 방어로 쓰지 않음) |
 | 4 | `GodotTranslationAdapter.add_catalog()`가 `<source_id>.` 접두가 아닌 키를 버리고 오류 로그(디버그 빌드는 assert) | 검증기를 거치지 않은 경로(테스트·도구) |
 

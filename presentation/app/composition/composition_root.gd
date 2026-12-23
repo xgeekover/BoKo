@@ -176,6 +176,13 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	# 개발 잠금 무시(MODULE_SYSTEM §8.1 `--unlock-all` — _apply_user_args가 디버그 빌드 ∧ 개발 저장에서만 켠다). 월드 쪽은 GameManager가 같은 값으로
 	s.stage_manager.allow_locked = cfg.dev_unlock_all and s.platform.is_debug_build()
 	s.game = GameManager.new(s.save, s.world_manager, s.stage_manager, s.missions, s.platform, s.logger, cfg)
+	# (0.4.0 — ADR-0029) 스튜디오: 파일 = 같은 SaveStoragePort의 `st_…` 문서 + 선반(목록 · 버리기). 보상 · 진행과 닿지 않는다
+	var shelf: StudioShelfPort = overrides.get("studio_shelf", null) as StudioShelfPort
+	if shelf == null:
+		shelf = FileStudioShelf.new(cfg.save_root)
+	s.studio = StudioService.new(s.save_storage, shelf, s.save, s.worlds, s.stage_manager, s.blocks, s.mechanics, catalog["index"] as CoreCatalogIndex,
+			s.clock, s.logger, not held)
+	s.studio.allow_locked = cfg.dev_unlock_all and s.platform.is_debug_build()
 	# (P6-PR — DATA_MODEL §12.3 stats.play_time_sec) 시계 하나: Flow·일시정지 신호로 흐르고 멈춘다(멈출 때 쌓인 초를 더한다).
 	# (P6-I0 CR-PR-4) AppServices.play_clock — 60초마다 poll = Main · 종료 flush = App(T16 앞) · 창 포커스 = App
 	var play_clock := PlayTimeClock.new(s.progression, s.clock)

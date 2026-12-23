@@ -52,6 +52,12 @@ func conclude(session: StageSession, report: RunReport) -> Dictionary:
 	if result == null:
 		return out                                                   # ST-2 — stop·즉시 실행
 	out["result"] = result
+	if session.is_studio:                                            # (0.4.0 — ADR-0029) 별만 — 보상 · 진행 · 저장 없음
+		if result.success:
+			result.stars = StarRater.rate(stage, result)
+			out["grant"] = RewardGrant.empty()
+		_log_info("studio stage evaluated", {"stage_id": String(stage.stage_id), "success": result.success, "stars": result.stars})
+		return out
 	if not result.success:
 		if _progression != null:
 			_progression.record_attempt(stage, result)

@@ -440,6 +440,8 @@ func _quit_through_t16() -> void:
 			ui.flush_pending()
 	if _services.play_clock != null:
 		_services.play_clock.flush()   # (P6-I0 CR-PR-4) 쌓인 플레이 시간을 T16의 save.flush 앞에
+	if _services.studio != null:
+		_services.studio.flush()       # (0.4.0) 스튜디오 자동 저장
 	_services.game.request_quit()
 
 

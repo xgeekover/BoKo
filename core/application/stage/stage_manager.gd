@@ -128,6 +128,30 @@ func get_session() -> StageSession:
 	return _session
 
 
+## (0.4.0 — ADR-0029) 등록하지 않은 스튜디오 스테이지를 연다: 잠금 · 초안 · 시도 기록 없음, 평가는 같은 사슬(StageOutcomeService의 스튜디오 갈래 —
+## 별만, 보상 0). title_args = 제목 자리표시자 → 글 키. ok → value = StageSession
+func open_studio_stage(stage: StageDefinition, title_args: Dictionary = {}) -> Result:
+	if stage == null:
+		return Result.failure_code(&"stage_unknown", "no studio stage")
+	if _session != null:
+		close_stage(&"next")
+	var program: ProgramModel = ProgramModel.empty(_preset_variables(stage))
+	_session_serial += 1
+	var session := StageSession.new(stage, &"", program, _make_world(stage), AttemptInfo.new(), _session_serial)
+	session.is_studio = true
+	session.title_args = title_args.duplicate()
+	session.attach_engine(_blocks, _mechanics, _clock, _logger, false)
+	session.run_concluded.connect(_on_run_concluded.bind(session))
+	_session = session
+	_concluded_ids = {}
+	_opened_program_json = ""
+	_drafted_json = ""
+	_draft_due_msec = -1
+	_log_info("studio stage opened", {"stage_id": String(stage.stage_id), "serial": _session_serial})
+	stage_opened.emit(session)
+	return Result.success(session)
+
+
 ## 실행 중이면 controller.close()(P3) → 초안 저장(편집 원본 to_dict() → put_draft + save_now — 바뀌었을 때만) → stage_closed.
 ## 세션이 없으면 아무것도 하지 않는다(두 번 불러도 안전).
 func close_stage(reason: StringName = &"leave") -> void:
@@ -147,7 +171,7 @@ func close_stage(reason: StringName = &"leave") -> void:
 		controller.close()
 	var program: ProgramModel = session.get_program()
 	var sid: StringName = session.stage.stage_id
-	if program != null and _save != null:
+	if program != null and _save != null and not session.is_studio:
 		var now_json: String = _program_json(program)
 		# 바뀌었으면(또는 이 세션에서 디바운스 초안을 이미 넣었는데 지금 값과 다르면) 지금 원본을 초안으로 + 즉시 저장
 		if now_json != "" and (now_json != _opened_program_json or (_drafted_json != "" and _drafted_json != now_json)):

@@ -1441,7 +1441,7 @@ MissionService·ProgressionService(application, P4)는 이 절 범위 밖이다 
 class_name GameState
 extends RefCounted
 ## 값 공간(enum)만 담는다. 현재 값은 GameManager가 쥔다. 상태마다 보이는 화면은 UI_UX_SPEC §2.3이 정한다.
-enum Flow { BOOT, MAIN_MENU, WORLD_MAP, HUB, PUZZLE, RESULT }
+enum Flow { BOOT, MAIN_MENU, WORLD_MAP, HUB, PUZZLE, RESULT, STUDIO }
 ## 겹침 상태 — Flow와 독립이고 동시에 여럿 켜질 수 있다(일시정지 위에 설정).
 enum Overlay { PAUSED, SETTINGS }
 static func flow_name(flow: Flow) -> StringName: ...      # 로그·테스트 표시용(&"hub" 등)
@@ -1454,7 +1454,7 @@ class_name Route
 extends RefCounted
 ## 주 화면 전환 요청 하나(값 객체 — 만든 뒤 고치지 않는다). GameManager가 만들고 SceneManager가 해석한다(§7.4).
 ## 모달(보상·일시정지·설정·대화·컷신 자막)은 Route가 아니다 — 규칙 GM-3.
-enum Kind { MAIN_MENU, WORLD_MAP, HUB, PUZZLE, BOOT_ERROR, TEST_SCENE }
+enum Kind { MAIN_MENU, WORLD_MAP, HUB, PUZZLE, BOOT_ERROR, TEST_SCENE, STUDIO }
 var kind: Kind
 var world_id: StringName = &""            # HUB·PUZZLE
 var anchor: StringName = &""              # HUB 도착 마커(last_location.anchor). 비면 world.json hub.player_spawn
@@ -1470,6 +1470,7 @@ static func world_map() -> Route: ...
 static func hub(p_world_id: StringName, p_anchor: StringName = &"") -> Route: ...
 static func puzzle(p_session: StageSession) -> Route: ...   # v0.9: transition = &"tile_flip", world_id·stage_id를 세션에서 채운다
 static func boot_error(p_error: BokoError) -> Route: ...
+static func studio(p_args: Dictionary = {}) -> Route: ...    # (Core 0.4.0 — ADR-0029) args = {studio_id, open: &"list" | &"editor"}
 static func test_scene(p_scene_path: String) -> Route: ...
 func target_flow() -> GameState.Flow: ...   # 전환이 끝나면 될 Flow (BOOT_ERROR → BOOT, TEST_SCENE → MAIN_MENU 유지)
 func to_dict() -> Dictionary: ...           # 로그·테스트 비교용(session 대신 stage_id)
@@ -1509,6 +1510,10 @@ func finish_first_run() -> Result: ...                       # T4 — code: &"no
 func open_world_map() -> Result: ...                         # T5
 func enter_world(world_id: StringName, anchor: StringName = &"") -> Result: ...   # T6 — code: WorldManager.check_enter의 값
 func enter_stage(stage_id: StringName) -> Result: ...        # T7 — code: StageManager.check_open의 값, 통과하면 WorldManager.check_enter로 이번 실행 진입 실패(world_unavailable) 확인(v0.9.3 F-16)
+func open_studio(args: Dictionary = {}) -> Result: ...                                      # T19 (Core 0.4.0 — ADR-0029)
+func play_studio_stage(stage: StageDefinition, title_args: Dictionary = {}, back_args: Dictionary = {}) -> Result: ...   # T20
+func set_studio_back(args: Dictionary) -> void: ...                                         # T20에서 돌아갈 Route.studio args를 바꾼다(완성한 뒤 = 목록으로)
+func is_studio_play() -> bool: ...
 func dismiss_result() -> Result: ...                         # T9 — 「다시 하기」: RESULT → PUZZLE(같은 세션, 씬 전환 없음)
 func next_stage() -> Result: ...                             # T10
 func leave_stage(to: Route.Kind = Route.Kind.HUB) -> Result: ...   # T11 — to ∈ {HUB, WORLD_MAP, MAIN_MENU}
@@ -1559,6 +1564,8 @@ func get_pending_world_complete() -> StringName: ...
 | T16 | 전부 | `request_quit()` | — | 열린 세션 `close_stage(&"quit")` → `save.flush()` → `platform.release_instance_lock()` → `platform.request_quit(0)`. 저장 실패는 로그만 남기고 종료. **창 닫기**: `App`이 `get_tree().auto_accept_quit = false`로 두고 `NOTIFICATION_WM_CLOSE_REQUEST`를 받으면 이 메서드를 부른다(v0.5, QD-12 — 디바운스 대기 중인 진행·초안도 flush로 남는다). ENDING 중이면 결과는 이미 ST-1로 저장돼 있다 | — |
 | T17 | (전환 중) | 흐름 요청 무엇이든 | (그대로) | 없음 | `transition_busy` |
 | T18 | (전환 실패) | `on_route_failed(route, e)` | 대체 | HUB 실패 → `WorldManager.report_entry_failure` + 토스트 `core.module.*` + `world_map()` / PUZZLE 실패 → 세션 close + 이전 Flow의 Route(HUB 또는 WORLD_MAP) / WORLD_MAP·MAIN_MENU 실패 → `boot_error(e)` / BOOT_ERROR 화면도 실패 → `platform.request_quit(3)`. **v0.9 구현 세부**: HUB 실패의 토스트는 GameManager가 직접 보내지 않는다(의존에 EventManager 없음) — 대체 `world_map()` Route의 `args = {notice_key: "core.module.resting.title", world_id}`로 월드맵 화면이 띄운다(Route.args = 화면 setup args). PUZZLE 실패의 "이전 Flow의 Route" = HUB·PUZZLE·RESULT → 허브(그 월드에 못 들어가면 월드맵), WORLD_MAP → 월드맵, MAIN_MENU·BOOT → 메인 메뉴. TEST_SCENE 실패 → `main_menu()`(시험 씬은 메인 메뉴에서만 연다) | — |
+| T19 | WORLD_MAP | `open_studio(args)`(Core 0.4.0 — ADR-0029) | STUDIO | Route STUDIO. 열림 조건은 화면이 `StudioService.is_unlocked()`로 본다. 돌아가기 = T5 `open_world_map()`(STUDIO도 허용). 전환 실패 → `world_map()` |
+| T20 | STUDIO | `play_studio_stage(stage, title_args, back_args)`(Core 0.4.0 — ADR-0029) | PUZZLE | `StageManager.open_studio_stage` — 레지스트리 밖 세션(`is_studio`). 보상 · 진행 · 초안 · `last_location` 없음(GM-5 예외). 떠나기(T10 · T11)는 언제나 `Route.studio(back_args)`, 메인 메뉴만 예외 |
 
 | 규칙 | 내용 |
 |---|---|
@@ -1743,6 +1750,7 @@ func get_stage_card(stage_id: StringName) -> StageCard: ...            # 없으�
 func check_open(stage_id: StringName) -> Result: ...
 ## 열린 세션이 있으면 먼저 close_stage(&"next"). ok → value = StageSession(초안이 있으면 ProgramModel에 복원)
 func open_stage(stage_id: StringName) -> Result: ...
+func open_studio_stage(stage: StageDefinition, title_args: Dictionary = {}) -> Result: ...   # (Core 0.4.0 — ADR-0029) 레지스트리 밖 세션(is_studio) — 잠금 · 초안 · 보상 · 진행 없음
 func get_session() -> StageSession: ...       # 없으면 null
 ## 실행 중이면 controller.close()(stop 보고서 1개·세대++) → 초안 저장(편집 원본 get_program().to_dict() → SaveManager.put_draft + save_now — v0.5 Dictionary API) → stage_closed.
 ## 세션이 없으면 아무것도 하지 않는다(두 번 불러도 안전).

@@ -89,6 +89,8 @@ func _process(_delta: float) -> void:
 	_services.stage_manager.poll()   # 초안 디바운스(P3-G — save.poll 앞: 만기 초안이 같은 프레임의 저장 디바운스에 실린다)
 	if _services.play_clock != null:
 		_services.play_clock.poll()   # (P6-I0 CR-PR-4) 플레이 시간 60초마다(save.poll 앞 — 더한 값이 같은 프레임의 디바운스에 실린다)
+	if _services.studio != null:
+		_services.studio.poll()       # (0.4.0) 스튜디오 자동 저장 디바운스
 	_services.save.poll()
 	if _lock_active and _services.clock.now_msec() >= _next_refresh_msec:
 		_next_refresh_msec = _services.clock.now_msec() + LOCK_REFRESH_MSEC

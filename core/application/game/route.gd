@@ -2,7 +2,7 @@ class_name Route
 extends RefCounted
 ## 주 화면 전환 요청 하나(ARCHITECTURE §5.14.2 — 값 객체, 만든 뒤 고치지 않는다). GameManager가 만들고 SceneManager가 해석한다(§7.4).
 ## 모달(보상·일시정지·설정·대화·컷신 자막)은 Route가 아니다 — 규칙 GM-3.
-enum Kind { MAIN_MENU, WORLD_MAP, HUB, PUZZLE, BOOT_ERROR, TEST_SCENE }
+enum Kind { MAIN_MENU, WORLD_MAP, HUB, PUZZLE, BOOT_ERROR, TEST_SCENE, STUDIO }
 var kind: Kind
 var world_id: StringName = &""            # HUB·PUZZLE
 var anchor: StringName = &""              # HUB 도착 마커(last_location.anchor). 비면 world.json hub.player_spawn
@@ -14,7 +14,7 @@ var error: BokoError = null               # BOOT_ERROR
 var scene_path: String = ""               # TEST_SCENE만(디버그·test 프로필). 그 밖 Kind에서는 무시
 var reason: StringName = &""              # 로그용 — &"continue" | &"enter_world" | &"leave_stage" | &"fallback" …
 
-const _KIND_NAMES: Array[String] = ["main_menu", "world_map", "hub", "puzzle", "boot_error", "test_scene"]
+const _KIND_NAMES: Array[String] = ["main_menu", "world_map", "hub", "puzzle", "boot_error", "test_scene", "studio"]
 
 
 static func _make(p_kind: Kind) -> Route:
@@ -52,6 +52,13 @@ static func puzzle(p_session: StageSession) -> Route:
 	return r
 
 
+## (0.4.0) 스튜디오(목록 · 고치기 화면은 그 위 push). args = {studio_id, open: &"list" | &"editor"}
+static func studio(p_args: Dictionary = {}) -> Route:
+	var r: Route = _make(Kind.STUDIO)
+	r.args = p_args.duplicate(true)
+	return r
+
+
 static func boot_error(p_error: BokoError) -> Route:
 	var r: Route = _make(Kind.BOOT_ERROR)
 	r.error = p_error
@@ -78,6 +85,8 @@ func target_flow() -> GameState.Flow:
 			return GameState.Flow.PUZZLE
 		Kind.BOOT_ERROR:
 			return GameState.Flow.BOOT
+		Kind.STUDIO:
+			return GameState.Flow.STUDIO
 	return GameState.Flow.MAIN_MENU
 
 

@@ -21,10 +21,10 @@
 | UI_UX_SPEC.md | [`game-design/UI_UX_SPEC.md`](game-design/UI_UX_SPEC.md) + [`game-design/wireframes/`](game-design/wireframes/) | 화면 흐름·와이어프레임 WF-01~14·퍼즐 화면 배치 |
 | PERFORMANCE_PLAN.md | [`quality/PERFORMANCE_PLAN.md`](quality/PERFORMANCE_PLAN.md) | 기준 기기 정의안·지표·예산·벤치 |
 | DATA_MODEL.md | [`architecture/DATA_MODEL.md`](architecture/DATA_MODEL.md) | 스키마 정본 |
-| ADR 문서 | [`adr/`](adr/) | ADR-0001 ~ ADR-0028 (모두 Proposed — Phase 0 승인 시 Accepted) |
+| ADR 문서 | [`adr/`](adr/) | ADR-0001 ~ ADR-0029 |
 | (테스트 전략, 원문 Phase 0 게이트) | [`quality/TEST_PLAN.md`](quality/TEST_PLAN.md) | 원문 §14 23항목 매핑·CI·Phase 0~8 게이트 판정표 |
 | (Godot 기술 검증) | [`architecture/TECH_SPIKE_REPORT.md`](architecture/TECH_SPIKE_REPORT.md) + [`architecture/spike/`](architecture/spike/) | Godot 4.7.2 실측 |
-| (스튜디오 A단계 기획 — 제안) | [`game-design/STUDIO.md`](game-design/STUDIO.md) + [`game-design/studio/`](game-design/studio/) | 아이가 스테이지를 만드는 화면 · 사용자 승인 전 |
+| (스튜디오 A단계 기획) | [`game-design/STUDIO.md`](game-design/STUDIO.md) + [`game-design/studio/`](game-design/studio/) | 아이가 스테이지를 만드는 화면 · 사용자 승인 2026-12-23 |
 | (설치 안내 · 릴리스 노트) | [`release/INSTALL_ko.md`](release/INSTALL_ko.md) · [`release/INSTALL_en.md`](release/INSTALL_en.md) · [`release/0.3.5/RELEASE_NOTES.md`](release/0.3.5/RELEASE_NOTES.md) | 원문 Phase 8 — 보호자용 |
 
 ## 작업 기록 (Queen)
@@ -64,3 +64,4 @@
 | 0026 | 입력 체계(액션 · 컨텍스트) |
 | 0027 | 배포 패키지 형식 |
 | 0028 | 오류 처리 · 로깅 |
+| 0029 | 스튜디오 스테이지 — 월드 모듈이 아닌 별도 길 |

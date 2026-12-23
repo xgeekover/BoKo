@@ -90,7 +90,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	to_main.pressed.connect(_on_to_main)
 	box.add_child(to_main)
 	var session: StageSession = _puzzle_session()
-	if session != null:
+	if session != null and not session.is_studio:
 		_parent_box = _build_parent_box(session)
 		if _parent_box != null:
 			columns.add_child(_parent_box)
@@ -124,7 +124,9 @@ static func leave_items(services: AppServices) -> Array[Dictionary]:
 	if services == null or services.game == null:
 		return out
 	var flow: GameState.Flow = services.game.get_state()
-	if (flow == GameState.Flow.PUZZLE or flow == GameState.Flow.RESULT) \
+	if services.game.is_studio_play():                                # (0.4.0) 스튜디오 스테이지 → 스튜디오로(같은 leave_stage)
+		out.append({"name": "ToStudio", "key": "core.ui.pause.to_studio", "icon": "studio", "action": &"to_hub"})
+	elif (flow == GameState.Flow.PUZZLE or flow == GameState.Flow.RESULT) \
 			and SceneManager.has_destination(Route.Kind.HUB) and SceneManager.has_destination(Route.Kind.WORLD_MAP):
 		out.append({"name": "ToHub", "key": "core.ui.pause.to_hub", "icon": "island", "action": &"to_hub"})
 	elif flow == GameState.Flow.HUB and SceneManager.has_destination(Route.Kind.WORLD_MAP):
@@ -163,7 +165,7 @@ static func guide_args(services: AppServices) -> Dictionary:
 		var flow: GameState.Flow = services.game.get_state()
 		if flow == GameState.Flow.PUZZLE or flow == GameState.Flow.RESULT:
 			var session: StageSession = services.stage_manager.get_session()
-			if session != null and not session.is_closed() and session.stage != null:
+			if session != null and not session.is_closed() and session.stage != null and not session.is_studio:
 				sid = session.stage.stage_id
 	return {"tab": &"blocks", "stage_id": sid}
 

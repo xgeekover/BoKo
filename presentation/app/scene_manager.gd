@@ -72,6 +72,7 @@ const WORLD_HUB: String = "res://presentation/explore/world_hub.tscn"
 const WORLD_MAP_3D: String = "res://presentation/menus/world_map/world_map_3d.tscn"
 const WORLD_MAP_SCREEN: StringName = &"world_map"
 const HUB_HUD_SCREEN: StringName = &"explore_hud"
+const STUDIO_SCREEN: StringName = &"studio"       # (0.4.0 — ADR-0029) 내 스튜디오 목록. 고치기 화면은 목록이 그 위에 push
 const HOOK_HOST_NAME: String = "HookHost"
 const SLOW_LOAD_WARN_MSEC: int = 10000
 ## 목적지 화면이 있는 Route 종류(S3·S5가 처리하는 것 — 그 밖은 S6 screen_unavailable). 화면이 생기는 Phase에 여기 더한다(P4 = WORLD_MAP·HUB).
@@ -79,7 +80,7 @@ const SLOW_LOAD_WARN_MSEC: int = 10000
 ## BOOT_ERROR·월드 unavailable이 된다(P3-G Q-G3).
 ## P4-G 단계 3: + WORLD_MAP · HUB(그래서 일시정지 메뉴에 「섬으로」·「월드맵」이 저절로 나타난다 — PauseMenu.leave_items).
 const SCREEN_ROUTES: Array[Route.Kind] = [Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.TEST_SCENE, Route.Kind.PUZZLE,
-		Route.Kind.WORLD_MAP, Route.Kind.HUB]
+		Route.Kind.WORLD_MAP, Route.Kind.HUB, Route.Kind.STUDIO]
 const LOADING_OVERLAY_SCRIPT: String = "res://presentation/ui/overlays/loading_overlay.gd"
 ## (BUG-0089) 화면 · 콘텐츠가 SceneManager를 찾는 그룹(keep_shaders_from)
 const GROUP: StringName = &"boko_scene_manager"
@@ -389,7 +390,7 @@ func _warn_keeper_cap() -> void:
 func _request_assets(gen: int) -> void:
 	var route: Route = _route
 	match route.kind:
-		Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.WORLD_MAP:
+		Route.Kind.MAIN_MENU, Route.Kind.BOOT_ERROR, Route.Kind.WORLD_MAP, Route.Kind.STUDIO:
 			_build(gen)
 		Route.Kind.HUB:
 			_request_hub(gen, route)
@@ -485,6 +486,10 @@ func _build(gen: int) -> void:
 				content.free()
 				_fail(gen, BokoError.make(&"screen_missing", "world map screen could not be opened", "",
 						{"screen": String(WORLD_MAP_SCREEN)}))
+				return
+		Route.Kind.STUDIO:
+			if not _show_screen(STUDIO_SCREEN, route.args):
+				_fail(gen, BokoError.make(&"screen_missing", "studio screen could not be opened", "", {"screen": String(STUDIO_SCREEN)}))
 				return
 		Route.Kind.HUB:
 			if not _build_hub(gen, route):

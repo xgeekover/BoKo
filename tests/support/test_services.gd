@@ -62,6 +62,10 @@ static func build(overrides: Dictionary = {}) -> AppServices:
 		parts["log_sinks"] = [mem_log]
 	else:
 		parts["log_sinks"] = [MemoryLogSink.new()]
+	if overrides.has("studio_shelf"):
+		parts["studio_shelf"] = overrides["studio_shelf"]
+	elif parts["save_storage"] is InMemorySaveStorage:
+		parts["studio_shelf"] = InMemoryStudioShelf.new(parts["save_storage"] as InMemorySaveStorage)   # (0.4.0) 스튜디오 파일도 같은 메모리 저장소
 	parts["report_sink"] = overrides.get("report_sink", null)
 	if overrides.has("install_engine_capture"):
 		parts["install_engine_capture"] = overrides["install_engine_capture"]

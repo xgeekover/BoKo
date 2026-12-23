@@ -27,6 +27,9 @@ const CLOUD_TYPE: String = "timed_platform"
 
 var stage: StageDefinition        # 읽기 전용으로만 쓴다
 var world_id: StringName
+## (0.4.0 — ADR-0029) 스튜디오 스테이지: 레지스트리에 없고(world_id = &""), 보상 · 진행 · 초안 · 본 기록을 남기지 않는다. title_args = 제목 낱말 키
+var is_studio: bool = false
+var title_args: Dictionary = {}
 
 var _program: ProgramModel
 var _world: ProgramWorldPort

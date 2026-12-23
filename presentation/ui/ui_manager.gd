@@ -54,8 +54,12 @@ const SCREENS: Dictionary = {
 	&"character_status": "res://presentation/menus/character_status/character_status_screen.tscn",   # P6 WF-12 · args {tab} — push(P6-CS)
 	&"learning_guide": "res://presentation/menus/learning_guide/learning_guide_screen.tscn",   # P6 #10 WF-13 · args {tab, stage_id} — push(P6-LG · 등록 P6-I0)
 	&"parent_corner": "res://presentation/menus/parent/parent_corner_screen.tscn",             # P6 #17 WF-11 §2 · args {} — push(P6-PC · 등록 P6-I0)
+	&"studio": "res://presentation/studio/studio_list_screen.tscn",            # 0.4.0 ST-1 · args {studio_id, open} — Route STUDIO
+	&"studio_editor": "res://presentation/studio/studio_editor_screen.tscn",   # 0.4.0 ST-2 ~ 4 · args {} — 목록 위 push(StudioService.current)
 }
 const MODALS: Dictionary = {
+	&"studio_name": "res://presentation/studio/studio_name_card.tscn",         # 0.4.0 ST-6 · args {} — 풀어 보기 성공 뒤
+	&"studio_result": "res://presentation/studio/studio_result_card.tscn",     # 0.4.0 · args {} — 완성한 스테이지를 해 본 뒤
 	&"pause": "res://presentation/menus/pause/pause_menu.tscn",
 	&"notice": "res://presentation/ui/overlays/notice_dialog.tscn",
 	&"confirm": "res://presentation/ui/overlays/confirm_dialog.tscn",
