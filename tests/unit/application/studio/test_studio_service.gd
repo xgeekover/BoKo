@@ -116,6 +116,107 @@ func test_editing_keeps_or_drops_the_solution() -> void:
 	assert_object(_s.studio.playable_stage(StudioService.PROVE)).is_not_null()
 
 
+## 완료 기준 S-2: 놓을 수 있는 17종과 목표 4종 — 하나하나를 외길에 끼운 판을, 진짜 규칙으로 찾은 풀이로 완성하고, 껐다 켜도 완성 그대로다
+func test_every_piece_and_goal_can_be_finished() -> void:
+	for id: String in ["wait", "jump", "move_backward"]:
+		_s.progression.mark_seen(&"block", StringName(id))
+	# 이름 → [길 (x, 1)의 것들 · 옆길 (x, 0)의 것들 · 켜져 있어야 하는 목표들]
+	var boards: Dictionary = {
+		"ground(높은 칸)": [{3: &"raised"}, {}, [&"flag"]],
+		"wall": [{3: &"wall"}, {2: &"ground", 3: &"ground", 4: &"ground"}, [&"flag"]],
+		"water": [{3: &"water"}, {2: &"ground", 3: &"ground", 4: &"ground"}, [&"flag"]],
+		"void": [{3: &"void"}, {2: &"ground", 3: &"ground", 4: &"ground"}, [&"flag"]],
+		"gem": [{3: &"gem"}, {}, [&"flag", &"gem"]],
+		"coin": [{3: &"coin"}, {}, [&"flag"]],
+		"obstacle": [{3: &"obstacle"}, {2: &"ground", 3: &"ground", 4: &"ground"}, [&"flag"]],
+		"key + door": [{2: &"key", 4: &"door"}, {}, [&"flag"]],
+		"package + npc": [{2: &"package"}, {4: &"npc"}, [&"flag", &"friend"]],
+		"switch + bridge": [{2: &"switch", 4: &"bridge"}, {}, [&"flag"]],
+		"switch + door": [{2: &"switch", 4: &"door"}, {}, [&"flag"]],
+		"device": [{3: &"device"}, {}, [&"flag", &"device"]],
+		"conveyor": [{3: &"conveyor"}, {}, [&"flag"]],
+		"timed_platform": [{3: &"timed_platform"}, {}, [&"flag"]],
+		"목표 넷": [{1: &"gem", 2: &"package", 5: &"device"}, {4: &"npc"}, [&"flag", &"gem", &"device", &"friend"]],
+	}
+	var used: Dictionary = {&"goal": true}
+	var finished: Dictionary = {}
+	for name_: String in boards.keys():
+		assert_bool(_s.studio.create().ok).is_true()
+		var b: StudioBoard = _s.studio.current.board
+		b.resize(Vector2i(7, 3))
+		b.set_start(Vector2i(0, 1))
+		b.place_tile(Vector2i(6, 1), &"goal")
+		for x: int in range(7):
+			for y: int in [0, 2]:
+				b.place_tile(Vector2i(x, y), &"wall")
+		for lane: int in [0, 1]:
+			var row: Dictionary = boards[name_][1 - lane]
+			for x: int in row.keys():
+				_put(b, Vector2i(x, lane), row[x])
+				used[row[x]] = true
+		var goals: Array[StringName] = StudioStageBuilder.goals_on(b)
+		for g: StringName in boards[name_][2]:
+			assert_bool(goals.has(g)).override_failure_message("%s: goal %s is not on" % [name_, g]).is_true()
+		_link_all(b)
+		_s.studio.touch()
+		var way: Array = _find_way(_s.studio.current)
+		assert_array(way).override_failure_message("%s: no way" % name_).is_not_empty()
+		_s.studio.current.solution = {"program": Kit.program(way), "blocks": 99, "commands": 99}
+		assert_str(String(_s.studio.touch())).override_failure_message("%s: the real runner refuses %s" % [name_, way]).is_equal("kept")
+		assert_bool(_s.studio.finish(&"fun", &"maze").ok).is_true()
+		finished[_s.studio.current.studio_id] = name_
+	used.erase(&"raised")
+	used[&"ground"] = true
+	for piece: StringName in StudioBoard.TILES + StudioBoard.ITEMS + StudioBoard.MACHINES:
+		assert_bool(used.has(piece)).override_failure_message("%s is on no board of this test" % piece).is_true()
+	var st: StudioService = _again()
+	for id: String in finished.keys():
+		assert_bool(st.open(id).ok and st.current.is_ready()).override_failure_message("%s after a restart" % finished[id]).is_true()
+
+
+static func _put(b: StudioBoard, c: Vector2i, what: StringName) -> void:
+	if StudioBoard.TILES.has(what):
+		assert(b.place_tile(c, what) == &"")
+		return
+	b.place_tile(c, &"water" if what == &"bridge" else (&"void" if what == &"timed_platform" else &"ground"))
+	if what == &"raised":
+		assert(b.change_height(c, 1) == &"")
+	else:
+		assert(b.place_entity(c, what) == &"")
+
+
+static func _link_all(b: StudioBoard) -> void:
+	for from: Vector2i in b.entity_cells():
+		for to: Vector2i in b.entity_cells():
+			if String(b.entity_at(from)["type"]) == "switch" and b.can_link_to(to):
+				b.toggle_link(from, to)
+
+
+## 진짜 보드 규칙으로 가장 짧은 길을 찾아 블록 차례로(StudioSolver와 같은 훑기 + 온 길 적기)
+static func _find_way(doc: StudioDoc) -> Array:
+	var sim: BoardSimulation = BoardSimulation.from_stage(Kit.parse(doc.stage_dict()), Kit.mechanics()).value
+	var open: Array = [[sim.snapshot(), []]]
+	var seen: Dictionary = {sim.state_key(): true}
+	while not open.is_empty() and seen.size() < 6000:
+		var at: Array = open.pop_front()
+		for id: String in doc.palette:
+			if not StudioSolver.COMMANDS.has(id):
+				continue
+			sim.restore(at[0])
+			var c := Command.new()
+			c.command = (StudioSolver.COMMANDS[id] as Array)[0]
+			c.args = (StudioSolver.COMMANDS[id] as Array)[1]
+			if sim.apply_command(c).status == &"failed":
+				continue
+			var way: Array = (at[1] as Array) + [[id, 1] if id.begins_with("move_") else [id]]
+			if sim.evaluate_goals().all(func(g: GoalStatus) -> bool: return g != null and g.satisfied):
+				return way
+			if not seen.has(sim.state_key()):
+				seen[sim.state_key()] = true
+				open.append([sim.snapshot(), way])
+	return []
+
+
 ## 저장이 한 번 실패해도 될 때까지 다시 쓴다(전에는 다시 쓰지 않아, 디스크가 돌아온 뒤에도 고친 것을 잃었다)
 func test_failed_save_is_tried_again() -> void:
 	var doc: StudioDoc = _finished()
