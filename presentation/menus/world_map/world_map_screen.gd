@@ -21,9 +21,11 @@ extends Control
 ##   (CR-SN-1 — 짝 그림 = 그 줄과 ⭐ 아이콘, 화면마다 한 번 · AudioManager를 모르므로 UIManager.request_sfx).
 ## **(P6-I0 — CR-LG-6)** 📖 「배움 노트」 = UIManager.push(learning_guide, {tab: blocks, stage_id: ""})(UI_UX_SPEC §2.1 들어오는 길 — 월드맵에서 연 노트는
 ##   이야기 다시 보기가 켜진다). UIManager 화면 표에 learning_guide가 있을 때만 보인다(bind_ui — 목적지 없음 = 숨김, D-061).
-##   위 막대가 화면 폭을 넘으면(Compact 1280 × 큰 글자 · 긴 번역 — 의사 로캘 xx) 📖 → 👕 → ⚙ → ← 순서로 글을 숨겨 아이콘만(툴팁 = 그 글), 그래도 넘치면 제목을
-##   숨긴다(_fit_top_bar — 프로그램 영역 🔒 칩 Compact 아이콘만 선례). (P6-I0) 글을 숨겨도 단추 폭이 줄지 않으면(글이 최소 폭 안 — 예: en 「Boko」) 그 단추는
-##   글을 그대로 둔다(숨겨서 얻는 자리가 없다). ko·en 보통 글자 Compact에서 👕는 글과 함께 보인다(📖 = 아이콘만일 수 있음).
+##   위 막대가 화면 폭을 넘으면(Compact 1280 × 큰 글자 · 긴 번역 — 의사 로캘 xx) 칸 사이를 좁힌 다음 📖 → 스튜디오 → ⚙ → 👕 → ← 순서로 글을 숨겨 아이콘만
+##   (폭 64 · 툴팁 = 그 글), 그래도 넘치면 제목을 숨긴다(_fit_top_bar — 프로그램 영역 🔒 칩 Compact 아이콘만 선례). ko·en 보통 글자 Compact에서 👕는 글과
+##   함께 보인다(📖 · 스튜디오 · 코인이 많으면 ⚙ = 아이콘만일 수 있음).
+## **(0.4.0 — STUDIO.md 3절)** 「스튜디오」 = GameManager.open_studio(T19). 언제나 보인다 — 아직 안 열렸으면(StudioService.is_unlocked) 자물쇠가 붙고, 누르면
+##   어느 미션을 끝내면 열리는지 토스트로 말한다.
 ## 3D(WorldMap3D — ContentRoot, 같은 폴더)와는 그룹으로 만난다: 쪽(page)이 바뀌면 show_islands, 선택이 바뀌면 select, 섬 클릭(island_pressed) = 선택.
 ##   3D가 없어도(시험·다른 화면 위 push) 화면은 그대로 쓸 수 있다.
 ## 키보드(P4-FH RB-07 — WF-03 "←→ 섬 선택, Enter 들어가기, Tab으로 상단 버튼" · UI_UX_SPEC §8 Tab = 영역 단위): 이름표 줄은 **Tab 정지점 하나**
@@ -74,6 +76,9 @@ const CHARACTER_TAB: StringName = &"wardrobe"
 const CHARACTER_KEY: String = "core.ui.character"                  # (P6-I0 Q-EX-2 · CR-CS-6) 👕 글 = UI_UX_SPEC 「Character Status」 키 — 탐험 HUD 👕와 한 키
 const GUIDE_SCREEN: StringName = &"learning_guide"               # (P6-I0 CR-LG-6) 📖 목적지
 const GUIDE_TAB: StringName = &"blocks"
+const STUDIO_KEY: String = "core.ui.studio"                       # (0.4.0 — STUDIO.md 3절) 스튜디오 들어가는 단추
+const STUDIO_LOCKED_KEY: String = "core.ui.toast.studio_locked"
+const STUDIO_LOCK_PX: float = 28.0
 const UNLOCK_WORLD_SFX: StringName = &"core.sfx.unlock_world"     # (P6-CS — CR-SN-1) 새 섬 줄의 짝 소리
 
 var _services: AppServices = null
@@ -94,6 +99,8 @@ var _back: Button = null
 var _settings: Button = null
 var _character: Button = null              # (P6-CS) 👕 보코
 var _guide: Button = null                  # (P6-I0 CR-LG-6) 📖 배움 노트
+var _studio: Button = null                 # (0.4.0) 스튜디오(📖와 👕 사이)
+var _studio_lock: TextureRect = null       # 아직 안 열렸으면 단추 그림 모서리의 자물쇠
 var _refit_pending: bool = false            # (P6-I0) 다음 틀 위 막대 맞춤이 걸려 있음
 var _new_sfx: int = 0                      # (P6-CS) 새 섬 소리: 0 = 아직 · 1 = 낼 차례(UIManager를 받으면) · 2 = 냈음
 var _stars_label: Label = null
@@ -300,6 +307,17 @@ func _build_top_bar() -> void:
 	_guide.visible = false   # 목적지가 있을 때만(bind_ui)
 	_guide.pressed.connect(_on_guide)
 	bar.add_child(_guide)
+	_studio = _icon_button(STUDIO_KEY, "studio", TOP_BUTTON_SIZE)
+	_studio.name = "Studio"
+	_studio.pressed.connect(_on_studio)
+	_studio.add_theme_constant_override(&"h_separation", UiTokens.GAP_S)      # 자물쇠가 글에 닿지 않게
+	_studio_lock = _icon("lock")
+	_studio_lock.name = "Lock"
+	_studio_lock.custom_minimum_size = Vector2.ZERO
+	_studio.add_child(_studio_lock)
+	_studio.resized.connect(_place_studio_lock)
+	_refresh_studio_lock()
+	bar.add_child(_studio)
 	_character = _icon_button(CHARACTER_KEY, "cap", TOP_BUTTON_SIZE)
 	_character.name = "Character"
 	_character.pressed.connect(_on_character)
@@ -942,37 +960,74 @@ func _refit_top_bar_next_frame() -> void:
 		_fit_top_bar()
 
 
-## (P6-CS) 위 막대 맞춤: 처음엔 다 글 + 아이콘, 막대 최소 폭이 화면 폭(양옆 여백 뺀)을 넘으면 (P6-I0) 📖 → 👕 → ⚙ → ← 순서로 아이콘만(툴팁 = 글 — 숨겨도
-## 단추 폭이 줄지 않으면 그 단추는 글 그대로), 그래도 넘치면 제목 숨김
+## (P6-CS) 위 막대 맞춤: 처음엔 다 글 + 아이콘. 막대 최소 폭이 화면 폭(양옆 여백 뺀)을 넘으면 (0.4.0 — 스튜디오 단추로 단추가 다섯) 칸 사이를 24 → 16으로 좁히고,
+## 그래도 넘치면 📖 → 스튜디오 → ⚙ → 👕 → ← 순서로 아이콘만(폭도 아이콘만큼, 툴팁 = 글), 그래도 넘치면 제목 숨김. ⚙가 👕보다 먼저 = 톱니는 글 없이도
+## 알아보고, 영어 1280×720에서 코인 숫자가 길어도 👕 글이 남는다
 func _fit_top_bar() -> void:
 	var bar: Control = get_node_or_null(^"TopBar") as Control
-	if bar == null or not is_inside_tree() or _character == null or _settings == null or _back == null or _guide == null:
+	if bar == null or not is_inside_tree() or _character == null or _settings == null or _back == null or _guide == null or _studio == null:
 		return
-	var keys: Dictionary = {_guide: "core.ui.guide.title", _character: CHARACTER_KEY, _settings: "core.ui.menu.settings",
+	var keys: Dictionary = {_guide: "core.ui.guide.title", _studio: STUDIO_KEY, _character: CHARACTER_KEY, _settings: "core.ui.menu.settings",
 			_back: "core.ui.back"}
 	for b: Variant in keys.keys():
 		(b as Button).text = String(keys[b])
 		(b as Button).tooltip_text = ""
+		(b as Button).custom_minimum_size = TOP_BUTTON_SIZE
 	var title: Control = bar.get_node_or_null(^"Title") as Control
 	if title != null:
 		title.visible = true
+	bar.add_theme_constant_override(&"separation", UiTokens.GAP_L)
+	_place_studio_lock.call_deferred()
 	var avail: float = size.x - 2.0 * float(UiTokens.GAP_XL)
 	if avail <= 0.0:
 		return
-	for b2: Button in [_guide, _character, _settings, _back]:
-		if bar.get_combined_minimum_size().x <= avail + 0.5:
-			return
-		if not b2.visible:
-			continue
-		var with_text: float = b2.get_combined_minimum_size().x
-		var label: String = b2.text
-		b2.text = ""
-		if b2.get_combined_minimum_size().x >= with_text - 0.5:
-			b2.text = label                                  # 숨겨도 자리가 나지 않음 — 글 그대로
-			continue
-		b2.tooltip_text = label
-	if bar.get_combined_minimum_size().x > avail + 0.5 and title != null:
+	var too_wide := func() -> bool: return bar.get_combined_minimum_size().x > avail + 0.5
+	if too_wide.call():
+		bar.add_theme_constant_override(&"separation", UiTokens.GAP_M)
+	for b2: Button in [_guide, _studio, _settings, _character, _back]:
+		if b2.visible and too_wide.call():
+			b2.tooltip_text = b2.text
+			b2.text = ""
+			b2.custom_minimum_size.x = float(UiTokens.TARGET_MIN)
+	if title != null and too_wide.call():
 		title.visible = false
+	bar.set_anchor(SIDE_RIGHT, 1.0, true)                    # 앵커로 크기를 다시 잰다 — 줄이는 동안 넓어졌던 막대가 그 폭에 머물지 않게(실측: 오른쪽 끝이 15 px 밖)
+
+
+## (0.4.0 — STUDIO.md 3절 · U-ST-1) 스튜디오: 열렸으면 내 스튜디오로(T19), 아니면 무엇을 끝내면 열리는지 말한다. 그 미션 = 첫 섬의 첫 미션(StudioService.is_unlocked가
+## 보는 것) — 이름은 데이터에서 읽는다
+func _on_studio() -> void:
+	if _services.studio.is_unlocked():
+		_services.game.open_studio()
+		return
+	UiMotion.shake(_studio, bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion")))
+	if _ui == null or _ui.get_toast_keys().has(STUDIO_LOCKED_KEY):
+		return
+	for w: RegisteredWorld in _services.worlds.list_worlds():
+		for m: MissionDefinition in _services.worlds.list_missions(w.module_id):
+			_ui.show_toast(STUDIO_LOCKED_KEY, {"mission": tr(m.title_key)})
+			return
+
+
+func get_studio_button() -> Button:
+	return _studio
+
+
+func is_studio_locked() -> bool:
+	return _studio_lock.visible
+
+
+func _refresh_studio_lock() -> void:
+	_studio_lock.visible = _services.studio == null or not _services.studio.is_unlocked()
+
+
+## 자물쇠 자리 = 단추 그림의 오른쪽 아래 모서리(글이 있든 아이콘만이든)
+func _place_studio_lock() -> void:
+	if not is_inside_tree():
+		return
+	var icon_left: float = _studio.get_theme_stylebox(&"normal").get_margin(SIDE_LEFT)      # 단추 그림은 왼쪽 여백에서 시작한다
+	_studio_lock.size = Vector2(STUDIO_LOCK_PX, STUDIO_LOCK_PX)
+	_studio_lock.position = Vector2(icon_left + ICON_SIZE.x - STUDIO_LOCK_PX * 0.8, _studio.size.y * 0.5 + ICON_SIZE.y * 0.5 - STUDIO_LOCK_PX * 0.8)
 
 
 ## (P6-CS) 👕 보코 — 보코 상태 화면 꾸미기 탭(push — 돌아오면 이 화면 그대로)
@@ -1007,6 +1062,7 @@ func _announce_new_island() -> void:
 func _on_visibility_changed() -> void:
 	if not visible or _services == null or _services.progression == null:
 		return
+	_refresh_studio_lock()
 	var summary: Dictionary = _services.progression.get_profile_summary()
 	if _stars_label != null:
 		_stars_label.text = str(int(summary.get("stars_total", 0)))
