@@ -91,16 +91,16 @@ static func _way(b: StudioBoard, palette: Array[String]) -> StringName:
 	return s.answer
 
 
-@warning_ignore("unused_parameter")
-func test_wrong_places_say_why_and_change_nothing(type: String, tile: String, why: String, test_parameters := [
-	["gem", "water", "needs_ground"], ["gem", "wall", "needs_ground"], ["npc", "goal", "needs_ground"], ["bridge", "ground", "needs_gap"],
-	["timed_platform", "ground", "needs_void"], ["timed_platform", "water", "needs_void"], ["switch", "void", "needs_ground"]]) -> void:
-	var b: StudioBoard = Kit.board()
-	var c := Vector2i(2, 2)
-	assert_str(String(b.place_tile(c, StringName(tile)))).is_empty()
-	var before: Dictionary = _dict(b)
-	assert_str(String(b.place_entity(c, StringName(type)))).is_equal(why)
-	assert_dict(_dict(b)).is_equal(before)
+func test_wrong_places_say_why_and_change_nothing() -> void:
+	for row: Array in [
+		["gem", "water", "needs_ground"], ["gem", "wall", "needs_ground"], ["npc", "goal", "needs_ground"], ["bridge", "ground", "needs_gap"],
+		["timed_platform", "ground", "needs_void"], ["timed_platform", "water", "needs_void"], ["switch", "void", "needs_ground"]]:
+		var b: StudioBoard = Kit.board()
+		var c := Vector2i(2, 2)
+		assert_str(String(b.place_tile(c, StringName(row[1])))).override_failure_message(str(row)).is_empty()
+		var before: Dictionary = _dict(b)
+		assert_str(String(b.place_entity(c, StringName(row[0])))).override_failure_message(str(row)).is_equal(row[2])
+		assert_dict(_dict(b)).override_failure_message(str(row)).is_equal(before)
 
 
 func test_start_cell_is_protected() -> void:

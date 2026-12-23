@@ -158,11 +158,18 @@ func test_skip_at_first_frame_ends_at_once_and_entry_is_recorded_once() -> void:
 
 ## BUG-0142: 컷신이 끝나고(끝까지 · 건너뜀 · 재생 중 떠남) 섬을 떠나면 컷신 스크립트가 남지 않는다 — 스크립트는 받은 파사드를 쥐고(_cs), 파사드는 세션을,
 ## 세션은 스크립트를 쥐어 고리가 남던 자리
-@warning_ignore("unused_parameter")
-func test_cutscene_script_is_gone_after_the_island(how: String, test_parameters := [["finished"], ["skipped"], ["left while playing"]]) -> void:
+func test_cutscene_script_is_gone_after_the_island() -> void:
+	for how: String in ["finished", "skipped", "left while playing"]:
+		await _leave_and_expect_no_script(how)
+		await after_test()                                         # 새 저장 — 컷신은 섬에 처음 들어갈 때만 돈다
+		before_test()
+
+
+func _leave_and_expect_no_script(how: String) -> void:
 	var hub: WorldHubController = _hub()
 	await get_tree().process_frame
 	var host: HookHost = hub.get_hook_host()
+	assert_bool(host.is_cutscene_playing()).override_failure_message("no cutscene: " + how).is_true()
 	assert_bool(host.is_cutscene_fallback()).is_false()
 	var session: HookSession = host.get(&"_cutscene") as HookSession
 	var script: WeakRef = weakref(session.hook)
@@ -178,8 +185,8 @@ func test_cutscene_script_is_gone_after_the_island(how: String, test_parameters 
 	host = null
 	hub.teardown()
 	await get_tree().process_frame
-	assert_bool(script.get_ref() == null).is_true()
-	assert_bool(kept.get_ref() == null).is_true()
+	assert_bool(script.get_ref() == null).override_failure_message("cutscene script still alive: " + how).is_true()
+	assert_bool(kept.get_ref() == null).override_failure_message("cutscene session still alive: " + how).is_true()
 
 
 func test_replay_plays_without_touching_first_entry() -> void:

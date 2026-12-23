@@ -26,6 +26,13 @@ const P6_SCRIPTS: Dictionary = {
 	"presenter": "res://presentation/puzzle/board_presenter.gd",
 	"reward": "res://presentation/menus/reward/reward_screen.gd",      # (P6-F1 — CR-D-1) 보상 화면 get_shown · is_animating
 	"palette": "res://presentation/editor/palette_view.gd",            # (P6-F1 — CR-D-1) 팔레트 keyboard_tile
+	"studio": "res://core/application/studio/studio_service.gd",       # (스튜디오 걸음 st_steps.gd)
+	"studio_board": "res://core/domain/studio/studio_board.gd",
+	"studio_canvas": "res://presentation/studio/editor/studio_canvas.gd",
+	"studio_projection": "res://presentation/studio/editor/studio_projection.gd",
+	"session": "res://core/application/stage/stage_session.gd",
+	"program": "res://core/domain/coding/program_model.gd",
+	"save_data": "res://core/domain/save/save_data.gd",
 }
 
 
@@ -67,6 +74,7 @@ func test_tool_uses_only_listed_names() -> void:
 	_check_listed(paths, PcContract.all_paths(), "node path", problems)
 	var find_names := PackedStringArray(PcContract.CONTENT_FIND)
 	find_names.append(PcContract.MAIN_MENU_BUTTON)
+	find_names.append_array(PackedStringArray(PcContract.STUDIO_FIND))
 	_check_listed(finds, find_names, "find_child name", problems)
 	_check_listed(consts, PackedStringArray(PcContract.CONTENT_CONSTANTS), "content constant", problems)
 	var pre := PackedStringArray(PcContract.DECOR_BODY_PREFIXES)
@@ -86,6 +94,11 @@ func test_tool_uses_only_listed_names() -> void:
 	for key: String in P6_SCRIPTS.keys():
 		for m: Variant in (PcContract.METHODS[key] as Array):
 			assert_bool(_script_has_method(String(P6_SCRIPTS[key]), String(m))).override_failure_message("%s %s" % [P6_SCRIPTS[key], m]).is_true()
+	# (스튜디오 걸음) 목록 카드에 이름 글이 그 이름으로 있다
+	var card: StudioCard = StudioCard.make(StudioEntry.new())
+	for n: String in PcContract.STUDIO_FIND:
+		assert_object(card.find_child(n, true, false) as Label).override_failure_message("StudioCard has no label " + n).is_not_null()
+	card.free()
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
 
 

@@ -28,6 +28,8 @@ const ROOT_PATHS: Dictionary = {
 }
 ## 콘텐츠 아래 find_child 이름
 const CONTENT_FIND: Array[String] = ["RecoveryPoints"]
+## (스튜디오 걸음 st_steps.gd) 목록 카드 아래 find_child 이름 — 이름 글(StudioCard)
+const STUDIO_FIND: Array[String] = ["Title"]
 ## Terrain/Decor 아래 지나갈 수 없는 소품 몸 이름 앞(StaticBody3D — Tree<n> 원기둥 · Rock<n> 볼록 껍질)
 const DECOR_BODY_PREFIXES: Array[String] = ["Tree", "Rock"]
 ## TreesAndRocks 아래 MultiMesh 이름 = "MM_<생성기>_v<변형>"(pc_probe.gen_of) — 생성기 이름 앞이 이 둘 중 하나. pc_probe는 "tree"로 시작하지
@@ -51,6 +53,8 @@ const CONTENT_CONSTANTS: Array[String] = [
 ## puzzle_stage = 퍼즐 3D 무대 · presenter = 보드 표현기(보코 리그는 actor view의 get_rig) ·
 ## (P6-D — p6_steps 그려진 알림 · 키보드 해답) ui.get_toast_node = 지금 토스트 · reward = 보상 화면(get_shown — 그린 값 · is_animating — 연출 중) ·
 ## palette = 편집기 팔레트
+## (스튜디오 걸음 — st_steps.gd) studio = StudioService · studio_board = 판 자료 · studio_canvas = 편집 판 그림 · studio_projection = 칸 ↔ 화면 자리 ·
+## session = 퍼즐 세션 · program = 하던 블록 · save_data = 저장 자료(섬 진행이 그대로인지)
 ## (keyboard_tile — 키보드 고름) · (BUG-0064 실측 boko_sep.gd) boko_rig.apply_cosmetics·get_body_color = 몸 색 바꿔 입히기·읽기
 const METHODS: Dictionary = {
 	"main": ["input_manager", "audio_manager", "content_root", "ui", "scene_manager"],
@@ -82,6 +86,13 @@ const METHODS: Dictionary = {
 	"presenter": ["get_actor_view"],
 	"reward": ["get_shown", "is_animating"],
 	"palette": ["keyboard_tile"],
+	"studio": ["list_entries"],
+	"studio_board": ["tile_at", "entity_at", "links_of"],
+	"studio_canvas": ["settle", "get_projection"],
+	"studio_projection": ["top_rect"],
+	"session": ["get_program"],
+	"program": ["get_main", "apply", "node_count"],
+	"save_data": ["to_dict"],
 }
 ## (P6-D BUG-0064 실측 boko_sep.gd) 보코 리그 바로 아래 자식 이름 — 바닥 그림자(숨겨서 그림자 몫을 잰다). 리그 스크립트 procedural_boko_rig.gd가 만든다
 const RIG_NODES: Array[String] = ["BlobShadow"]
