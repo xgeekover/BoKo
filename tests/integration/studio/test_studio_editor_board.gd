@@ -634,3 +634,28 @@ func test_the_board_is_drawn_only_when_it_changes() -> void:
 	assert_int(_d.canvas().get_render_count() - n).is_less_equal(2)
 	print("STUDIO_EDITOR commit on a full 8x8 board: %.1f ms" % ms)
 	assert_float(ms).is_less(1000.0)                            # 느슨한 상한 — 시험 기계가 바쁠 수 있다
+	# 누른 때부터 바뀐 판이 그려진 틀이 끝날 때까지(칸을 바꿔 가며 20번)
+	await _d.pick_tool(&"wall")
+	var drawn: Array[float] = []
+	for i2: int in range(20):
+		var cell := Vector2i(i2 % 4, 0)
+		_d.board().place_tile(cell, &"ground")
+		_d.ed.commit()
+		await _d.frames(4)
+		var at: Vector2 = _d.at_cell(cell)
+		_d.move(at, false)
+		var before: int = _d.canvas().get_render_count()
+		var t1: int = Time.get_ticks_usec()
+		_d.mouse(at, true, MOUSE_BUTTON_LEFT)
+		if DisplayServer.get_name() == "headless":
+			await get_tree().process_frame
+		else:
+			await RenderingServer.frame_post_draw
+			while _d.canvas().get_render_count() == before:
+				await RenderingServer.frame_post_draw
+		drawn.append(float(Time.get_ticks_usec() - t1) / 1000.0)
+		_d.mouse(at, false, MOUSE_BUTTON_LEFT)
+		await _d.frames(1)
+		assert_str(String(_d.board().tile_at(cell))).is_equal("wall")
+	drawn.sort()
+	print("STUDIO_EDITOR press_to_picture_ms median=%.1f max=%.1f n=%d display=%s" % [drawn[10], drawn[-1], drawn.size(), DisplayServer.get_name()])
