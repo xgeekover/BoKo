@@ -353,6 +353,8 @@ Phase 7 보고서가 나열한 마지막 커밋(`94c26c83`) 뒤의 first-parent 
 | 23 | **받아들이는 한계** | 서명 없음 — 처음 켤 때 경고(K-25) · 다시 만들면 확인값 다름(K-29) · 지나간 칸 번호가 흐림(K-27) · 성공 직후 스스로 섬으로 나가면 보상 화면 없이 나감(별 · 코인은 저장 — D-181) · 실패한 뒤 창을 작게 줄이면 실패한 블록이 화면 밖으로 나갈 수 있음(넘기면 보임 — D-182, K-32) · 검사 도구의 한계(BUG-0006 · 0057 · D-082) | 앞의 다섯은 받는 집이 겪을 수 있다 | 서명은 유료 계정과 인증서가 든다(OD-31) | D-126 · D-156 · D-092 ④ · D-125 ⑧. 확인값 · 보상 화면 · 창 줄이기는 처음 물음 |
 | 24 | **답을 받지 못한 결정 셋** | OD-09 보코의 생김새와 나중에 전문가가 다시 그릴지 · OD-12 게임패드를 뺌 · OD-04 모든 단계에 심각한 결함 0 조건 | 지금대로 = 기본안을 승인한 것으로 적는다 | 다르게 정하시면 그때 고친다. 보코를 바꾸면 그림 작업이 크다 | 답 기록을 찾지 못함 |
 
+> **뒤의 판**: 이 보고서는 Core 0.3.5의 것이다. 0.4.0(스튜디오 A단계)의 게이트는 `20261223T154851Z-97e56ad-4osh`이고 결과는 `docs/phase-reports/STUDIO_A_REPORT.md`에 있다. Windows · Linux · 사람 확인은 0.4.0에서도 판정 불가다(`evidence/P8/UNDECIDABLE_*_2026-12-24.md`).
+
 ## 9. 출처
 
 - 정본: `docs/_shared/ORIGINAL_SPEC.md` 13 · 16 · 17절 · `docs/PRD.md`(Must 457행 · 7.2절 · 부록 D) · `docs/quality/TEST_PLAN.md` 0.7.40 · `docs/adr/ADR-0023-quality-gate-verdicts-and-undeterminable-gates.md` · `docs/adr/ADR-0027-distribution-package-format.md` · MODULE_SYSTEM 0.7.28 10.3절 · GAME_DESIGN 0.4.15 · UI_UX_SPEC 0.4.27 · PERFORMANCE_PLAN 0.6.7 · `docs/_shared/OPEN_DECISIONS.md`

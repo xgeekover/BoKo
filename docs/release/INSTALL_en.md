@@ -196,18 +196,20 @@ The game saves progress by itself. It is kept in a **different folder** from the
 2. Under **Danger zone**, hold **Start over (hold 3 s)** for 3 seconds.
 3. Read the question and decide. **Only the most recent** copy of the old progress is kept, in the same folder. If you pressed it by mistake, do not press it again; tell the person who gave you the game.
 
+Stages made in My Studio are not erased.
+
 **If two children play**
 
-There is **one** set of progress for each computer login. Using "Start over" for a second child erases the first child's progress. Please give each child their own login on the computer.
+There is **one** set of progress for each computer login. Using "Start over" for a second child erases the first child's progress. Stages made in My Studio are also kept together in one place. Please give each child their own login on the computer.
 
 **Move progress to another computer**
 
 We checked this on a Mac with an automatic test. On Windows and Linux it is [not checked].
 
 1. Close BoKo on both computers.
-2. On the old computer, copy the **saves** folder from the progress folder to a USB stick.
+2. On the old computer, copy the **saves** folder and the **studio** folder from the progress folder to a USB stick. The studio folder holds the stages your child made in My Studio. If nothing has been made yet, there may be no studio folder.
 3. On the new computer, install the same or a newer version of BoKo, open it once and quit. You can just close the window when it asks for a language.
-4. Paste **saves** into the new computer's progress folder. If asked, replace it. Anything played on the new computer is lost.
+4. Paste both folders into the new computer's progress folder. If asked, replace them. Anything played or made on the new computer is lost.
    → When you open BoKo, the button says Continue. Settings such as language and sound do not move, so choose them again on the new computer.
 
 ## 6. Internet, accounts, ads and payments
