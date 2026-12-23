@@ -30,7 +30,7 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
-## [0.4.0] — 개발 중 (Core MINOR — 스튜디오 A단계, BRIEF D-187 · D-188 · ADR-0029)
+## [0.4.0] — 공개 전 (Core MINOR — 스튜디오 A단계, 게이트 PASS 2026-12-24 · 승인 대기, BRIEF D-187 ~ D-190 · ADR-0029)
 
 아이가 게임 안에서 스테이지를 만들고 직접 풀어 보고 자기 기기에 모은다(`docs/game-design/STUDIO.md`). 네 모듈의 데이터와 `minimum_core_version` 0.3.0, 저장 `boko.save` v1은 그대로다.
 
