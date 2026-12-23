@@ -46,6 +46,8 @@ func _walk(window: Vector2i, mode: String) -> void:
 			await _d.frames(1)
 			_check_screen("%s tab %s" % [where, tab])
 		_check_status(where + " page 1")
+		if _d.ed.eraser_button.text.is_empty() or not _d.ed.size_button.tooltip_text.is_empty():
+			_problems.append("%s: a button on the left lost its words" % where)       # 그림 · 숫자만 남기는 것은 더 긴 언어에서만
 		await _check_cards(where)
 		_d.ed.show_page(StudioEditorScreen.Page.GOALS)
 		await _d.frames(2)
@@ -58,7 +60,8 @@ func _walk(window: Vector2i, mode: String) -> void:
 	assert_array(Array(_problems)).override_failure_message("%d layout problems:\n%s" % [_problems.size(), "\n".join(_problems.slice(0, 60))]).is_empty()
 
 
-## 의사 로케일 xx(en보다 1.4배 긴 말) — 창 게이트 UX-A03이 화면 표의 모든 화면을 이 언어로도 잰다. 처음 연 모습의 두 쪽을 같은 규칙으로.
+## 의사 로케일 xx(en보다 1.4배 긴 말) — 창 게이트 UX-A03이 화면 표의 모든 화면을 이 언어로도 잰다. 처음 연 모습의 두 쪽과
+## 말 칩의 모든 문장을 같은 규칙으로(풀 길이 없다는 말처럼 나중에 오는 말도 창 게이트에 잡힌다).
 ## 재지 않는 것: 카드와 잠긴 묶음 줄(섬 이름까지 두 번 늘어난 말은 한 줄에 안 들어간다 — 실제 언어 ko · en은 위 시험이 모두 잰다)
 func test_longer_words_xx() -> void:
 	for window: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
@@ -74,6 +77,7 @@ func test_longer_words_xx() -> void:
 				_d.ed.show_page(page)
 				await _d.frames(2)
 				_check_screen("xx %d %s page %d" % [window.x, text, page])
+				_check_status("xx %d %s page %d" % [window.x, text, page])
 	assert_int(_measured).is_greater(200)
 	assert_array(Array(_problems)).override_failure_message("\n".join(_problems)).is_empty()
 

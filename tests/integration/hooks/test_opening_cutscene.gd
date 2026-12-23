@@ -158,6 +158,7 @@ func test_skip_at_first_frame_ends_at_once_and_entry_is_recorded_once() -> void:
 
 ## BUG-0142: 컷신이 끝나고(끝까지 · 건너뜀 · 재생 중 떠남) 섬을 떠나면 컷신 스크립트가 남지 않는다 — 스크립트는 받은 파사드를 쥐고(_cs), 파사드는 세션을,
 ## 세션은 스크립트를 쥐어 고리가 남던 자리
+## @test-id BUG-0142
 func test_cutscene_script_is_gone_after_the_island() -> void:
 	for how: String in ["finished", "skipped", "left while playing"]:
 		await _leave_and_expect_no_script(how)

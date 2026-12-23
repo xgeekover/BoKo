@@ -17,8 +17,7 @@ const LAYOUT: Dictionary = {
 const BAR_GAP: float = 16.0
 const CHIP_GAP: float = 12.0
 const STATUS_ICON: float = 32.0
-const STATUS_MIN: float = 400.0
-const STATUS_LEAST: float = 330.0
+const STATUS_MIN: float = 410.0             # 말 칩의 가장 좁은 폭. ko · en은 큰 글자에서도 이보다 넓다(418) — 아래 단계는 더 긴 언어에서만
 const ERASER_KEY: String = "core.studio.btn.eraser"
 const STEPS: Array[Array] = [[1, "Step_board", "core.studio.step.board"], [2, "Step_goals", "core.studio.step.goals"],
 		[3, "Step_solve", "core.studio.step.solve"], [4, "Step_name", "core.studio.step.name"]]
@@ -62,6 +61,7 @@ var _status: Panel = null
 var _status_icon: TextureRect = null
 var _status_text: LocText = null
 var _size_text: LocText = null
+var _size_short: bool = false                              # 판 크기 단추에 숫자만(긴 언어의 좁은 창)
 
 
 func setup(services: AppServices, _args: Dictionary) -> void:
@@ -327,8 +327,8 @@ func _fit_status() -> void:
 	if not AutoFit.fit_label(_status_text, room):
 		lines = AutoFit.wrapped_lines(_status_text, _status_text.text, _status_text.get_theme_font_size(&"font_size"), room)
 		_status_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_status_text.update_minimum_size()                 # 엔진은 줄바꿈을 켜도 한 줄 폭을 최소 크기로 들고 있다 — 아래에서 폭을 줄이려면 다시 세게 한다
 		_status_text.set_meta(AutoFit.META_OK, lines <= 2)
+	_status_text.update_minimum_size()                     # 엔진은 글자를 줄이거나 줄바꿈을 켜도 앞의 한 줄 폭을 최소 크기로 들고 있다 — 아래에서 폭을 줄이려면 다시 세게 한다
 	var w: float = room
 	if lines == 1:
 		w = minf(room, ceilf(AutoFit.text_width(_status_text, _status_text.text, _status_text.get_theme_font_size(&"font_size"))))
@@ -418,25 +418,31 @@ static func _font_px(c: Control, small: bool) -> int:
 	return AutoFit.min_size(px) if small else px
 
 
-## 왼쪽 단추들은 글이 들어가는 폭, 큰 단추는 오른쪽 끝, 남는 자리 = 말 칩. 말 칩이 너무 좁아지면 왼쪽 단추 글을 85 %로
+## 왼쪽 단추들은 글이 들어가는 폭, 큰 단추는 오른쪽 끝, 남는 자리 = 말 칩. 말 칩이 너무 좁아지면 왼쪽 단추를 한 단계씩 줄인다
 func _layout_bar(t: Dictionary) -> void:
-	size_button.text = _size_text.text
 	var primary: Vector2 = t["primary"]
 	primary.x = maxf(primary.x, ceilf(AutoFit.needed_width(primary_button, AutoFit.base_size(primary_button))))
 	var mid: float = size.y - float(t["bar"]) * 0.5
 	primary_button.position = Vector2(size.x - float(t["m"]) - primary.x, mid - primary.y * 0.5)
 	primary_button.size = primary
 	var right: float = primary_button.position.x - BAR_GAP
-	eraser_button.text = ERASER_KEY
-	var x: float = _arrange_left(t, mid, false)
-	if right - x < STATUS_MIN:
-		x = _arrange_left(t, mid, true)
-	if right - x < STATUS_LEAST:                            # 아주 긴 말 · 큰 글자: 지우개는 그림만(이름은 도움말로)
-		eraser_button.text = ""
-		x = _arrange_left(t, mid, true)
+	var x: float = 0.0
+	for step: int in range(4):                              # 테마 글자 → 85 % 글자 → 지우개는 그림만 → 판 크기는 숫자만(뺀 말은 도움말로)
+		eraser_button.text = ERASER_KEY if step < 2 else ""
+		_size_short = step == 3
+		_write_size()
+		x = _arrange_left(t, mid, step > 0)
+		if right - x >= STATUS_MIN:
+			break
 	eraser_button.tooltip_text = ERASER_KEY if eraser_button.text.is_empty() else ""
 	_status.position = Vector2(x, mid - primary.y * 0.5 + 4.0)
 	_status.size = Vector2(right - x, primary.y - 8.0)
+
+
+func _write_size() -> void:
+	var sz: Vector2i = _doc.board.get_size()
+	size_button.text = "%d×%d" % [sz.x, sz.y] if _size_short else _size_text.text
+	size_button.tooltip_text = _size_text.text if _size_short else ""
 
 
 ## → 말 칩이 시작하는 자리
@@ -546,7 +552,7 @@ func _refresh_bars() -> void:
 	redo_button.disabled = not _doc.board.can_redo()
 	var sz: Vector2i = _doc.board.get_size()
 	_size_text.set_key("core.studio.btn.size", {"w": sz.x, "h": sz.y})
-	size_button.text = _size_text.text
+	_write_size()
 	primary_button.text = "core.studio.btn.solve" if goals else "core.ui.next"
 	UiBuild.set_icon(primary_button, "play" if goals else "next")
 
