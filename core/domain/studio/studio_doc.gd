@@ -49,7 +49,7 @@ func to_dict() -> Dictionary:
 
 ## 사전 → 문서(스튜디오가 만드는 꼴이 아니면 null). file_id = 파일 이름의 id(안에 적힌 것과 같아야 한다). 완성인데 이름이나 풀이가 없으면 '만드는 중'
 static func from_dict(d: Dictionary, file_id: String, mechanics: MechanicRegistry, blocks: BlockRegistry) -> StudioDoc:
-	if str(d.get("format", "")) != FORMAT or Ids.to_json_int(d.get("schema_version", null), -1) != SCHEMA_VERSION or str(d.get("studio_id", "")) != file_id:
+	if str(d.get("format", "")) != FORMAT or not CoreInfo.supports_schema(FORMAT, Ids.to_json_int(d.get("schema_version", null), -1)) or str(d.get("studio_id", "")) != file_id:
 		return null
 	if not (d.get("stage", null) is Dictionary):
 		return null

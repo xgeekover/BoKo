@@ -30,6 +30,18 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.4.0] — 개발 중 (Core MINOR — 스튜디오 A단계, BRIEF D-187 · D-188 · ADR-0029)
+
+아이가 게임 안에서 스테이지를 만들고 직접 풀어 보고 자기 기기에 모은다(`docs/game-design/STUDIO.md`). 네 모듈의 데이터와 `minimum_core_version` 0.3.0, 저장 `boko.save` v1은 그대로다.
+
+### Added
+- 스튜디오 모델 · 파일 `boko.studio_stage` v1(`user://studio/`) · `StudioService` · 흐름 STUDIO(T19 · T20). 스튜디오에서 놀아도 코인 · XP · 별 · 배지 · 섬 진행 · 마지막 장소가 바뀌지 않는다
+- 모듈 이름 예약어 `studio`
+
+### Fixed
+- **BUG-0142**: 이야기 장면을 볼 때마다 작은 객체 넷이 앱이 꺼질 때까지 남던 것. 출시 점검이 이 결함의 종료 줄을 따로 봐주던 자리도 없앴다 — 이제 하나라도 남으면 오류다
+- 게임 파일 속 README가 '아는 사람에게 직접 받은 파일일 때만' 열라고 해서 GitHub에서 받은 집에 맞지 않던 것(D-186)
+
 ## [0.3.5] — 2026-12-22 (Core PATCH — Phase 8 단계 1.5 빠진 약속 D-170 · D-174 + BUG-0103 ~ 0136 + 창 아이콘 · 부팅 그림, BRIEF D-170 ~ D-181 · 태그 `core-v0.3.5` = Queen)
 
 앞 Phase 보고서가 뒤로 옮긴다고 적고 만들지 않은 것을 모두 만든 PATCH다(사용자 결정 D-170 "모두 만들고 내기" — MODULE_SYSTEM 10.3절 "Phase 8" 2: 모아서 한 번). 네 모듈

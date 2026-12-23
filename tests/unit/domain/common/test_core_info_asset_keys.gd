@@ -14,27 +14,28 @@ extends GdUnitTestSuite
 ## (P7-F — Queen D-155 · PHASE7_STEP6_BRIEF 3.1-9) Core PATCH 0.3.4(Phase 7 단계 6 Core 고침 BUG-0099 · 0100 · 0101 · BUG-0098 일부 + 미리 그리기 계약 방어 — 판 올림 한 번):
 ## 고침뿐, 새 요구 없음(모듈 minimum_core_version 0.3.0 그대로).
 ## (Queen D-176 · PHASE8_STEP15_BRIEF) Core PATCH 0.3.5(Phase 8 — 빠진 약속 D-170 · D-174 + BUG-0103 ~ 0110 + 창 아이콘 · 부팅 그림): 새 요구 없음(모듈 minimum_core_version 0.3.0 그대로).
-## 0.3.6 · 0.4.0은 아직 없음
-func test_core_version_is_semver_0_3_5() -> void:
-	assert_str(CoreInfo.CORE_VERSION).is_equal("0.3.5")
-	assert_str(str(CoreInfo.core_version())).is_equal("0.3.5")
+## (D-188 · ADR-0029) Core MINOR 0.4.0(스튜디오 A단계): 새 기능이라 MINOR. 네 모듈 minimum_core_version 0.3.0은 그대로 읽힌다(0.x = 같거나 더 새).
+## 0.4.1 · 0.5.0은 아직 없음
+func test_core_version_is_semver_0_4_0() -> void:
+	assert_str(CoreInfo.CORE_VERSION).is_equal("0.4.0")
+	assert_str(str(CoreInfo.core_version())).is_equal("0.4.0")
 	assert_str(str(ProjectSettings.get_setting("application/config/version", ""))).is_equal(CoreInfo.CORE_VERSION)
-	for v: String in ["0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.3.5"]:
+	for v: String in ["0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.3.5", "0.4.0"]:
 		var need: SemVer = SemVer.parse(v)
 		assert_bool(CoreInfo.core_version().compare(need) >= 0 and CoreInfo.core_version().major == need.major).override_failure_message(v).is_true()
-	for later: String in ["0.3.6", "0.4.0"]:
+	for later: String in ["0.4.1", "0.5.0"]:
 		assert_bool(CoreInfo.core_version().compare(SemVer.parse(later)) < 0).override_failure_message(later).is_true()
 
 
 func test_supported_schemas_cover_all_formats() -> void:
 	for f: String in ["boko.manifest", "boko.world", "boko.stage", "boko.program", "boko.locale", "boko.blocks",
 			"boko.mechanics", "boko.progression", "boko.learning", "boko.asset_keys", "boko.save", "boko.settings",
-			"boko.module_report", "boko.module_script_rules", "boko.presets", "boko.instance_lock"]:
+			"boko.module_report", "boko.module_script_rules", "boko.presets", "boko.instance_lock", "boko.studio_stage"]:
 		assert_bool(CoreInfo.knows_format(f)).override_failure_message(f).is_true()
 		assert_bool(CoreInfo.supports_schema(f, 1)).override_failure_message(f).is_true()
 		assert_bool(CoreInfo.supports_schema(f, 2)).is_false()
 		assert_bool(CoreInfo.supports_schema(f, 0)).is_false()
-	assert_int(CoreInfo.SUPPORTED_SCHEMAS.size()).is_equal(16)
+	assert_int(CoreInfo.SUPPORTED_SCHEMAS.size()).is_equal(17)
 	assert_bool(CoreInfo.supports_schema("boko.unknown", 1)).is_false()
 	assert_int(CoreInfo.max_schema("boko.save")).is_equal(1)
 

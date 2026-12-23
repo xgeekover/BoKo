@@ -10,7 +10,9 @@ blocks together. This is a short note for the grown-up who sets it up.
 BoKo has not gone through the process that registers its maker with Apple
 or Microsoft (signing and notarizing). So your computer says it "could not
 verify" the game. It does not mean something bad was found.
-Follow the steps below only if someone you know gave you the file directly.
+Follow the steps below only if someone you know gave you the file, or if
+you downloaded it from the BoKo page on GitHub
+(github.com/xgeekover/BoKo/releases).
 
 
 * Mac (macOS 11 or later; Macs with an Apple chip need macOS 13 or later)

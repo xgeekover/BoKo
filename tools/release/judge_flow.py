@@ -5,12 +5,11 @@
 보는 것
   AUTO-P8-01: spctl 거부 + 그 앞에 서명이 온전함(깨진 서명도 "거부"라서) · 다시 켜짐 · 두 번째 실행 막힘 · 게임 사본 해시가 앞뒤로 같음(64자리) ·
               게임 로그에 이름이나 바깥 경로 0 · 표준 출력과 게임 로그의 오류 줄 0(스모크와 같은 규칙 + 끝날 때 객체가 남았다는 줄)
-              알려진 결함 하나(BUG-0142)의 종료 줄만 오류와 따로 `known`으로 센다 — 엔진이 이름을 댄 남은 것(--verbose)이 그 결함의 것과 개수까지 정확히 같을 때만. 하나라도 다르면 오류다
   AUTO-P8-02: 세 실행의 종료 코드 0 · 판정 줄마다 `RESULT: PASS` · 옮긴 폴더의 첫 실행 · 끝낸 스테이지 수 · 소켓 표본(그 프로세스를 정말 본 것만) ≥ 20 · 열린 인터넷 소켓 0
 second.stdout.log는 보지 않는다 — 막히는 것이 맞는 실행이라 오류 줄이 나올 수 있다.
 
 사용: python3 -I tools/release/judge_flow.py --flow <묶음>/flow --facts <facts.json>
-마지막 줄: `FLOW_JUDGE p1=PASS|FAIL p2=PASS|FAIL errors=<n> known=<n> leaks=<n> logs=<n> reasons=<…|->`. 종료 0(둘 다 PASS) · 1 · 2(사용법).
+마지막 줄: `FLOW_JUDGE p1=PASS|FAIL p2=PASS|FAIL errors=<n> leaks=<n> logs=<n> reasons=<…|->`. 종료 0(둘 다 PASS) · 1 · 2(사용법).
 """
 import importlib.util
 import json
@@ -26,23 +25,6 @@ OUTSIDE = ("/Users/", "/Volumes/", "/private/")      # 게임 로그는 이런 �
 
 EXIT_OBJECTS = re.compile(r"(\d+) ObjectDB instances? (?:was|were) leaked at exit")
 EXIT_RESOURCES = re.compile(r"(\d+) resources? still in use at exit")
-EXIT_NAMED = re.compile(r"^Resource still in use: (\S+) \(")
-# BUG-0142: 컷신 하나를 볼 때마다 훅 · 파사드 · 세션 · 맥락 넷이 서로 붙잡혀 남고, 그 스크립트(공용 여섯 + 모듈 컷신 하나씩)가 함께 남는다
-CUTSCENE_SHARED = {"res://presentation/" + n for n in (
-    "hook_host/hook_session.gd", "hook_host/cutscene_facade_impl.gd", "module_hooks/facades/cutscene_facade.gd",
-    "module_hooks/hooks/cutscene_hook.gd", "module_hooks/hooks/module_script_hook.gd", "module_hooks/views/cutscene_context.gd")}
-CUTSCENE_MODULE = re.compile(r"^res://modules/[a-z0-9_]+/scripts/[a-z0-9_]*cutscene\.gd$")
-
-
-def is_known_exit(lines):
-    """끝날 때 남은 것이 BUG-0142의 것뿐인가 — 컷신 스크립트 k개면 자원 6 + k개, 객체 4k + (6 + k) + 1개(엔진의 원형 클래스 하나)"""
-    objects = [int(m.group(1)) for m in map(EXIT_OBJECTS.search, lines) if m]
-    resources = [int(m.group(1)) for m in map(EXIT_RESOURCES.search, lines) if m]
-    named = [m.group(1) for m in map(EXIT_NAMED.search, lines) if m]
-    own = [n for n in named if CUTSCENE_MODULE.match(n)]
-    k = len(own)
-    return (k > 0 and len(set(named)) == len(named) and set(named) - set(own) == CUTSCENE_SHARED
-            and resources == [6 + k] and objects == [5 * k + 7])
 
 
 def smoke_error_line():
@@ -69,7 +51,7 @@ def judge(flow, f):
     names = [str(n) for n in f.get("names") or [] if len(str(n)) >= 3]
     if not f.get("canary") or f["canary"] not in names:
         one.append("canary_missing")                 # 심어 둔 이름이 없으면 이 검사는 아무것도 보지 못한다
-    errors = known = leaks = logs = 0
+    errors = leaks = logs = 0
     for run in RUNS:
         texts = [os.path.join(flow, run, "stdout.log")]
         if run == "move":
@@ -84,11 +66,7 @@ def judge(flow, f):
                 one.append("log_missing_or_empty:" + name)
                 continue
             clean = [ansi.sub("", line) for line in lines]
-            at_exit = [line for line in clean if EXIT_OBJECTS.search(line) or EXIT_RESOURCES.search(line)]
-            if at_exit and is_known_exit(clean):
-                known += len(at_exit)
-                clean = [line for line in clean if line not in at_exit]
-            bad = [line for line in clean if error_line.search(line) or EXIT_OBJECTS.search(line)]
+            bad = [line for line in clean if error_line.search(line) or EXIT_OBJECTS.search(line) or EXIT_RESOURCES.search(line)]
             errors += len(bad)
             if bad:
                 one.append("error_lines:%s:%d" % (name, len(bad)))
@@ -123,7 +101,7 @@ def judge(flow, f):
         two.append("socket_samples:%s" % f.get("samples"))
     if f.get("sockets") != 0:
         two.append("sockets:%s" % f.get("sockets"))
-    return one, two, errors, known, leaks, logs
+    return one, two, errors, leaks, logs
 
 
 def main(argv):
@@ -134,11 +112,11 @@ def main(argv):
     try:
         with open(opts["--facts"], encoding="utf-8") as h:
             facts = json.load(h)
-        one, two, errors, known, leaks, logs = judge(opts["--flow"], facts)
+        one, two, errors, leaks, logs = judge(opts["--flow"], facts)
     except (OSError, ValueError, TypeError, AttributeError) as e:
-        one, two, errors, known, leaks, logs = ["facts:%s" % type(e).__name__], ["facts"], 0, 0, 0, 0
-    print("FLOW_JUDGE p1=%s p2=%s errors=%d known=%d leaks=%d logs=%d reasons=%s" % (
-        "FAIL" if one else "PASS", "FAIL" if two else "PASS", errors, known, leaks, logs, ",".join(one + two).replace(" ", "_") or "-"))
+        one, two, errors, leaks, logs = ["facts:%s" % type(e).__name__], ["facts"], 0, 0, 0
+    print("FLOW_JUDGE p1=%s p2=%s errors=%d leaks=%d logs=%d reasons=%s" % (
+        "FAIL" if one else "PASS", "FAIL" if two else "PASS", errors, leaks, logs, ",".join(one + two).replace(" ", "_") or "-"))
     return 1 if one or two else 0
 
 

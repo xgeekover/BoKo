@@ -156,6 +156,32 @@ func test_skip_at_first_frame_ends_at_once_and_entry_is_recorded_once() -> void:
 	assert_str(String(again.get_busy())).is_equal("")
 
 
+## BUG-0142: 컷신이 끝나고(끝까지 · 건너뜀 · 재생 중 떠남) 섬을 떠나면 컷신 스크립트가 남지 않는다 — 스크립트는 받은 파사드를 쥐고(_cs), 파사드는 세션을,
+## 세션은 스크립트를 쥐어 고리가 남던 자리
+@warning_ignore("unused_parameter")
+func test_cutscene_script_is_gone_after_the_island(how: String, test_parameters := [["finished"], ["skipped"], ["left while playing"]]) -> void:
+	var hub: WorldHubController = _hub()
+	await get_tree().process_frame
+	var host: HookHost = hub.get_hook_host()
+	assert_bool(host.is_cutscene_fallback()).is_false()
+	var session: HookSession = host.get(&"_cutscene") as HookSession
+	var script: WeakRef = weakref(session.hook)
+	var kept: WeakRef = weakref(session)
+	session = null
+	assert_bool(script.get_ref() != null).is_true()                # assert_object는 받은 객체를 쥐고 있어 쓰지 않는다
+	match how:
+		"finished":
+			_run(hub, 250, 60000)
+			assert_bool(host.is_cutscene_playing()).is_false()
+		"skipped":
+			host.skip_cutscene()
+	host = null
+	hub.teardown()
+	await get_tree().process_frame
+	assert_bool(script.get_ref() == null).is_true()
+	assert_bool(kept.get_ref() == null).is_true()
+
+
 func test_replay_plays_without_touching_first_entry() -> void:
 	_services.progression.mark_world_entered(W1)
 	var before: Variant = _services.save.get_progress_view().get_world_record(W1).get("first_entered_at", null)

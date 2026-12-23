@@ -603,10 +603,13 @@ func _is_disabled_session(session: HookSession) -> bool:
 	return session.hook != null and _disabled.has(_key(session.world_id, session.script_id))
 
 
+## (0.4.0 — BUG-0142) 훅 → 파사드 → 세션 → 훅 고리를 끊는다: 모듈 스크립트가 파사드를 쥐고 있으면 참조 세기만으로는 풀리지 않는다. 훅 자체는 _hooks가
+## 월드에 있는 동안 쥔다(훅 메서드 안에서 끝나도 훅이 사라지지 않음)
 func _end_session(session: HookSession) -> void:
 	session.valid = false
 	_cancel_timers(session)
 	session.facade = null
+	session.hook = null
 
 
 # ------------------------------------------------------------------------------------------------ 내부: 컷신 끝·대체
@@ -623,6 +626,7 @@ func _finish_cutscene(session: HookSession, skipped: bool) -> void:
 	if _cutscene_view != null and is_instance_valid(_cutscene_view):
 		_cutscene_view.show_card(false)
 	session.facade = null
+	session.hook = null                               # BUG-0142 — _end_session과 같은 까닭
 	cutscene_finished.emit(session.script_id if session.context == null else session.context.cutscene_id, skipped)
 
 
@@ -651,6 +655,8 @@ func _switch_to_fallback(session: HookSession) -> void:
 	replacement.context = session.context
 	replacement.started_ms = get_hook_now_msec()
 	_cutscene = replacement
+	session.facade = null
+	session.hook = null                               # BUG-0142 — 버려진 세션도 고리를 남기지 않게
 	_begin_fallback(replacement)
 
 

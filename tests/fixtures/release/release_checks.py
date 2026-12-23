@@ -816,35 +816,18 @@ class Flow(unittest.TestCase):
 
     def test_whole_record_passes(self):
         code, text = self.judge()
-        self.assertEqual((code, "FLOW_JUDGE p1=PASS p2=PASS errors=0 known=0 leaks=0 logs=3 reasons=-" in text), (0, True), text)
+        self.assertEqual((code, "FLOW_JUDGE p1=PASS p2=PASS errors=0 leaks=0 logs=3 reasons=-" in text), (0, True), text)
         code, text = self.judge(files={"plan/stdout.log": self.LOG + "  <home>/Library\n"})   # 지운 자리 표시는 샌 것이 아니다
         self.assertEqual(code, 0, text)
 
-    SHARED = ("hook_host/hook_session", "hook_host/cutscene_facade_impl", "module_hooks/facades/cutscene_facade", "module_hooks/hooks/cutscene_hook",
-              "module_hooks/hooks/module_script_hook", "module_hooks/views/cutscene_context")
 
-    def exit_lines(self, scripts=("adventure_island/scripts/opening_cutscene", "robo_factory/scripts/complete_cutscene"), objects=None, resources=None, extra=(), shared=SHARED):
-        """--verbose로 끝난 실행의 종료 줄(BUG-0142 꼴) — 공용 스크립트 여섯 + 모듈 컷신마다 하나"""
-        named = ["res://presentation/%s.gd" % n for n in shared] + ["res://modules/%s.gd" % n for n in scripts] + list(extra)
-        return (self.LOG + "".join("Resource still in use: %s (GDScript)\n" % n for n in named)
-                + "WARNING: %d ObjectDB instances were leaked at exit (run with `--verbose` for details).\n" % (5 * len(scripts) + 7 if objects is None else objects)
-                + "ERROR: %d resources still in use at exit.\n" % (len(named) if resources is None else resources))
-
-    def test_known_exit_leak_is_named_not_hidden(self):
-        """알려진 결함(BUG-0142)의 종료 줄은 오류와 따로 세고, 남은 것이 하나라도 다르면 오류다"""
-        for scripts in (("adventure_island/scripts/opening_cutscene",), ("a/scripts/x_cutscene", "b/scripts/y_cutscene", "c/scripts/ending_cutscene")):
-            code, text = self.judge(files={"plan/stdout.log": self.exit_lines(scripts)})
-            self.assertEqual((code, "p1=PASS p2=PASS errors=0 known=2 " in text), (0, True), text)
-        for label, log in (("one more object", self.exit_lines(objects=18)), ("one more resource", self.exit_lines(resources=9)),
-                           ("another script", self.exit_lines(extra=("res://presentation/app/app.gd",))), ("a shared script is missing", self.exit_lines(shared=self.SHARED[1:])),
-                           ("no cutscene script", self.exit_lines(scripts=())), ("the same script twice", self.exit_lines(scripts=("a/scripts/x_cutscene",) * 2)),
-                           ("the lines twice", self.exit_lines() + self.exit_lines()),
-                           ("not named", self.LOG + "WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).\nERROR: 7 resources still in use at exit.\n"),
-                           ("objects only", self.LOG + "WARNING: 3 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n"),
-                           ("another error beside it", self.exit_lines() + "ERROR: something else\n")):
-            with self.subTest(label):
-                code, text = self.judge(files={"plan/stdout.log": log})
-                self.assertEqual((code, "error_lines:plan/stdout.log:" in text, "p1=FAIL" in text), (1, True, True), text)
+    def test_anything_left_at_exit_is_an_error(self):
+        """끝날 때 남은 것은 하나라도 오류다 — BUG-0142(컷신마다 객체 넷)를 0.4.0에서 고쳐서, 따로 봐주던 자리를 없앴다"""
+        for line in ("WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).\n",
+                     "WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).\n", "ERROR: 7 resources still in use at exit.\n"):
+            with self.subTest(line):
+                code, text = self.judge(files={"plan/stdout.log": self.LOG + line})
+                self.assertEqual((code, "error_lines:plan/stdout.log:1" in text, "p1=FAIL" in text), (1, True, True), text)
 
     def test_missing_or_bad_evidence_fails(self):
         exit_leak = self.LOG + "ERROR: 15 resources still in use at exit (run with --verbose for details).\n"
