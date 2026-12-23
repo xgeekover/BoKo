@@ -101,6 +101,7 @@ func _place(e: StudioEntry) -> void:
 func _take_picture() -> void:
 	var e: StudioEntry = _job
 	_job = null
+	_keep_shaders()
 	var img: Image = grab_source.call() as Image if grab_source.is_valid() else _viewport.get_texture().get_image()
 	if img == null or img.is_empty():
 		return
@@ -145,6 +146,14 @@ func _ensure_scene() -> void:
 	_camera = CameraController.new()
 	_viewport.add_child(_camera)
 	_camera.setup(_services, null)
+
+
+## 다음 판을 놓으면 이 판의 재질이 모두 풀리고, 그러면 엔진이 셰이더를 지웠다가 다음 그림에서 다시 컴파일한다(실측: 그림마다 약 90 ms — BUG-0094와 같은 까닭)
+## → 앱 수명 ShaderKeeper에 키를 남긴다(없으면 = 시험 단독 · 아무 일 없음)
+func _keep_shaders() -> void:
+	var sm: SceneManager = get_tree().get_first_node_in_group(SceneManager.GROUP) as SceneManager
+	if sm != null:
+		sm.keep_shaders_from(_viewport)
 
 
 func _drop_scene() -> void:

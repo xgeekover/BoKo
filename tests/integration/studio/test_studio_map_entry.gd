@@ -114,6 +114,8 @@ func test_the_top_bar_fits_everywhere(_timeout := 120000) -> void:
 				var lock: Rect2 = (_map().get_studio_button().get_node(^"Lock") as Control).get_global_rect()
 				if not _map().get_studio_button().get_global_rect().encloses(lock):
 					problems.append("%s: the lock %s is outside its button" % [where, lock])
+				if not (bar.get_node(^"Title") as Control).visible:
+					problems.append("%s: the title is gone" % where)
 				if text_size == "normal" and _map().get_character_button().text.is_empty():
 					problems.append("%s: 👕 lost its text at normal size" % where)
 	assert_array(Array(problems)).override_failure_message("\n".join(problems)).is_empty()
