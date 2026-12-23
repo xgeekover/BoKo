@@ -1,6 +1,8 @@
 class_name StudioNameCard
 extends StudioModal
 ## 이름 짓기 `studio_name`(STUDIO.md 3.6절 ST-6) — 만든 사람이 풀어 보기에 성공하면 뜬다. 낱말 카드 두 장(꾸미는 말 10 · 장소 10)을 골라 완성한다.
+## args {from: &"editor"} = 고치기 화면의 4단계가 연 것(이미 푼 스테이지의 이름 짓기 · 바꾸기 — 퍼즐이 없다): 「다시 풀기」가 없고, 「고치기」 · Esc = 카드만 닫기,
+## 「완성!」 = 카드와 고치기 화면을 닫아 이 스테이지를 고른 목록으로.
 ## 처음 고른 것 = 지금 이름, 없으면 아무 짝. 「완성!」 = finish → 돌아갈 자리를 목록으로 → 떠나기. 「고치기」 = 그대로 떠나기(고치기 화면으로). 「다시 풀기」 · Esc = 한 번 더.
 ## 키보드: 낱말은 화살표로 칸을 옮기고 Enter로 고른다. Tab = 꾸미는 말 → 장소 → 단추(낱말 스무 장을 하나씩 지나지 않는다). 첫 초점 = 고른 꾸미는 말.
 
@@ -9,8 +11,11 @@ const CHIP_GAP: int = 12
 const CARD_W: float = 1232.0
 const CARD_W_REGULAR: float = 1200.0
 const STAR_PX: float = 32.0
+const CHECK_PX: float = 24.0
+const EDITOR: StringName = &"studio_editor"
 const SPLIT: StringName = &"Split"
 
+var _in_editor: bool = false                # 고치기 화면 위에 떴다(퍼즐 없음)
 var _look: StringName = &""
 var _place: StringName = &""
 var _looks: Dictionary = {}                 # 낱말 → Button
@@ -26,6 +31,7 @@ var _fix: Button = null
 
 func setup(services: AppServices, args: Dictionary) -> void:
 	super.setup(services, args)
+	_in_editor = StringName(String(args.get("from", ""))) == &"editor"
 	var doc: StudioDoc = services.studio.current
 	if doc != null and StudioWords.is_title(doc.look, doc.place):
 		_look = doc.look
@@ -46,6 +52,11 @@ func card_width() -> float:
 ## 지금 고른 짝 [꾸미는 말, 장소]
 func get_words() -> Array[StringName]:
 	return [_look, _place]
+
+
+## 그 낱말이 고른 것으로 보이나(✓)
+func is_word_marked(word: StringName) -> bool:
+	return (get_word_button(word).get_node(^"Check") as Control).visible
 
 
 func get_word_button(word: StringName) -> Button:
@@ -78,13 +89,14 @@ func _fill() -> void:
 	if par != null:
 		_content.add_child(par)
 	_again = _button("Again", "core.studio.btn.solve_again", "editor/retry", false, 208.0, retry)
-	_fix = _button("Fix", "core.studio.btn.edit", "editor/hand", false, 176.0, leave)
+	_fix = _button("Fix", "core.studio.btn.edit", "editor/hand", false, 176.0, _on_fix)
 	_finish = _button("Finish", "core.studio.btn.finish", "check", true, 280.0, _on_finish)
 	var space := Control.new()
 	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for c: Control in [_again, _fix, space, _finish]:
 		_buttons.add_child(c)
+	_again.visible = not _in_editor
 	_paint()
 
 
@@ -119,9 +131,22 @@ func _word_grid(node_name: String, words: Array[StringName], prefix: String, int
 		if i % COLUMNS == 0:
 			_rows.append([])
 		_rows[-1].append(b)
+		b.add_child(_check_mark())
 		g.add_child(b)
 		into[words[i]] = b
 	return g
+
+
+## 고른 낱말의 ✓ — 단추 오른쪽 위 모서리에 걸친다(글 자리를 줄이지 않게)
+static func _check_mark() -> TextureRect:
+	var t: TextureRect = StudioUi.icon("ui/check", CHECK_PX)
+	t.name = "Check"
+	t.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	t.offset_left = -CHECK_PX * 0.75
+	t.offset_right = CHECK_PX * 0.25
+	t.offset_top = -CHECK_PX * 0.25
+	t.offset_bottom = CHECK_PX * 0.75
+	return t
 
 
 func _first_focus() -> Control:
@@ -148,8 +173,11 @@ func _paint() -> void:
 	var look_b: Button = _looks[_look]
 	var place_b: Button = _places[_place]
 	_link(look_b, place_b)
-	_link(place_b, _again)
-	_link(_again, _fix)
+	if _in_editor:
+		_link(place_b, _fix)
+	else:
+		_link(place_b, _again)
+		_link(_again, _fix)
 	_link(_fix, _finish)
 	_link(_finish, look_b)
 	(_content.get_node(NodePath(SPLIT)) as ColorRect).color = StudioUi.color(self, &"border")
@@ -159,8 +187,7 @@ func _paint() -> void:
 func _paint_word(b: Button, on: bool) -> void:
 	StudioUi.style_chip(b, on)
 	b.focus_mode = Control.FOCUS_ALL if on else Control.FOCUS_CLICK
-	b.icon = StudioUi.texture("ui/fold") if on else null
-	b.add_theme_constant_override(&"icon_max_width", 24)
+	(b.get_node(^"Check") as Control).visible = on
 
 
 static func _link(a: Control, b: Control) -> void:
@@ -215,11 +242,31 @@ func _restyle() -> void:
 		_clamp()
 
 
+func handle_back() -> bool:
+	if _in_editor:
+		_ui.close_modal(modal_id())
+		return true
+	return super.handle_back()
+
+
+func _on_fix() -> void:
+	if _in_editor:
+		_ui.close_modal(modal_id())
+	else:
+		leave()
+
+
 func _on_finish() -> void:
 	var st: StudioService = _services.studio
 	var r: Result = st.finish(_look, _place)
 	if not r.ok:
 		StudioUi.tell(_ui, StudioUi.fail_key(r))
+		return
+	if _in_editor:
+		var ui: UIManager = _ui
+		ui.close_modal(modal_id())
+		if ui.top_screen_id() == EDITOR:
+			ui.pop()                                           # 목록이 다시 보이며 지금 스테이지를 고른다
 		return
 	_services.game.set_studio_back({"studio_id": st.current.studio_id, "open": &"list"})
 	leave()

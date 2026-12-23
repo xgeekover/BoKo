@@ -8,7 +8,8 @@ const PAD: int = 10
 const GAP: int = 4
 const STAR_PX: float = 28.0
 const PLUS_PX: float = 64.0
-const TITLE_LINES: int = 3                  # 가장 긴 번역까지(보통 한 줄, 큰 글자 영어에서 두 줄)
+const TITLE_LINES: int = 4                  # 가장 긴 번역까지(보통 한 줄, 큰 글자 영어에서 두 줄)
+const SMALL_FROM: int = 3                   # 이 줄 수부터는 가장 작은 글자(85 %)로 — 그림이 사라지지 않게
 const DASH: float = 9.0
 const DASH_GAP: float = 6.0
 
@@ -194,6 +195,8 @@ func _fit_title() -> void:
 	var w: float = custom_minimum_size.x - 2.0 * float(PAD)
 	for lines: int in range(1, TITLE_LINES + 1):
 		if AutoFit.fit_wrapped_label(_title, w, lines):
+			if lines >= SMALL_FROM:
+				_title.add_theme_font_size_override(&"font_size", AutoFit.min_size(AutoFit.base_size(_title)))
 			break
 	if is_new_card():
 		return

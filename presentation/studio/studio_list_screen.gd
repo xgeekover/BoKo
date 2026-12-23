@@ -4,6 +4,7 @@ extends Control
 ## args {studio_id, open}: open == &"editor"면 그 스테이지를 열고 곧바로 고치기 화면을 push(목록은 돌아왔을 때 만든다), 아니면 그 카드를 고른다.
 ## 구성: 위(← · 제목 · n / 50) · 카드 칸(첫 카드 = 새로 만들기, 고친 때가 새것부터 — 휠 · ▲▼ · 키보드로 넘김) · 아래(주 행동 하나 + 고치기 · 복사 · 지우기 · 고른 이름).
 ## 고르기 = 초점: 카드에 초점이 오면(누름 · 화살표) 그 카드를 고른다. **이미 고른** 카드를 누르면(두 번 누름 · Enter) 주 행동. 새로 만들기 카드는 한 번에 만든다.
+## 지우기는 무엇을 지우는지 이름으로 말한다(확인 상자 · 토스트). 옛 풀이가 이제 안 통하는 스테이지는 어느 길로 열든 까닭을 말하고 고치기로 잇는다.
 ## 주 행동 = 완성한 것은 「해 보기」, 만드는 중은 「고치기」, 새로 만들기 카드는 「새로 만들기」. 읽을 수 없는 것은 지우기만 된다.
 ## 키보드: 카드 칸은 Tab 정지점 하나(고른 카드) + 화살표 · PageUp/Down · Home/End. 지운 뒤 되돌리기 = 토스트 단추 또는 Ctrl+Z(토스트가 떠 있는 동안).
 ## 규칙 · 저장 · 검사는 여기 없다: StudioService · GameManager · UIManager만 부른다. 실패는 아이 말 토스트로(StudioUi.fail_key).
@@ -15,13 +16,19 @@ const TOP_BUTTON := Vector2(160.0, 64.0)
 const PRIMARY_SIZE := Vector2(224.0, 80.0)
 const SIDE_SIZE := Vector2(144.0, 64.0)
 const EDGE: int = 8                          # 카드 칸 안쪽 여백 — 초점 고리가 넘김 칸 끝에서 잘리지 않게
+const PICKED_MIN_W: float = 120.0            # 고른 이름 칸이 이보다 좁으면 보이지 않는다
 const BAR_ROOM: float = 32.0                 # 넘김 막대 자리(늘 비워 둔다 — 카드가 늘어도 폭이 바뀌지 않게)
 ## 카드 최소 폭 · 높이(논리 px): 1280×720 = 한 줄 4장 · 두 줄, 1920×1080 = 한 줄 5장
 const CARD_COMPACT := Vector2(272.0, 232.0)
 const CARD_REGULAR := Vector2(320.0, 284.0)
 const DELETED_KEY: String = "core.ui.toast.studio_deleted"
+const CHANGED_KEY: String = "core.ui.toast.studio_changed"
+const COPIED_KEY: String = "core.ui.toast.studio_copied"
+const DELETED_UNREADABLE_KEY: String = "core.ui.toast.studio_deleted_unreadable"
 const UNDO_FAILED_KEY: String = "core.ui.toast.studio_undo_failed"
-const DELETE_DIALOG: Dictionary = {"title_key": "core.dialog.studio_delete.title", "body_key": "core.dialog.studio_delete.body",
+const DELETE_BODY_KEY: String = "core.dialog.studio_delete.body"             # {title} = 지울 스테이지의 이름
+const DELETE_UNREADABLE_KEY: String = "core.studio.line.delete_unreadable"
+const DELETE_DIALOG: Dictionary = {"title_key": "core.dialog.studio_delete.title",
 		"confirm_key": "core.dialog.studio_delete.confirm", "cancel_key": "core.dialog.studio_delete.cancel",
 		"confirm_icon": "editor/trash", "cancel_icon": "back"}
 const CHANGED_DIALOG: Dictionary = {"title_key": "core.dialog.studio_changed.title", "body_key": "core.dialog.studio_changed.body",
@@ -37,7 +44,6 @@ var _refresh_queued: bool = false
 var _picked_now: bool = false                # 이번 누름의 초점이 막 고름을 바꿨다(그 틀 끝에 지움)
 var _down_was_selected: bool = true          # 누름이 시작될 때 이미 고른 카드였나(pressed만 오면 참)
 var _undo_id: String = ""
-var _show_after: bool = false                # 배치가 끝나면 고른 카드가 보이게 넘긴다
 
 var _margin: MarginContainer = null
 var _scroll: ScrollContainer = null
@@ -175,7 +181,7 @@ func _build_scroll() -> Control:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.get_v_scroll_bar().theme_type_variation = &"ProgramVScrollBar"
-	_scroll.get_v_scroll_bar().changed.connect(_on_scroll_range)
+	_scroll.get_v_scroll_bar().changed.connect(_refresh_pagers)
 	_scroll.get_v_scroll_bar().value_changed.connect(_on_scrolled)
 	var pad := MarginContainer.new()
 	pad.name = "Pad"
@@ -209,7 +215,9 @@ func _build_bottom() -> Control:
 	_picked_box.name = "Picked"
 	_picked_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_picked_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_picked_box.add_child(UiBuild.label("core.studio.head.selected", &"CaptionLabel"))
+	var head: Label = UiBuild.label("core.studio.head.selected", &"CaptionLabel")
+	head.name = "Head"
+	_picked_box.add_child(head)
 	_picked_title = LocText.new()
 	_picked_title.name = "Title"
 	_picked_title.theme_type_variation = &"BodyLabel"
@@ -291,7 +299,6 @@ func _rebuild() -> void:
 		_selected = _cards[mini(maxi(was_at, 1), _cards.size() - 1)].studio_id
 	_count.text = "%d / %d" % [entries.size(), StudioService.MAX_DOCS]
 	_empty.visible = entries.is_empty()
-	_show_after = true
 	_apply_layout()
 	_show_selected()
 	_thumbs.request(entries)
@@ -388,21 +395,26 @@ func _apply_layout() -> void:
 	for c: StudioCard in _cards:
 		c.set_card_size(Vector2(w, base.y))
 	_paint_selection()
+	if not get_tree().process_frame.is_connected(_show_selected):                # 칸 수가 바뀌면 고른 카드의 줄도 바뀐다 — 다시 놓인 뒤(다음 틀)에 넘긴다
+		get_tree().process_frame.connect(_show_selected, CONNECT_ONE_SHOT)
 
 
-## 아래 막대가 화면보다 넓으면(큰 글자 · 긴 번역) 고른 이름 → 보조 단추의 글(툴팁으로) 차례로 줄인다. 주 행동과 ▲▼는 그대로
+## 고른 이름은 남는 자리에 두 줄까지(모자라면 숨김). 그래도 막대가 화면보다 넓으면(큰 글자 · 긴 번역) 보조 단추의 글을 툴팁으로 옮긴다. 주 행동과 ▲▼는 그대로
 func _fit_bottom() -> void:
 	if _cards.is_empty() or not is_inside_tree():
 		return
 	var bar: Control = _new.get_parent_control()
 	var room: float = size.x - 2.0 * float(_margin.get_theme_constant(&"margin_left"))
 	var side: Dictionary = {_edit: "core.studio.btn.edit", _copy: "core.studio.btn.copy", _delete: "core.studio.btn.delete"}
-	_picked_box.visible = not _selected_card().is_new_card()
+	_picked_box.visible = false
 	for b: Variant in side.keys():
 		(b as Button).text = String(side[b])
 		(b as Button).tooltip_text = ""
-	if bar.get_combined_minimum_size().x > room:
-		_picked_box.visible = false
+	var left: float = room - bar.get_combined_minimum_size().x - float(UiTokens.GAP_M)
+	if left >= PICKED_MIN_W and not _selected_card().is_new_card():
+		var lines: int = AutoFit.wrapped_lines(_picked_title, _picked_title.text, _picked_title.get_theme_font_size(&"font_size"), left)
+		(_picked_box.get_node(^"Head") as Control).visible = lines <= 1          # 이름이 두 줄이면 머리말 자리를 쓴다(막대가 높아져 카드 줄을 자르지 않게)
+		_picked_box.visible = lines <= 2
 	for b2: Variant in side.keys():
 		if bar.get_combined_minimum_size().x > room and (b2 as Button).theme_type_variation != &"PrimaryButton":
 			(b2 as Button).tooltip_text = String(side[b2])
@@ -411,16 +423,10 @@ func _fit_bottom() -> void:
 	_margin.set_anchor(SIDE_RIGHT, 1.0, true)              # 줄이는 동안 넓어졌던 크기를 앵커로 다시 잰다
 
 
-## 카드 수 · 크기가 바뀌어 넘길 길이를 다시 쟀다
-func _on_scroll_range() -> void:
-	_refresh_pagers()
-	if _show_after:
-		_show_after = false
-		_show_selected.call_deferred()
-
-
 ## 고른 카드의 줄이 다 보이게(줄 자리는 셈으로 — 배치를 기다리지 않는다). 첫 줄이면 맨 위까지
 func _show_selected() -> void:
+	if _cards.is_empty() or not is_inside_tree():
+		return
 	var top: float = float(maxi(0, _index_of(_selected)) / _grid.columns) * _row_height()
 	var bottom: float = top + _row_height() + float(2 * EDGE - UiTokens.GAP_M)
 	if top < float(_scroll.scroll_vertical):
@@ -540,7 +546,7 @@ func _primary_button() -> Button:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if _undo_id.is_empty() or not is_visible_in_tree() or not event.is_action_pressed(&"edit_undo", false, true):
 		return
-	if _ui == null or not _ui.get_toast_keys().has(DELETED_KEY):
+	if _ui == null or not (_ui.get_toast_keys().has(DELETED_KEY) or _ui.get_toast_keys().has(DELETED_UNREADABLE_KEY)):
 		return
 	get_viewport().set_input_as_handled()
 	var button := _ui.get_toast_node().find_child("Action", true, false) as Button if _ui.get_toast_node() != null else null
@@ -571,8 +577,11 @@ func _on_edit() -> void:
 
 
 func _open_editor(studio_id: String) -> void:
+	var card: StudioCard = get_card(studio_id)
 	var r: Result = _services.studio.open(studio_id)
 	if r.ok:
+		if card != null and card.is_readable() and card.entry.ready and not _services.studio.current.is_ready():
+			StudioUi.tell(_ui, CHANGED_KEY)
 		_push_editor()
 		return
 	_tell(r)
@@ -613,11 +622,18 @@ func _on_copy() -> void:
 		return
 	_selected = String(r.value)
 	_reload()
+	StudioUi.tell(_ui, COPIED_KEY)                                              # 이름도 그림도 똑같다 — 방금 생긴 것이 어느 것인지 말과 움직임으로
+	UiMotion.pop_in(_selected_card(), StudioUi.reduce_motion(_services))
+	_selected_card().pivot_offset = _selected_card().custom_minimum_size * 0.5
 
 
 func _on_delete() -> void:
-	if not _busy():
-		_ask(DELETE_DIALOG, _remove.bind(_selected))
+	if _busy():
+		return
+	var e: StudioEntry = _selected_card().entry
+	var dialog: Dictionary = DELETE_DIALOG.duplicate()
+	dialog["body_key"] = StudioUi.titled(self, DELETE_BODY_KEY, e.title_key, e.title_args) if e.readable else DELETE_UNREADABLE_KEY
+	_ask(dialog, _remove.bind(_selected))
 
 
 func _ask(dialog: Dictionary, yes: Callable) -> void:
@@ -627,12 +643,16 @@ func _ask(dialog: Dictionary, yes: Callable) -> void:
 
 
 func _remove(studio_id: String) -> void:
+	var card: StudioCard = get_card(studio_id)
+	var e: StudioEntry = card.entry if card != null else null
+	var readable: bool = e != null and e.readable
+	var args: Dictionary = {"title": StudioUi.title_text(self, e.title_key, e.title_args)} if readable else {}
 	if _services.studio.remove(studio_id) != OK:
 		StudioUi.tell(_ui, StudioUi.FAIL_DEFAULT)
 		return
 	_undo_id = studio_id
 	_reload()
-	_ui.show_action_toast(DELETED_KEY, {}, "core.ui.undo", _undo.bind(_services, _ui, studio_id, weakref(self)))
+	_ui.show_action_toast(DELETED_KEY if readable else DELETED_UNREADABLE_KEY, args, "core.ui.undo", _undo.bind(_services, _ui, studio_id, weakref(self)))
 
 
 ## 되돌리기 — 토스트는 화면을 떠나도 떠 있으므로 화면 없이도 되살린다

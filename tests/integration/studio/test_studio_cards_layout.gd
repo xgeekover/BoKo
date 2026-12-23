@@ -57,8 +57,15 @@ func _list_extra(where: String) -> PackedStringArray:
 		for c: Node in card.find_children("*", "Control", true, false):
 			if (c as Control).is_visible_in_tree() and not card.get_global_rect().grow(0.5).encloses((c as Control).get_global_rect()):
 				out.append("%s: %s/%s %s is outside its card %s" % [where, card.name, c.name, (c as Control).get_global_rect(), card.get_global_rect()])
+		for l: Node in card.find_children("*", "Label", true, false):                # 넘김 칸 밖의 카드도(보이는 것만 재면 넘긴 자리에 따라 통과한다)
+			var over: String = Windowed.text_overflow(l as Label)
+			if not over.is_empty():
+				out.append("%s: %s/%s %s" % [where, card.name, l.name, over])
 		if card.get_picture() != null and card.get_picture().size.y < (20.0 if where.ends_with("xx") else 80.0):
 			out.append("%s: picture of %s is only %.0f px high" % [where, card.name, card.get_picture().size.y])
+	var chosen: Rect2 = list.get_card(list.get_selected_id()).get_global_rect()
+	if not _r.node("Scroll").get_global_rect().grow(0.5).encloses(chosen):
+		out.append("%s: the chosen card %s is not fully in view %s" % [where, chosen, _r.node("Scroll").get_global_rect()])
 	if _r.node("Scroll").size.y < list.get_card(StudioCard.NEW_ID).size.y + 16.0:
 		out.append("%s: not even one row fits" % where)
 	return out
@@ -112,6 +119,37 @@ func test_name_card(_timeout := 120000) -> void:
 	card.get_word_button(LONG_NAME[0]).pressed.emit()
 	card.get_word_button(LONG_NAME[1]).pressed.emit()
 	await _measure("name", _modal_extra)
+
+
+## 고치기 화면이 연 이름 카드(단추 둘)
+func test_name_card_over_the_editor(_timeout := 120000) -> void:
+	_r.add_stage(LONG_NAME)
+	await _r.to_studio()
+	await _r.press("Edit")
+	_r.ui().open_modal(&"studio_name", {"from": &"editor"})
+	await _r.sh.frames(3)
+	await _measure("name_editor", _modal_extra)
+
+
+## 낱말과 카드 테두리 사이가 넉넉하다(글이 테두리에 닿지 않게) — 가장 긴 낱말이 골라져 있을 때와 아닐 때
+func test_words_keep_clear_of_the_border() -> void:
+	_r.set_size(Vector2i(1280, 720))
+	_r.services().settings.set_value(&"accessibility", &"text_size", "large")
+	_r.services().settings.set_locale("en")
+	_r.add_stage(LONG_NAME)
+	await _r.to_studio()
+	await _r.press("Edit")
+	_r.ui().open_modal(&"studio_name", {"from": &"editor"})
+	await _r.sh.frames(5)
+	assert_str(_r.ui().get_text_size()).is_equal("large")
+	var card := _r.ui().get_top_screen() as StudioNameCard
+	for place: StringName in [&"treasure_path", &"maze"]:
+		card.get_word_button(place).pressed.emit()
+		await _r.sh.frames(2)
+		for w: StringName in StudioWords.LOOKS + StudioWords.PLACES:
+			var b: Button = card.get_word_button(w)
+			var free: float = b.size.x - AutoFit.text_width(b, AutoFit.shown_text(b), b.get_theme_font_size(&"font_size"))
+			assert_float(free).override_failure_message("%s has only %.0f px around it" % [w, free]).is_greater_equal(24.0)
 
 
 func test_result_card_with_the_question(_timeout := 120000) -> void:
