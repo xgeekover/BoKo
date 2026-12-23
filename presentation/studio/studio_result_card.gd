@@ -11,6 +11,7 @@ const STAR_PX_COMPACT: float = 80.0
 var _result: StageResult = null
 var _stage: StageDefinition = null
 var _stars: Array[TextureRect] = []
+var _criteria: Array[LocText] = []          # 별 아래 기준 글 셋
 var _tween: Tween = null
 var _pops: Array[Tween] = []
 var _again: Button = null
@@ -79,7 +80,6 @@ func _first_focus() -> Control:
 func _star_row() -> Control:
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
 	row.name = "Stars"
-	var criteria: Array[Dictionary] = RewardScreen.star_criteria(_stage)
 	for i: int in range(3):
 		var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -91,16 +91,24 @@ func _star_row() -> Control:
 		_stars.append(star)
 		col.add_child(star)
 		if _stage != null:
-			var l: LocText = UiBuild.loc_text(String(criteria[i]["key"]), criteria[i]["args"] as Dictionary, &"CaptionLabel")
+			var l: LocText = UiBuild.loc_text("", {}, &"CaptionLabel")
 			l.name = "Criterion"
+			_criteria.append(l)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			col.add_child(l)
 		row.add_child(col)
+	_show_criteria(_stage)
 	return row
 
 
-## 블록 · 걸음: 내 것과 만든 풀이. 같거나 짧으면 ✓
+func _show_criteria(stage: StageDefinition) -> void:
+	var criteria: Array[Dictionary] = RewardScreen.star_criteria(stage)
+	for i: int in range(_criteria.size()):
+		_criteria[i].set_key(String(criteria[i]["key"]), criteria[i]["args"] as Dictionary)
+
+
+## 블록 · 걸음: 내 것과 만들 때의 것. 같거나 짧으면 ✓
 func _stat_row() -> Control:
 	var row := HFlowContainer.new()
 	row.name = "Stats"
@@ -152,6 +160,8 @@ func _on_adopt() -> void:
 	if not _services.studio.better_solution.is_empty():
 		return                                             # 아직 바꾸지 못했다 — 다시 누를 수 있다
 	_better_text.set_key("core.studio.line.adopted")
+	var issues: Array[SchemaIssue] = []                     # 별 아래 글도 새 기준으로(풀던 스테이지에는 옛 기준이 들어 있다)
+	_show_criteria(StageDefinition.parse(_services.studio.current.stage_dict(), issues, StudioStageBuilder.NAMESPACE))
 	_to_studio.grab_focus()
 	_adopt.visible = false
 

@@ -86,8 +86,8 @@ func test_current_name_is_preselected_and_choice_is_single() -> void:
 	assert_array(card.get_words()).is_equal([&"sleepy", &"bridge"] as Array[StringName])
 	card.get_word_button(&"big").pressed.emit()
 	for w: StringName in StudioWords.LOOKS:
-		assert_bool(card.get_word_button(w).icon != null).override_failure_message(String(w)).is_equal(w == &"big")
-	assert_bool(card.get_word_button(&"bridge").icon != null).is_true()
+		assert_bool(card.is_word_marked(w)).override_failure_message(String(w)).is_equal(w == &"big")
+	assert_bool(card.is_word_marked(&"bridge")).is_true()
 
 
 ## 「다시 풀기」 · Esc = 모달만 닫고 처음 자리로(블록은 그대로) — 다시 풀면 카드가 또 뜬다
@@ -191,6 +191,79 @@ func test_name_card_follows_the_language() -> void:
 		assert_str(String(t["shown"])).override_failure_message(str(t)).not_contains("core.").not_contains("{")
 
 
+# ------------------------------------------------------------------------------------------------ 고치기 화면의 4단계에서
+
+## 목록 → 고치기 화면 → 이름 카드(퍼즐 없이 — 이미 푼 스테이지)
+func _from_editor(words: Array) -> StudioNameCard:
+	_r.add_stage()
+	_r.add_stage(words)
+	var id: String = _r.studio().current.studio_id
+	_r.add_stage()
+	await _r.to_studio({"studio_id": id, "open": &"list"})
+	await _r.press("Edit")
+	assert_str(_r.top()).is_equal("studio_editor")
+	_r.ui().open_modal(&"studio_name", {"from": &"editor"})
+	await _r.sh.frames(3)
+	return _r.ui().get_top_screen() as StudioNameCard
+
+
+## 다시 풀기는 없고, 고치기 · Esc는 카드만 닫는다. 이름은 바뀌지 않는다
+func test_from_the_editor_fix_and_escape_only_close_the_card() -> void:
+	await _r.open(self)
+	var card: StudioNameCard = await _from_editor(A)
+	assert_array(card.get_words()).is_equal([&"winding", &"treasure_path"] as Array[StringName])
+	assert_bool(_r.node("Again").is_visible_in_tree()).is_false()
+	assert_bool(_r.node("Par").is_visible_in_tree()).is_true()
+	await _wait_guard()
+	card.get_word_button(&"big").pressed.emit()
+	card.get_word_button(&"treasure_path").grab_focus()
+	var stops := PackedStringArray()
+	for i: int in range(4):
+		await _r.key(KEY_TAB)
+		stops.append(_r.focus_name())
+	assert_array(Array(stops)).is_equal(["Fix", "Finish", "Look_big", "Place_treasure_path"])
+	await _r.press("Fix")
+	assert_array(Array(_r.ui().get_stack_ids())).is_equal(["studio", "studio_editor"])
+	assert_str(_r.flow()).is_equal("studio")
+	_r.ui().open_modal(&"studio_name", {"from": &"editor"})
+	await _wait_guard()
+	_r.sh.mem_log.clear()
+	await _r.key(KEY_ESCAPE)
+	assert_array(Array(_r.ui().get_stack_ids())).is_equal(["studio", "studio_editor"])
+	assert_str(String(_r.studio().current.look)).is_equal("winding")
+	assert_int(_r.sh.mem_log.count(BokoLog.Level.WARN)).is_equal(0)      # 퍼즐의 길(결과 닫기)을 부르지 않는다
+
+
+## 완성 = 카드와 고치기 화면이 닫히고 이 스테이지가 골라진 목록. 별 기록은 그대로, 이름만 새것
+func test_from_the_editor_finish_renames_and_lands_on_the_list() -> void:
+	await _r.open(self)
+	var card: StudioNameCard = await _from_editor(A)
+	var id: String = _r.studio().current.studio_id
+	card.get_word_button(&"rainbow").pressed.emit()
+	await _wait_guard()
+	await _r.click(_r.node("Finish"))
+	await _r.sh.frames(3)
+	assert_array(Array(_r.ui().get_stack_ids())).is_equal(["studio"])
+	assert_str(_r.list().get_selected_id()).is_equal(id)
+	assert_object(_r.focus()).is_same(_r.list().get_card(id))
+	assert_str(_r.list().get_card(id).get_title().text).is_equal("무지개 보물길")
+	assert_int(_r.list().get_card(id).get_stars()).is_equal(3)
+
+
+## 실패는 여기서도 아이 말로, 카드는 그대로: 저장 실패 · (그 사이 판이 바뀌어) 아직 안 푼 것
+func test_from_the_editor_failures_are_told() -> void:
+	await _r.open(self)
+	await _from_editor(A)
+	(_r.services().save_storage as InMemorySaveStorage).fail_next_write()
+	await _r.press("Finish")
+	assert_str(_r.top()).is_equal("studio_name")
+	assert_array(Array(_r.ui().get_toast_keys())).is_equal(["core.ui.toast.save_failed"])        # 고치기 화면이 이미 말했다 — 같은 소식을 두 번 하지 않는다
+	_r.studio().current.solution = {}
+	await _r.press("Finish")
+	assert_str(_r.top()).is_equal("studio_name")
+	assert_array(Array(_r.ui().get_toast_keys())).contains(["core.ui.toast.studio_not_solved"])
+
+
 # ------------------------------------------------------------------------------------------------ 별 카드
 
 ## 기준과 같게 풀면 별 셋 · 내 수와 만든 풀이의 수. 코인 · XP · 다음 단추는 없다. 「스튜디오로」 = 그 카드가 골라진 목록
@@ -199,8 +272,8 @@ func test_result_shows_stars_and_numbers_then_returns() -> void:
 	var card: StudioResultCard = await _play()
 	card.finish_animation()
 	assert_int(card.get_stars()).is_equal(3)
-	assert_str((_r.node("Blocks").get_node(^"Text") as Label).text).is_equal("블록 3개 · 만든 풀이 3개")
-	assert_str((_r.node("Steps").get_node(^"Text") as Label).text).is_equal("걸음 10번 · 만든 풀이 10번")
+	assert_str((_r.node("Blocks").get_node(^"Text") as Label).text).is_equal("블록 3개 (만들 때는 3개)")
+	assert_str((_r.node("Steps").get_node(^"Text") as Label).text).is_equal("걸음 10번 (만들 때는 10번)")
 	assert_str((_r.node("StageTitle") as Label).text).is_equal("꼬불꼬불 보물길")
 	assert_object(card.get_better_panel()).is_null()
 	for t: Dictionary in Rig.ShellFixture.visible_texts(card):
@@ -229,14 +302,20 @@ func test_fewer_stars_then_play_again() -> void:
 	assert_int(int(_r.services().stage_manager.get_session().get_controller().get_state())).is_equal(ExecutionController.State.IDLE)
 
 
-## 만든 풀이보다 짧으면 별 기준을 바꿀지 묻고, 바꾸면 저장된다
+func _captions(card: StudioResultCard) -> Array:
+	return card.find_children("Criterion", "Label", true, false).map(func(l: Node) -> String: return (l as Label).text)
+
+
+## 만든 풀이보다 짧으면 별 기준을 바꿀지 묻고, 바꾸면 저장된다. 별 아래 글도 새 기준으로 바뀐다
 func test_better_solution_can_become_the_goal() -> void:
 	await _r.open(self)
 	var card: StudioResultCard = await _play([], Rig.LONG_PROGRAM)
 	assert_object(card.get_better_panel()).is_not_null()
 	assert_int(int(_r.studio().current.solution["blocks"])).is_equal(4)
 	assert_str((card.get_better_panel().find_child("Text", true, false) as LocText).get_key()).is_equal("core.studio.line.better")
+	assert_array(_captions(card)).is_equal(["목표 달성!", "블록 6개까지", "블록 4개·걸음 10번까지"])
 	await _r.press("Adopt")
+	assert_array(_captions(card)).is_equal(["목표 달성!", "블록 5개까지", "블록 3개·걸음 10번까지"])
 	assert_int(int(_r.studio().current.solution["blocks"])).is_equal(3)
 	assert_dict(_r.studio().better_solution).is_empty()
 	assert_str((card.get_better_panel().find_child("Text", true, false) as LocText).get_key()).is_equal("core.studio.line.adopted")

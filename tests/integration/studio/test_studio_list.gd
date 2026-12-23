@@ -140,6 +140,7 @@ func test_copy_selects_the_copy() -> void:
 	assert_str(list.get_card_ids()[0]).is_equal(copy)
 	assert_str(list.get_card(copy).get_title().text).is_equal(list.get_card(id).get_title().text)
 	assert_int(list.get_card(copy).get_stars()).is_equal(0)                       # 기록은 비어 있다
+	assert_str(_toast()).is_equal("core.ui.toast.studio_copied")                  # 이름도 그림도 같다 — 하나 더 생겼다고 말한다
 	assert_object(_r.focus()).is_same(list.get_card(copy))
 
 
@@ -154,6 +155,7 @@ func test_delete_asks_then_offers_undo() -> void:
 	await _r.press("Delete")
 	assert_str(_r.top()).is_equal("confirm")
 	assert_str(_r.focus_name()).is_equal("Cancel")
+	assert_str((_r.node("Body") as Label).text).contains("「비밀의 정원」")           # 무엇을 지우는지 이름으로
 	assert_str((_r.node("Confirm") as Button).icon.resource_path.get_file()).is_equal("trash.svg")
 	await _r.press("Cancel")
 	assert_array(Array(list.get_card_ids())).is_equal([c, b, a])
@@ -164,6 +166,7 @@ func test_delete_asks_then_offers_undo() -> void:
 	assert_str(list.get_selected_id()).is_equal(a)
 	assert_object(_r.focus()).is_same(list.get_card(a))
 	assert_str(_toast()).is_equal("core.ui.toast.studio_deleted")
+	assert_str((_r.ui().get_toast_node().find_child("Text", true, false) as Label).text).contains("「비밀의 정원」")
 	(_r.ui().get_toast_node().find_child("Action", true, false) as Button).pressed.emit()
 	await _r.sh.frames(2)
 	assert_array(Array(list.get_card_ids())).is_equal([c, b, a])
@@ -208,8 +211,12 @@ func test_unreadable_card_can_only_be_deleted() -> void:
 	assert_str(_r.top()).is_equal("studio")
 	assert_str(_toast()).is_equal("core.ui.toast.studio_unreadable")
 	await _r.press("Delete")
+	assert_str((_r.node("Body") as Label).text).is_equal("core.studio.line.delete_unreadable")
 	await _r.press("Confirm")
 	assert_array(Array(list.get_card_ids())).is_equal([ok])
+	assert_array(Array(_r.ui().get_toast_keys())).contains(["core.ui.toast.studio_deleted_unreadable"])
+	await _r.key(KEY_Z, 1, true)
+	assert_array(Array(list.get_card_ids())).is_equal([ok, broken])
 
 
 func test_full_shelf_says_how_to_make_room() -> void:
@@ -252,15 +259,30 @@ func test_write_failure_is_told_in_child_words() -> void:
 
 ## 코드가 새로 생겨도 화면에는 말이 나온다
 func test_every_failure_code_has_words() -> void:
-	for code: StringName in [&"studio_full", &"studio_unreadable", &"studio_write_failed", &"studio_unavailable", &"something_new"]:
+	for code: StringName in [&"studio_full", &"studio_unreadable", &"studio_write_failed", &"studio_not_solved", &"studio_unavailable", &"something_new"]:
 		var key: String = StudioUi.fail_key(Result.failure_code(code))
 		assert_str(key).starts_with("core.ui.toast.studio_")
 	assert_str(StudioUi.fail_key(Result.failure_code(&"studio_unavailable"))).is_equal("core.ui.toast.studio_unavailable")
 
 
-## 완성했는데 이제 안 풀리는 스테이지(손으로 고친 파일 · 규칙이 바뀐 판): 시작하지 않고 까닭과 고치기를 권한다
-func test_play_of_a_stage_that_no_longer_works_offers_fixing() -> void:
+## 이름 없는 것 · 영어도 이름 자리가 채워진다
+func test_delete_names_untitled_stages_and_english() -> void:
 	await _r.open(self)
+	_r.add_stage(A)
+	_r.add_stage()
+	await _r.to_studio()
+	await _r.press("Delete")
+	assert_str((_r.node("Body") as Label).text).contains("「%s」" % tr("core.studio.untitled"))
+	await _r.press("Cancel")
+	_r.services().localization.set_locale("en")
+	await _r.key(KEY_RIGHT)
+	(_r.list().get_card(_r.list().get_card_ids()[1])).grab_focus()
+	await _r.press("Delete")
+	assert_str((_r.node("Body") as Label).text).contains("\"Winding Treasure Trail\"").not_contains("{")
+
+
+## 완성했는데 이제 안 풀리는 스테이지(손으로 고친 파일 · 규칙이 바뀐 새 판)를 새로 켠 것처럼 둔다 → id
+func _outdated_stage() -> String:
 	var id: String = _r.add_stage(A)
 	var store := _r.services().save_storage as InMemorySaveStorage
 	var text: String = store.get_text(StringName(id))
@@ -268,6 +290,23 @@ func test_play_of_a_stage_that_no_longer_works_offers_fixing() -> void:
 	store.put_text(StringName(id), SaveStoragePort.Copy.PRIMARY, text.replace("\"steps\": 5", "\"steps\": 2"))
 	_r.studio().call(&"_set_current", null)
 	(_r.studio().get(&"_cache") as Dictionary).clear()                             # 새로 켠 것처럼 파일에서
+	return id
+
+
+## 「고치기」로 열어도 까닭을 말한다(별이 사라진 까닭을 모른 채 판만 보지 않게)
+func test_editing_an_outdated_stage_says_why() -> void:
+	await _r.open(self)
+	_outdated_stage()
+	await _r.to_studio()
+	await _r.press("Edit")
+	assert_str(_r.top()).is_equal("studio_editor")
+	assert_str(_toast()).is_equal("core.ui.toast.studio_changed")
+
+
+## 「해 보기」로 열면: 시작하지 않고 까닭과 고치기를 권한다. 「나중에」여도 카드는 만드는 중 · 주 행동 = 고치기로 남는다
+func test_play_of_a_stage_that_no_longer_works_offers_fixing() -> void:
+	await _r.open(self)
+	var id: String = _outdated_stage()
 	var list: StudioListScreen = await _r.to_studio()
 	assert_array(_primary()).is_equal(["Play"])
 	await _r.press("Play")
@@ -275,7 +314,10 @@ func test_play_of_a_stage_that_no_longer_works_offers_fixing() -> void:
 	assert_str(_r.top()).is_equal("confirm")
 	assert_str((_r.node("Title") as Label).text).is_equal("core.dialog.studio_changed.title")
 	assert_str(list.get_card(id).get_state_key()).is_equal("core.studio.sub.draft")
-	await _r.press("Confirm")
+	await _r.press("Cancel")
+	assert_array(_primary()).is_equal(["Edit"])
+	assert_object(_r.focus()).is_not_null()
+	await _r.press("Edit")
 	assert_str(_r.top()).is_equal("studio_editor")
 	assert_str(_r.studio().current.studio_id).is_equal(id)
 

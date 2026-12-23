@@ -5,7 +5,7 @@ extends RefCounted
 
 const SELECT_PX: int = 4
 const SELECT_PX_HC: int = 7                 # 고대비는 모든 것에 3 px 검정 테두리가 있어 더 굵게
-const CHIP_MARGIN: int = 6
+const CHIP_MARGIN: int = 12
 const ICON_ROOT: String = "res://assets/ui/icons/"
 
 ## StudioService 실패 코드 → 토스트. 표에 없는 코드 = 지금은 못 씀(코드를 화면에 보이지 않는다)
@@ -13,7 +13,9 @@ const FAIL_KEYS: Dictionary = {
 	&"studio_full": "core.ui.toast.studio_full",
 	&"studio_unreadable": "core.ui.toast.studio_unreadable",
 	&"studio_write_failed": "core.ui.toast.studio_write_failed",
+	&"studio_not_solved": "core.ui.toast.studio_not_solved",
 }
+const SAVE_FAILED_KEY: String = "core.ui.toast.save_failed"
 const FAIL_DEFAULT: String = "core.ui.toast.studio_unavailable"
 
 
@@ -21,10 +23,24 @@ static func fail_key(r: Result) -> String:
 	return String(FAIL_KEYS.get(r.error.code if r != null and r.error != null else &"", FAIL_DEFAULT))
 
 
-## 실패를 아이 말 토스트로(같은 말이 떠 있으면 쌓지 않는다)
+## 실패를 아이 말 토스트로(같은 말이 떠 있으면 쌓지 않는다 — 저장 실패는 고치기 화면 · 진행 저장이 이미 말했으면 그것으로 충분하다)
 static func tell(ui: UIManager, key: String, args: Dictionary = {}) -> void:
-	if ui != null and not ui.get_toast_keys().has(key):
+	if ui == null or (key == String(FAIL_KEYS[&"studio_write_failed"]) and ui.get_toast_keys().has(SAVE_FAILED_KEY)):
+		return
+	if not ui.get_toast_keys().has(key):
 		ui.show_toast(key, args)
+
+
+## 스테이지 이름이 든 문장({title}) — 확인 상자 · 토스트는 자리표시자 안의 글 키를 풀지 못하므로 지금 언어의 문장으로 만들어 준다(잠깐 떠 있는 글에만 쓴다)
+static func titled(c: Node, key: String, title_key: String, title_args: Dictionary) -> String:
+	return c.tr(key).format({"title": title_text(c, title_key, title_args)})
+
+
+static func title_text(c: Node, title_key: String, title_args: Dictionary) -> String:
+	var words: Dictionary = {}
+	for k: Variant in title_args.keys():
+		words[k] = c.tr(String(title_args[k]))
+	return c.tr(title_key).format(words)
 
 
 static func reduce_motion(services: AppServices) -> bool:
