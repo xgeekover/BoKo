@@ -19,6 +19,8 @@ const ICONS: Dictionary = {
 	"defaults": ["reset", ICON_CANCEL],
 	"clear_all": ["editor/trash", ICON_CANCEL],
 	"erase": ["editor/trash", ICON_CANCEL],
+	"studio_delete": ["editor/trash", ICON_CANCEL],      # (0.4.0) 내 스튜디오 지우기
+	"studio_changed": ["editor/hand", ICON_CANCEL],      # (0.4.0) 옛 풀이가 안 통함 → 고치기
 }
 
 var _ui: UIManager = null

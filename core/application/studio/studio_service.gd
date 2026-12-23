@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## 화면이 쓰는 차례: list_entries() → create()·open(id) → 판을 고침(doc.board) → touch() → … → problems() → playable_stage(PROVE) →
 ##   GameManager.play_studio_stage → 성공이면 이 서비스가 stage_evaluated를 듣고 풀이를 담음 → finish(look, place).
-## 지금 고치는 문서는 하나(current). touch()는 1초 디바운스 저장 — Main이 매 프레임 poll(), 화면을 떠날 때 flush().
+## 지금 고치는 문서는 하나(current). touch()는 1초 디바운스 저장 — Main이 매 프레임 poll(). flush()는 화면이 부르지 않는다(R-19): 다른 것을 열 때 ·
+## 퍼즐로 갈 때 이 서비스가, 앱을 끌 때 App이 부른다. 화면만 떠나면 1초 안에 저장된다.
 
 signal list_changed()
 signal current_changed()                    # 풀이 · 상태가 바뀜(판을 고쳐 '만드는 중'으로 · 풀어서 풀이가 생김)
@@ -262,7 +263,7 @@ func poll() -> void:
 		flush()
 
 
-## 기다리던 저장을 지금(화면을 떠날 때 · 앱을 끌 때)
+## 기다리던 저장을 지금(다른 것을 열 때 · 퍼즐로 갈 때 · 앱을 끌 때)
 func flush() -> Error:
 	if _due_msec < 0 or current == null:
 		_due_msec = -1

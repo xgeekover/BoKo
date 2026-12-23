@@ -16,11 +16,14 @@ var suite: Node = null
 
 
 ## unlocked = 첫 섬의 첫 미션을 끝낸 진행(StudioService.is_unlocked). size = 창 크기(논리 화면)
-func open(p_suite: Node, unlocked: bool = true, size: Vector2i = Vector2i(1280, 720)) -> void:
+## extra = 셸에 더 넘길 것(예: 껐다 켜도 같은 save_storage · studio_shelf · clock)
+func open(p_suite: Node, unlocked: bool = true, size: Vector2i = Vector2i(1280, 720), extra: Dictionary = {}) -> void:
 	suite = p_suite
-	clock = FakeClock.new()
+	clock = extra.get("clock", FakeClock.new()) as FakeClock
 	sh = ShellFixture.new()
-	await sh.open(suite, {"module_sources": [ResModuleSource.new("res://modules")], "clock": clock})
+	var o: Dictionary = {"module_sources": [ResModuleSource.new("res://modules")], "clock": clock}
+	o.merge(extra, true)
+	await sh.open(suite, o)
 	set_size(size)
 	for id: String in BLOCKS:
 		services().progression.mark_seen(&"block", StringName(id))
