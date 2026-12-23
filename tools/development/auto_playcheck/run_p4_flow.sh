@@ -18,7 +18,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
-PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT=""; OUT=""; SAVE=""; TIMEOUT=""
+PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT=""; OUT=""; SAVE=""; TIMEOUT=""; HOME_DIR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN="$2"; shift 2 ;;
@@ -29,6 +29,7 @@ while [ $# -gt 0 ]; do
     --out) OUT="$2"; shift 2 ;;
     --save) SAVE="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
+    --home) HOME_DIR="$2"; shift 2 ;;   # (0.4.0) 격리 HOME을 이 폴더로(남긴다) — 껐다 켜기: run_studio_walk.sh가 같은 폴더로 두 번 띄운다
     -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R[,R2]] [--out DIR] [--save first_run_done|empty|worlds_done:K] [--timeout S]" >&2; exit 2 ;;
   esac
@@ -42,6 +43,7 @@ case "$PLAN" in
   p6_bells|p6_bells:*) D_SAVE="worlds_done:all"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
   p6_full) D_SAVE="empty"; D_ROOT="res://modules"; D_TIMEOUT=6000 ;;
   p6_full_kbd) D_SAVE="worlds_done:all"; D_ROOT="res://modules"; D_TIMEOUT=1500 ;;
+  st_make|st_again) D_SAVE="worlds_done:1"; D_ROOT="res://modules"; D_TIMEOUT=900 ;;
   p6_boko) D_SAVE="worlds_done:all"; D_ROOT="res://modules"; D_TIMEOUT=1800 ;;
   w[0-9]*_full|w[0-9]*_kbd)
     N="${PLAN#w}"; N="${N%_full}"; N="${N%_kbd}"
@@ -54,7 +56,8 @@ GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
 COMMIT="$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT:-$REPO/build/evidence/P4/auto_p4_01/$STAMP-$COMMIT${FAULT:+-$FAULT}}"
-mkdir -p "$OUT" "$OUT/home/Library/Application Support/Godot" "$OUT/home/.local/share" "$OUT/home/.config"
+HOME_DIR="${HOME_DIR:-$OUT/home}"
+mkdir -p "$OUT" "$HOME_DIR/Library/Application Support/Godot" "$HOME_DIR/.local/share" "$HOME_DIR/.config"
 if [ "$HEADLESS" = "1" ]; then DISP=(--headless); else DISP=(--windowed --resolution "$SIZE"); fi
 # (P6-D — 브리프 §1 "월드 열거 = 출시 월드 목록 + 표에 없는 월드 = 경고") 출시 월드 표(tests/module/content_rules.json release_worlds)를 개발 인수로 넘긴다 —
 # 대본은 모듈 루트 데이터로 월드를 열거하고, 표에 없는 월드·표에 있는데 없는 월드는 사건 release_worlds · 표준 출력 WARN 줄(판정 아님 — 요약에 적음)
@@ -63,7 +66,7 @@ ROOT_ARGS=()
 IFS=',' read -r -a _roots <<< "$MODROOT"
 for r in "${_roots[@]}"; do ROOT_ARGS+=(--module-root="$r"); done
 T0=$(date +%s)
-( export HOME="$OUT/home" XDG_DATA_HOME="$OUT/home/.local/share" XDG_CONFIG_HOME="$OUT/home/.config"
+( export HOME="$HOME_DIR" XDG_DATA_HOME="$HOME_DIR/.local/share" XDG_CONFIG_HOME="$HOME_DIR/.config"
   cd "$REPO" && /usr/bin/perl "$REPO/tools/ci/to" "$TIMEOUT" "$GODOT_BIN" --path "$REPO" "${DISP[@]}" \
     --script res://tools/development/auto_playcheck/p4_main.gd -- --out="$OUT" --plan="$PLAN" "${ROOT_ARGS[@]}" --save="$SAVE" \
     ${FAULT:+--fault=$FAULT} ${RELEASE:+--release-worlds=$RELEASE} > "$OUT/stdout.log" 2>&1 < /dev/null )

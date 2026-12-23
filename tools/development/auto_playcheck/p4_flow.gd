@@ -44,6 +44,7 @@ extends RefCounted
 const PcLog = preload("res://tools/development/auto_playcheck/pc_log.gd")
 const P6Steps = preload("res://tools/development/auto_playcheck/p6_steps.gd")
 const PcInput = preload("res://tools/development/auto_playcheck/pc_input.gd")
+const StSteps = preload("res://tools/development/auto_playcheck/st_steps.gd")
 const UiCheck = preload("res://tools/development/ui_check.gd")
 
 const STEP_TIMEOUT_S: float = 20.0
@@ -228,6 +229,8 @@ func _do(step: Dictionary) -> bool:
 			return await expect(step.get("expect", {}) as Dictionary, timeout, String(step.get("id", "")))
 	if P6Steps.handles(what):
 		return await p6.run(self, step, timeout)
+	if StSteps.handles(what):                               # (0.4.0) 스튜디오 걸음(st_steps.gd)
+		return await StSteps.run(self, step, timeout)
 	rec.event({"type": "fatal", "reason": "unknown_step", "do": what})
 	return false
 

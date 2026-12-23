@@ -89,6 +89,9 @@ func _run() -> void:
 	if finish.is_valid():
 		finish.call(code)
 		return
+	if code == 0 and plan_name.begins_with("st_"):         # (0.4.0) 껐다 켜는 대본(스튜디오): 창 닫기 단추와 같은 길 — 끝낼 때의 저장 · 잠금 풀기까지 제품 코드로
+		get_window().propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		return
 	get_tree().quit(code)
 
 

@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## 스튜디오 처음부터 끝까지(완료 기준 S-1 · S-5) — 실제 셸 · 실제 화면 셋(목록 · 고치기 · 카드)과 퍼즐 화면을 **마우스 누름만으로**: 월드맵 「스튜디오」 → 새로 만들기 →
 ## 벽과 보석 놓기 → 다음 → 풀어 보기 → (멈춤 메뉴 「스튜디오로」 → 고치기로 돌아옴 → 다시 풀어 보기) → 풀기 → 이름 고르기 → 완성 → 게임을 껐다 켬 → 해 보기 →
-## 결과 → 목록. 앞뒤 섬 진행 저장이 같다. 대역 = 메모리 저장소(껐다 켜도 같은 저장소) · 전환 연출 길이 0. 블록은 편집 연산으로 넣는다(블록 끌기는 다른 시험 몫).
+## 결과 → 목록(이름 카드에서 고치기로 나갔다가 「4 이름」으로 돌아오는 길도). 앞뒤 섬 진행 저장이 같다. 대역 = 메모리 저장소(껐다 켜도 같은 저장소) · 전환 연출 길이 0. 블록은 편집 연산으로 넣는다(블록 끌기는 다른 시험 몫).
 
 const Rig := preload("res://tests/integration/studio/test_studio_list_rig.gd")
 const Driver := preload("res://tests/integration/studio/studio_editor_driver.gd")
@@ -96,6 +96,16 @@ func test_from_the_map_to_a_named_stage_and_back_after_a_restart() -> void:
 	await _rig.sh.idle()
 	# --- 풀기 → 이름 → 완성
 	await _rig.solve(WAY)
+	await _rig.until(func() -> bool: return _rig.top() == "studio_name")
+	await _wait_guard()
+	# 이름 카드에서 「고치기」로 나가도 풀이는 남는다 → 판을 보고 「4 이름」으로 다시(다시 풀지 않는다)
+	await _rig.click(_rig.node("Fix"))
+	await _rig.sh.idle()
+	await _rig.sh.frames(3)
+	assert_str(_rig.top()).is_equal("studio_editor")
+	d = _editor()
+	await _rig.until(func() -> bool: return not d.ed.is_resting())
+	await _rig.click(d.ed.chips[3])
 	await _rig.until(func() -> bool: return _rig.top() == "studio_name")
 	await _wait_guard()
 	var card := _rig.ui().get_screen(&"studio_name") as StudioNameCard
