@@ -72,6 +72,28 @@ static func build(board: StudioBoard, studio_id: String, look: StringName, place
 	return out
 
 
+## 하던 블록을 지금 팔레트에 맞춘다: 쓸 수 없게 된 블록이 든 줄은 뺀다(함수 · 변수가 얽혀 남은 것이 말이 안 되면 {} — 빈 채로 시작)
+static func trim_program(program: Dictionary, palette: Array[String]) -> Dictionary:
+	if program.is_empty():
+		return {}
+	var d: Dictionary = program.duplicate(true)
+	d["main"] = (d.get("main", []) as Array).filter(func(n: Variant) -> bool: return _uses_only(n, palette))
+	for f: Variant in (d.get("functions", []) as Array):
+		if not _uses_only(f, palette):
+			return {}
+	return d if ProgramModel.from_dict(d).ok else {}
+
+
+static func _uses_only(v: Variant, palette: Array[String]) -> bool:
+	if v is Dictionary:
+		if (v as Dictionary).has("block_id") and not palette.has(String((v as Dictionary)["block_id"])):
+			return false
+		return (v as Dictionary).values().all(func(x: Variant) -> bool: return _uses_only(x, palette))
+	if v is Array:
+		return (v as Array).all(func(x: Variant) -> bool: return _uses_only(x, palette))
+	return true
+
+
 static func _board_dict(board: StudioBoard) -> Dictionary:
 	var sz: Vector2i = board.get_size()
 	var tiles: Array[String] = []
@@ -135,7 +157,8 @@ static func _goal_list(board: StudioBoard, goals: Array[StringName]) -> Array[Di
 				for c: Vector2i in board.entity_cells():
 					var e: Dictionary = board.entity_at(c)
 					if String(e["type"]) == "npc":
-						out.append({"type": "deliver", "item": ((e["params"] as Dictionary)["accepts"] as Array)[0], "to_entity_id": e["id"]})
+						var want: String = String(((e["params"] as Dictionary)["accepts"] as Array)[0])
+						out.append({"type": "deliver", "item": want, "to_entity_id": e["id"], "label_key": "core.studio.goal.give_%s" % want})
 	if goals.has(&"flag"):
 		out.append({"type": "reach"})                     # 칸을 적지 않음 = 아무 깃발(마지막 목표로)
 	return out
@@ -143,7 +166,11 @@ static func _goal_list(board: StudioBoard, goals: Array[StringName]) -> Array[Di
 
 ## 힌트 3단계(STUDIO.md 3.6절): ① 목표 한 줄 ② 풀이에 쓴 블록 ③ 풀이의 앞부분(par의 절반까지 — 검사 규칙과 같음)
 static func _hints(goals: Array[StringName], palette: Array[String], solution: Dictionary) -> Array[Dictionary]:
-	var first: StringName = goals[0] if not goals.is_empty() else &"flag"
+	var first: StringName = &"flag"                      # 깃발은 언제나 마지막에 가는 곳 — 다른 목표가 있으면 그것부터 말한다
+	for g: StringName in goals:
+		if g != &"flag":
+			first = g
+			break
 	var out: Array[Dictionary] = [{"level": 1, "text_key": "core.studio.hint.%s" % first}]
 	if solution.is_empty():
 		return out

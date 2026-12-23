@@ -27,13 +27,15 @@ const PACKS: Array[StringName] = [&"base", &"loop", &"condition", &"function", &
 
 const FACINGS: Array[String] = ["N", "E", "S", "W"]
 const NPC_ITEMS: Array[String] = ["package", "gem", "key"]
-## 구름 발판 박자 셋: 느리게 · 보통 · 빠르게
+## 구름 발판 박자 셋: 느리게 · 보통 · 빠르게. 빠르게 = 2박자 있고 1박자 없음 — 올라서고 다음 칸으로 가려면 두 박자가 있어야 한다(1박자만 있으면 아무도 못 건넌다.
+## test_every_cloud_rhythm_can_be_crossed)
 const RHYTHMS: Array[Dictionary] = [
-	{"period": 6, "solid_ticks": 3, "phase": 0}, {"period": 4, "solid_ticks": 2, "phase": 0}, {"period": 2, "solid_ticks": 1, "phase": 0}]
+	{"period": 6, "solid_ticks": 3, "phase": 0}, {"period": 4, "solid_ticks": 2, "phase": 0}, {"period": 3, "solid_ticks": 2, "phase": 0}]
 const OBSTACLES: Array[String] = ["rock", "crate"]
-## 그것을 쓰려면 아이가 먼저 만나 봐야 하는 블록(U-ST-2 — 없으면 풀 수 없는 판이 된다). 다리는 스위치로만 움직이므로 스위치와 같다
+## 그것을 쓰려면 아이가 먼저 만나 봐야 하는 블록(U-ST-2 — 없으면 풀 수 없는 판이 된다). 다리는 스위치로만 움직이므로 스위치와 같다. 구름은
+## 때를 맞추려면 기다려야 한다
 const NEEDS_BLOCK: Dictionary = {&"gem": &"interact", &"key": &"interact", &"package": &"interact", &"npc": &"interact", &"switch": &"interact",
-		&"bridge": &"interact", &"door": &"interact", &"device": &"interact", &"raise": &"jump"}
+		&"bridge": &"interact", &"door": &"interact", &"device": &"interact", &"timed_platform": &"wait", &"raise": &"jump"}
 
 ## 고른 것의 동작(act) — options()가 그 칸에서 되는 것만 준다
 const ACT_TURN: StringName = &"turn"              # 출발 · 컨베이어 방향
@@ -394,14 +396,13 @@ func toggle_link(switch_cell: Vector2i, target: Vector2i) -> StringName:
 	return &""
 
 
+## 목표와 블록 묶음은 되돌리기에 넣지 않는다 — 판 화면의 ↶가 다른 쪽 스위치를 바꾸면 아이는 무엇이 바뀌었는지 볼 수 없다
 func set_goal(goal: StringName, on: bool) -> StringName:
 	if not GOALS.has(goal) or (on and not can_pick_goal(goal)):
 		return &"goal_needs_piece"
-	if is_goal_on(goal) == on:
-		return &""
-	_begin()
-	_set_flag(_s["goals"], goal, on)
-	_commit()
+	if is_goal_on(goal) != on:
+		_set_flag(_s["goals"], goal, on)
+		changed.emit()
 	return &""
 
 
@@ -409,11 +410,9 @@ func set_goal(goal: StringName, on: bool) -> StringName:
 func set_pack(pack: StringName, on: bool) -> StringName:
 	if not PACKS.has(pack) or (pack == &"base" and not on):
 		return &"pack_always_on"
-	if is_pack_on(pack) == on:
-		return &""
-	_begin()
-	_set_flag(_s["packs"], pack, on)
-	_commit()
+	if is_pack_on(pack) != on:
+		_set_flag(_s["packs"], pack, on)
+		changed.emit()
 	return &""
 
 
@@ -437,8 +436,7 @@ func undo() -> bool:
 	if _undo.is_empty():
 		return false
 	_redo.append(_s)
-	_s = _undo.pop_back()
-	changed.emit()
+	_swap(_undo.pop_back())
 	return true
 
 
@@ -447,9 +445,25 @@ func redo() -> bool:
 	if _redo.is_empty():
 		return false
 	_undo.append(_s)
-	_s = _redo.pop_back()
-	changed.emit()
+	_swap(_redo.pop_back())
 	return true
+
+
+## 되돌린(다시 한) 판으로 바꾼다. 묶음은 지금 그대로, 목표도 지금 그대로 — 다만 판에서 사라진 것은 끄고, 이번에 돌아온 것은 그 판에서 켜져 있었으면 켠다
+func _swap(to: Dictionary) -> void:
+	var before: Array[StringName] = GOALS.filter(can_pick_goal)
+	var goals: Dictionary = (_s["goals"] as Dictionary).duplicate()
+	var packs: Dictionary = (_s["packs"] as Dictionary).duplicate()
+	var then: Dictionary = to["goals"]
+	_s = to.duplicate(true)
+	_s["packs"] = packs
+	_s["goals"] = goals
+	for g: StringName in GOALS:
+		if not can_pick_goal(g):
+			goals.erase(String(g))
+		elif not before.has(g):
+			_set_flag(goals, g, then.has(String(g)))
+	changed.emit()
 
 
 ## 기록을 비운다(파일에서 읽은 뒤 — 읽은 모습이 처음)

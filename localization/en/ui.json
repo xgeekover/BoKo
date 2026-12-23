@@ -21,6 +21,7 @@
     "core.ui.pause.title": "Paused",
     "core.ui.pause.resume": "Keep going",
     "core.ui.pause.to_main": "Main Menu",
+    "core.ui.studio_fix": "Fix the board",
     "core.ui.pause.to_studio": "To studio",
     "core.ui.pause.to_hub": "To Island",
     "core.ui.menu.explore_test": "Explore Test",

@@ -35,7 +35,8 @@
           "user",
           "builtin",
           "system",
-          "dev"
+          "dev",
+          "studio"
         ]
       },
       "pattern": "^[a-z][a-z0-9_]{2,31}$",

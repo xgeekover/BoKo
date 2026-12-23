@@ -48,6 +48,8 @@ const GOAL_ICONS: Dictionary = {
 	&"reach": "flag", &"collect_all": "gem", &"collect_count": "gem", &"deliver": "package", &"activate_all": "power",
 	&"entity_state": "toggle", &"resource_at_least": "fuel",
 }
+const EDITOR_HAND: String = "res://assets/ui/icons/editor/hand.svg"      # (0.4.0) 스튜디오 「판 고치기」 · 「스튜디오로」
+const STUDIO_ICON: String = "res://assets/ui/icons/ui/studio.svg"
 const GOAL_SUMMARY: Dictionary = {
 	&"reach": "core.goal.reach.summary", &"collect_all": "core.goal.collect_all.summary",
 	&"collect_count": "core.goal.collect_count.summary", &"deliver": "core.goal.deliver.summary",
@@ -206,11 +208,13 @@ func set_stage(title_key: String, briefing_key: String, goals: Array[Dictionary]
 		relayout()
 
 
-## (0.4.0 — ADR-0029) 스튜디오 스테이지: 제목 = 낱말 두 개("{look} {place}" — 값은 글 키), 미션 단추 없음(미션 · 보상이 없다)
-func set_studio(title_args: Dictionary) -> void:
+## (0.4.0 — ADR-0029) 스튜디오 스테이지: 제목 = 낱말 두 개("{look} {place}" — 값은 글 키). 미션이 없으므로 그 자리는 돌아가는 단추다 — 풀어 보는 중 = 「판 고치기」,
+## 해 보는 중 = 「스튜디오로」(막혔을 때 멈춤 메뉴를 찾아야만 나갈 수 있으면 아이가 갇힌다)
+func set_studio(title_args: Dictionary, fixing: bool) -> void:
 	_title_args = title_args.duplicate()
 	_render_title()
-	mission_button.visible = false
+	mission_button.text = "core.ui.studio_fix" if fixing else "core.ui.pause.to_studio"
+	mission_button.icon = load(EDITOR_HAND if fixing else STUDIO_ICON) as Texture2D
 	if is_inside_tree():
 		relayout()
 
@@ -243,6 +247,12 @@ func set_goal_progress(index: int, current: int, required: int) -> void:
 ## 그 칩이 ✔로 뒤집혔는가(시험 · 진단)
 func is_chip_done(i: int) -> bool:
 	return i < _flipped
+
+
+## 목표 칩 그림. 건네주기는 받을 물건의 그림(0.4.0 — 친구가 열쇠를 바라는데 소포 그림이면 아이가 엉뚱한 것을 찾는다). 섬은 모두 소포라 그대로
+static func goal_icon_of(goal: Dictionary) -> String:
+	var item: String = String(goal.get("item", ""))
+	return item if item == "key" or item == "gem" else String(GOAL_ICONS.get(StringName(String(goal.get("type", ""))), "flag"))
 
 
 func get_goal_chips() -> Array[Button]:
@@ -457,12 +467,11 @@ func relayout() -> void:
 	_briefing.theme_type_variation = &"CaptionLabel" if _mode == "compact" else &"BodyLabel"
 	# 오른쪽 묶음
 	var guide_w: float = maxf(float(GUIDE_W[_mode]), ceilf(AutoFit.min_width(guide_button)))
-	var mission_w: float = maxf(float(MISSION_W[_mode]), ceilf(AutoFit.min_width(mission_button))) if mission_button.visible else -g
+	var mission_w: float = maxf(float(MISSION_W[_mode]), ceilf(AutoFit.min_width(mission_button)))
 	var x_right: float = size.x - m - guide_w
 	_place(guide_button, x_right, y, guide_w, h)
 	x_right -= g + mission_w
-	if mission_button.visible:
-		_place(mission_button, x_right, y, mission_w, h)
+	_place(mission_button, x_right, y, mission_w, h)
 	# 왼쪽: ≡ · 제목 · 목표 칩. 칩이 다 안 들어가면(en·xx·큰 글자) 칩 수를 줄이고 마지막 칩이 "+n"(§4.3 — 정본 규칙과 같은 꼴)
 	_place(pause_button, m, y, h, h)
 	var title_x: float = m + h + g
@@ -908,8 +917,7 @@ func _render_chip(i: int) -> void:
 		c.tooltip_text = ""
 		return
 	var goal: Dictionary = _goals[i]
-	var type: StringName = StringName(String(goal.get("type", "")))
-	c.icon = _icon(DONE_ICON) if is_chip_done(i) else _icon(String(GOAL_ICONS.get(type, "flag")))
+	c.icon = _icon(DONE_ICON) if is_chip_done(i) else _icon(goal_icon_of(goal))
 	c.text = tr("core.ui.goal.progress").format({"current": int(goal.get("current", 0)), "required": int(goal.get("required", 1))})
 	var args: Dictionary = summary_args_of(goal)
 	# (P6-ED) 인수가 있는 Core 요약(resource_at_least 양)은 그려질 문장 그대로(칩은 자동 번역을 끈다 — 언어가 바뀌면 _notification이 다시 그린다)

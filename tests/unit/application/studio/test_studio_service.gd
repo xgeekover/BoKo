@@ -54,6 +54,9 @@ func test_create_edit_autosave_and_read_back() -> void:
 	assert_bool(st.create().ok).is_true()
 	var id: String = st.current.studio_id
 	assert_bool(StudioDoc.is_id(id)).is_true()
+	assert_int(st.count()).is_equal(0)                                        # 손대기 전에는 파일이 없다(그냥 나가면 '이름 없는 판'이 쌓이지 않게)
+	assert_str(String(st.touch())).is_equal("none")
+	st.flush()
 	assert_bool(_storage.has_file("studio/%s.json" % id)).is_true()
 	st.current.board.place_entity(Vector2i(2, 2), &"gem")
 	assert_str(String(st.touch())).is_equal("none")
@@ -111,6 +114,53 @@ func test_editing_keeps_or_drops_the_solution() -> void:
 	assert_bool(_s.studio.finish(&"fun", &"maze").has_error_code(&"studio_not_solved")).is_true()
 	assert_object(_s.studio.playable_stage(StudioService.PLAY)).is_null()
 	assert_object(_s.studio.playable_stage(StudioService.PROVE)).is_not_null()
+
+
+## 검토 H3: 완성한 스테이지를 한 번 잘못 누르고 되돌리면 별 · 이름 · 풀이가 그대로 돌아온다(그 사이 저장됐어도)
+func test_undo_brings_the_finished_stage_back() -> void:
+	var doc: StudioDoc = _finished()
+	doc.board.place_tile(Vector2i(3, 4), &"wall")
+	assert_str(String(_s.studio.touch())).is_equal("needs_solve")
+	_s.studio.flush()
+	assert_bool(doc.is_ready()).is_false()
+	doc.board.undo()
+	assert_str(String(_s.studio.touch())).is_equal("restored")
+	assert_bool(doc.is_ready()).is_true()
+	assert_int(doc.best["stars"]).is_equal(3)
+	assert_int(doc.solution["blocks"]).is_equal(3)
+	assert_str(doc.title_key()).is_equal("core.studio.title")
+
+
+## 검토 H2: 풀 길이 없음이 확실해지면 말한다 — 다 보기 전에는 막지 않는다
+func test_dead_board_is_told() -> void:
+	var st: StudioService = _s.studio
+	for id: String in ["wait", "jump"]:
+		_s.progression.mark_seen(&"block", StringName(id))
+	st.create()
+	var known: Array[StringName] = []
+	st.way_known.connect(func(a: StringName) -> void: known.append(a))
+	for c: Vector2i in [Vector2i(4, 0), Vector2i(5, 1)]:
+		st.current.board.place_tile(c, &"wall")
+	st.touch()
+	assert_array(st.problems()).is_empty()                                    # 아직 보는 중
+	while known.is_empty():
+		st.poll()
+	assert_array(known).is_equal([StudioSolver.NO] as Array[StringName])
+	assert_array(st.problems()).is_equal([StudioService.NO_WAY] as Array[StringName])
+	assert_object(st.playable_stage(StudioService.PROVE)).is_null()
+	st.current.board.place_tile(Vector2i(4, 0), &"water")
+	st.current.board.place_entity(Vector2i(4, 0), &"bridge")
+	st.touch()
+	assert_object(st.playable_stage(StudioService.PROVE)).is_null()           # 누르는 순간 마저 본다
+	assert_array(st.problems()).is_equal([StudioService.NO_LINK] as Array[StringName])
+	st.current.board.place_tile(Vector2i(4, 0), &"ground")
+	st.current.board.place_entity(Vector2i(4, 0), &"door")
+	st.touch()
+	assert_object(st.playable_stage(StudioService.PROVE)).is_null()
+	assert_array(st.problems()).is_equal([StudioService.NO_KEY] as Array[StringName])
+	st.current.board.erase(Vector2i(4, 0))
+	st.touch()
+	assert_object(st.playable_stage(StudioService.PROVE)).is_not_null()
 
 
 func test_problems_are_the_childs_three() -> void:
@@ -180,6 +230,8 @@ func test_copy_remove_and_undo_remove() -> void:
 func test_full_shelf_refuses_new_ones() -> void:
 	for i: int in range(StudioService.MAX_DOCS):
 		assert_bool(_s.studio.create().ok).is_true()
+		_s.studio.touch()
+	_s.studio.flush()
 	assert_bool(_s.studio.create().has_error_code(&"studio_full")).is_true()
 	assert_bool(_s.studio.duplicate_doc(_s.studio.current.studio_id).has_error_code(&"studio_full")).is_true()
 	assert_int(_s.studio.count()).is_equal(StudioService.MAX_DOCS)

@@ -10,7 +10,8 @@ extends RefCounted
 ## 퍼즐로 갈 때 이 서비스가, 앱을 끌 때 App이 부른다. 화면만 떠나면 1초 안에 저장된다.
 
 signal list_changed()
-signal current_changed()                    # 풀이 · 상태가 바뀜(판을 고쳐 '만드는 중'으로 · 풀어서 풀이가 생김)
+signal current_changed()                    # 풀이 · 상태가 바뀜(판을 고쳐 '만드는 중'으로 · 되돌려서 되살아남 · 풀어서 풀이가 생김)
+signal way_known(answer: StringName)         # 이 판을 풀 길이 있나를 다 봤다(StudioSolver.YES · NO · UNKNOWN)
 
 const MAX_DOCS: int = 50
 const MAX_BYTES: int = 65536
@@ -25,14 +26,21 @@ const PLAY: StringName = &"play"
 const KEPT: StringName = &"kept"
 const NEEDS_SOLVE: StringName = &"needs_solve"
 const NOTHING: StringName = &"none"
+const RESTORED: StringName = &"restored"    # 되돌렸더니 아까 풀이가 다시 통함 — 별과 이름이 되살아남
 
 ## problems()의 코드 — 화면 글은 `core.studio.problem.<코드>`
 const NO_GOAL: StringName = &"no_goal"
 const ALREADY_DONE: StringName = &"already_done"
+## 풀 길이 없음이 확실할 때(StudioSolver.NO) — 짐작 가는 까닭 순서로 하나
+const NO_LINK: StringName = &"no_link"      # 이어지지 않은 접힌 다리 · 스위치 문
+const NO_KEY: StringName = &"no_key"        # 열쇠 문보다 열쇠가 적음
+const NO_WAY: StringName = &"no_way"
 const BROKEN: StringName = &"broken"        # 만들기 화면이 막지 못한 규칙 위반(있으면 스튜디오 결함 — WARN)
 
 const _SOLUTION_CODES: Array[StringName] = [&"STAGE_NO_THREE_STAR_SOLUTION", &"STAGE_PROGRAM_INVALID", &"STAGE_GOALS_PRESATISFIED"]
-const _BASE_PACK: StringName = &"base"
+## 풀 길 찾기: 한 틀에 볼 상태 수(약 5 ms) · 「풀어 보기」를 눌렀을 때 더 볼 수(약 0.2초)
+const _LOOK_PER_POLL: int = 8
+const _LOOK_ON_PRESS: int = 400
 
 ## 개발 잠금 무시(`--unlock-all`)
 var allow_locked: bool = false
@@ -57,6 +65,9 @@ var _enabled: bool = true
 var _cache: Dictionary = {}                 # id → StudioDoc | null(읽을 수 없음)
 var _due_msec: int = -1
 var _save_failed: bool = false
+var _untouched: bool = false                # 새로 만들고 아직 손대지 않음 — 파일이 없다(그냥 나가면 아무것도 남지 않는다)
+var _solver: StudioSolver = null
+var _play_session: StageSession = null
 
 
 func _init(storage: SaveStoragePort, shelf: StudioShelfPort, save: SaveManager, worlds: WorldRegistry, stages: StageManager, blocks: BlockRegistry,
@@ -75,6 +86,8 @@ func _init(storage: SaveStoragePort, shelf: StudioShelfPort, save: SaveManager, 
 	_runner = HeadlessRunner.new(blocks, mechanics)
 	if _stages != null:
 		_stages.stage_evaluated.connect(_on_stage_evaluated)
+		_stages.stage_opened.connect(func(session: StageSession) -> void: _play_session = session if session.is_studio else null)
+		_stages.stage_closed.connect(_on_stage_closed)
 
 
 # ------------------------------------------------------------------------------------------------ 열림 · 만나 본 것
@@ -166,7 +179,7 @@ func is_full() -> bool:
 	return count() >= MAX_DOCS
 
 
-## 새 판을 만들어 current로(파일은 첫 저장 때). 실패: &"studio_full" · &"studio_unavailable"
+## 새 판을 만들어 current로. 파일은 처음 고치거나 풀어 볼 때 생긴다(그냥 나가면 남지 않는다). 실패: &"studio_full" · &"studio_unavailable"
 func create() -> Result:
 	var no: Result = _cannot_add()
 	if no != null:
@@ -177,7 +190,8 @@ func create() -> Result:
 	doc.board = StudioBoard.new(_mechanics)
 	doc.palette = StudioStageBuilder.palette_blocks(doc.board, _blocks, seen_blocks())
 	_set_current(doc)
-	return _write_now()
+	_untouched = true
+	return Result.success(doc)
 
 
 ## 연다 → current. 풀이가 있으면 다시 돌려 본다(손으로 고친 파일 · 규칙이 바뀐 새 판). 실패: &"studio_unreadable"
@@ -187,9 +201,12 @@ func open(studio_id: String) -> Result:
 	if doc == null:
 		return Result.failure_code(&"studio_unreadable", "studio stage cannot be read", "", {"studio_id": studio_id})
 	_set_current(doc)
-	if not doc.solution.is_empty() and not _verify(doc):
-		_forget_solution(doc)
-		touch()
+	if not doc.solution.is_empty():
+		if _verify(doc):
+			_remember_good(doc)
+		else:
+			_forget_solution(doc)
+			touch()
 	return Result.success(doc)
 
 
@@ -239,19 +256,27 @@ func undo_remove(studio_id: String) -> Error:
 
 # ------------------------------------------------------------------------------------------------ 고치기 · 저장
 
-## 판(또는 묶음)을 고친 뒤 부른다: 팔레트를 다시 고르고, 옛 풀이를 다시 돌려 보고, 1초 뒤 저장한다. → KEPT · NEEDS_SOLVE(풀이가 사라짐) · NOTHING(풀이가 없었음)
+## 판(또는 묶음)을 고친 뒤 부른다: 팔레트를 다시 고르고, 옛 풀이를 다시 돌려 보고, 1초 뒤 저장한다. → KEPT · NEEDS_SOLVE(풀이가 사라짐) ·
+## RESTORED(되돌려서 아까 풀이가 다시 통함) · NOTHING(풀이가 없었음)
 func touch() -> StringName:
 	if current == null:
 		return NOTHING
 	current.palette = StudioStageBuilder.palette_blocks(current.board, _blocks, seen_blocks())
 	var had: bool = not current.solution.is_empty()
 	var kept: bool = had and _verify(current)
-	if had and not kept:
+	if kept:
+		_remember_good(current)
+	elif had:
 		_forget_solution(current)
+	var back: bool = not kept and _bring_back(current)
+	_untouched = false
+	_solver = null
 	current.updated_at = _clock.unix_now()
 	_due_msec = _clock.now_msec() + SAVE_DEBOUNCE_MS
-	if had and not kept:
+	if back != had and not kept:
 		current_changed.emit()
+	if back:
+		return KEPT if had else RESTORED
 	if not had:
 		return NOTHING
 	return KEPT if kept else NEEDS_SOLVE
@@ -261,6 +286,7 @@ func touch() -> StringName:
 func poll() -> void:
 	if _due_msec >= 0 and _clock.now_msec() >= _due_msec:
 		flush()
+	_look(_LOOK_PER_POLL)
 
 
 ## 기다리던 저장을 지금(다른 것을 열 때 · 퍼즐로 갈 때 · 앱을 끌 때)
@@ -278,7 +304,7 @@ func has_save_failed() -> bool:
 	return _save_failed
 
 
-## 다음 단계로 못 가게 하는 것(순서대로, 없으면 빈 목록): NO_GOAL · ALREADY_DONE · BROKEN
+## 다음 단계로 못 가게 하는 것(순서대로, 없으면 빈 목록): NO_GOAL · ALREADY_DONE · BROKEN · (풀 길이 없음이 확실해진 뒤) NO_LINK · NO_KEY · NO_WAY
 func problems(doc: StudioDoc = null) -> Array[StringName]:
 	var d: StudioDoc = doc if doc != null else current
 	var out: Array[StringName] = []
@@ -299,7 +325,48 @@ func problems(doc: StudioDoc = null) -> Array[StringName]:
 			_warn("studio stage breaks a rule the editor should prevent", {"code": String(i.code), "path": i.json_path, "message": i.message})
 	if out.is_empty() and _is_won_at_start(stage):
 		out.append(ALREADY_DONE)
+	if out.is_empty() and d == current and way() == StudioSolver.NO:
+		out.append(_why_no_way(d.board))
 	return out
+
+
+## 지금 판을 풀 길이 있나 — 풀이가 있으면 YES, 아직 보는 중이면 LOOKING(매 프레임 조금씩 — 다 보면 way_known)
+func way() -> StringName:
+	if current == null:
+		return StudioSolver.UNKNOWN
+	if not current.solution.is_empty():
+		return StudioSolver.YES
+	return _solver.answer if _solver != null else StudioSolver.LOOKING
+
+
+func _look(states: int) -> void:
+	if current == null or way() != StudioSolver.LOOKING:
+		return
+	if _solver == null:
+		if StudioStageBuilder.goals_on(current.board).is_empty():
+			return
+		var issues: Array[SchemaIssue] = []
+		var d: Dictionary = current.stage_dict()
+		d["entities"] = (d["entities"] as Array).filter(func(e: Dictionary) -> bool: return String(e["type"]) != "coin")   # 코인은 길을 바꾸지 않는다
+		_solver = StudioSolver.new(StageDefinition.parse(d, issues, StudioStageBuilder.NAMESPACE), current.palette, _mechanics)
+	if _solver.step(states) != StudioSolver.LOOKING:
+		way_known.emit(_solver.answer)
+
+
+## 풀 길이 없을 때 짐작 가는 까닭 하나
+func _why_no_way(board: StudioBoard) -> StringName:
+	var linked: Dictionary = {}
+	for c: Vector2i in board.entity_cells():
+		for to: Vector2i in board.links_of(c):
+			linked[to] = true
+	var key_doors: int = 0
+	for c2: Vector2i in board.entity_cells():
+		var e: Dictionary = board.entity_at(c2)
+		var by_key: bool = String((e["params"] as Dictionary).get("requires_item", "")) == "key"
+		key_doors += int(by_key)
+		if not linked.has(c2) and ((String(e["type"]) == "bridge" and String(e["state"]) == "retracted") or (String(e["type"]) == "door" and not by_key)):
+			return NO_LINK
+	return NO_KEY if key_doors > board.count_of(&"key") else NO_WAY
 
 
 ## 출발하자마자 성공인가. StageRules의 같은 검사(STAGE_GOALS_PRESATISFIED)는 다른 오류가 하나도 없을 때만 돌아서, 풀이가 없는 판에서는 건너뛴다 →
@@ -318,11 +385,15 @@ func _is_won_at_start(stage: StageDefinition) -> bool:
 
 ## 퍼즐로 열 스테이지(GameManager.play_studio_stage가 받는다). 문제가 있으면 null
 func playable_stage(mode: StringName) -> StageDefinition:
+	_look(_LOOK_ON_PRESS)
 	if current == null or not problems().is_empty() or (mode == PLAY and not current.is_ready()):
 		return null
+	if _untouched:
+		_write_now()
 	flush()
 	var issues: Array[SchemaIssue] = []
 	var stage: StageDefinition = StageDefinition.parse(current.stage_dict(), issues, StudioStageBuilder.NAMESPACE)
+	stage.starter_program = StudioStageBuilder.trim_program(current.work, current.palette)
 	play_mode = mode
 	better_solution = {}
 	last_result = null
@@ -373,6 +444,20 @@ func _on_stage_evaluated(result: StageResult, _grant: RewardGrant) -> void:
 	_write_now()
 
 
+## 퍼즐을 떠남 — 하던 블록을 남긴다(다시 풀어 볼 때 그대로 놓인다)
+func _on_stage_closed(stage_id: StringName, _reason: StringName) -> void:
+	var session: StageSession = _play_session
+	_play_session = null
+	if session == null or current == null or session.stage == null or session.stage.stage_id != stage_id \
+			or String(stage_id) != "%s.%s" % [StudioStageBuilder.NAMESPACE, current.studio_id]:
+		return
+	var program: ProgramModel = session.get_program()
+	var now: Dictionary = program.to_dict() if program != null and program.node_count() > 0 else {}
+	if now != current.work:
+		current.work = now
+		_write_now()
+
+
 static func _shorter(a: Dictionary, b: Dictionary) -> bool:
 	return int(a["blocks"]) < int(b["blocks"]) or (int(a["blocks"]) == int(b["blocks"]) and int(a["commands"]) < int(b["commands"]))
 
@@ -387,10 +472,29 @@ func _cannot_add() -> Result:
 
 func _set_current(doc: StudioDoc) -> void:
 	current = doc
+	_untouched = false
+	_solver = null
 	play_mode = &""
 	better_solution = {}
 	last_result = null
 	current_changed.emit()
+
+
+func _remember_good(doc: StudioDoc) -> void:
+	doc.last_good = {"solution": doc.solution.duplicate(true), "status": doc.status, "best": doc.best.duplicate()}
+
+
+## 마지막으로 통한 풀이가 지금 판에서 다시 통하면 상태 · 최고 기록까지 되살린다(한 번 잘못 누르고 되돌린 아이가 별을 잃지 않게)
+func _bring_back(doc: StudioDoc) -> bool:
+	if doc.last_good.is_empty():
+		return false
+	doc.solution = (doc.last_good["solution"] as Dictionary).duplicate(true)
+	if not _verify(doc):
+		doc.solution = {}
+		return false
+	doc.status = doc.last_good["status"]
+	doc.best = (doc.last_good["best"] as Dictionary).duplicate()
+	return true
 
 
 func _forget_solution(doc: StudioDoc) -> void:
@@ -459,6 +563,9 @@ func _write_now() -> Result:
 	if current == null:
 		return Result.failure_code(&"studio_unavailable", "no stage is open")
 	_due_msec = -1
+	_untouched = false
+	if not current.solution.is_empty():
+		_remember_good(current)
 	current.updated_at = _clock.unix_now()
 	var err: Error = _write(current)
 	list_changed.emit()

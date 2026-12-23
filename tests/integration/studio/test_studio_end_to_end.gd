@@ -40,6 +40,9 @@ func _progress() -> Dictionary:
 ## 카드가 막 떴을 때의 누름은 카드가 먹는다(실행 단추를 두드리던 손이 카드를 넘기지 않게) — 그 시간을 보낸다
 func _wait_guard() -> void:
 	var modal := _rig.ui().get_top_screen() as StudioModal
+	assert_object(modal).is_not_null()
+	if modal == null:
+		return
 	await _rig.until(func() -> bool: return modal.opened_for_sec() > RewardScreen.SKIP_AFTER_SEC + 0.1 and not modal.is_animating())
 
 

@@ -40,7 +40,14 @@ func test_empty_studio_invites_and_creates_into_the_editor() -> void:
 	assert_array(_primary()).is_equal(["New"])
 	await _r.click(list.get_card(StudioCard.NEW_ID))                             # 한 번에 만든다
 	assert_str(_r.top()).is_equal("studio_editor")
+	_r.ui().pop()                                                                # 손대지 않고 나옴 → 아무것도 남지 않는다('이름 없는 판'이 쌓이지 않게)
+	await _r.sh.frames(2)
+	assert_int(list.get_card_ids().size()).is_equal(0)
+	await _r.click(list.get_card(StudioCard.NEW_ID))
 	var id: String = _r.studio().current.studio_id
+	_r.studio().current.board.place_tile(Vector2i(2, 2), &"wall")
+	_r.studio().touch()
+	_r.studio().flush()
 	assert_int(_r.studio().count()).is_equal(1)
 	_r.ui().pop()                                                                # 고치기 화면이 닫힘 → 만든 카드가 골라져 있다
 	await _r.sh.frames(2)
@@ -234,9 +241,10 @@ func test_copy_on_a_full_shelf_is_told_too() -> void:
 
 func test_write_failure_is_told_in_child_words() -> void:
 	await _r.open(self)
+	_r.add_stage(A)
 	await _r.to_studio()
 	(_r.services().save_storage as InMemorySaveStorage).fail_next_write()
-	await _r.press("New")
+	await _r.press("Copy")
 	assert_str(_r.top()).is_equal("studio")
 	assert_str(_toast()).is_equal("core.ui.toast.studio_write_failed")
 	assert_str((_r.ui().get_toast_node().find_child("Text", true, false) as Label).text).not_contains("studio_")

@@ -17,6 +17,8 @@ var updated_at: int = 0
 var best: Dictionary = {}                   # {stars, blocks, commands} — 해 본 적 없으면 {}
 var solution: Dictionary = {}               # {program, blocks, commands} — 만든 사람의 풀이(별 3 기준). 없으면 {}
 var palette: Array[String] = []
+var work: Dictionary = {}                   # 퍼즐에서 하던 블록(boko.program — 나갔다 와도 그대로). 없으면 {}
+var last_good: Dictionary = {}              # (파일에 쓰지 않음) 마지막으로 통한 풀이 {solution, status, best} — 판을 되돌리면 되살린다
 var board: StudioBoard = null
 
 
@@ -43,7 +45,7 @@ func stage_dict() -> Dictionary:
 
 func to_dict() -> Dictionary:
 	return {"format": FORMAT, "schema_version": SCHEMA_VERSION, "studio_id": studio_id, "status": String(status),
-			"title": {"look": String(look), "place": String(place)}, "updated_at": updated_at, "best": best if not best.is_empty() else null,
+			"title": {"look": String(look), "place": String(place)}, "updated_at": updated_at, "best": best if not best.is_empty() else null, "work": work if not work.is_empty() else null,
 			"stage": stage_dict()}
 
 
@@ -68,6 +70,9 @@ static func from_dict(d: Dictionary, file_id: String, mechanics: MechanicRegistr
 		out.look = StringName(str((t as Dictionary)["look"]))
 		out.place = StringName(str((t as Dictionary)["place"]))
 	out.solution = _read_solution(stage)
+	if d.get("work", null) is Dictionary:
+		var w: Result = ProgramModel.from_dict(d["work"])
+		out.work = (w.value as ProgramModel).to_dict() if w.ok else {}
 	if str(d.get("status", "")) == String(READY) and not out.solution.is_empty() and out.look != &"":
 		out.status = READY
 		out.best = _read_best(d.get("best", null))

@@ -128,7 +128,7 @@ func get_session() -> StageSession:
 	return _session
 
 
-## (0.4.0 — ADR-0029) 등록하지 않은 스튜디오 스테이지를 연다: 잠금 · 초안 · 시도 기록 없음, 평가는 같은 사슬(StageOutcomeService의 스튜디오 갈래 —
+## (0.4.0 — ADR-0029) 등록하지 않은 스튜디오 스테이지를 연다: 잠금 · 진행 저장의 초안 · 시도 기록 없음(하던 블록은 stage.starter_program으로 받는다), 평가는 같은 사슬(StageOutcomeService의 스튜디오 갈래 —
 ## 별만, 보상 0). title_args = 제목 자리표시자 → 글 키. ok → value = StageSession
 func open_studio_stage(stage: StageDefinition, title_args: Dictionary = {}) -> Result:
 	if stage == null:
@@ -136,6 +136,10 @@ func open_studio_stage(stage: StageDefinition, title_args: Dictionary = {}) -> R
 	if _session != null:
 		close_stage(&"next")
 	var program: ProgramModel = ProgramModel.empty(_preset_variables(stage))
+	if not stage.starter_program.is_empty():                          # 나갔다 온 아이의 하던 블록(StudioService가 넣는다)
+		var r: Result = ProgramModel.from_dict(with_preset_variables(stage.starter_program, _preset_variables(stage)))
+		if r.ok:
+			program = r.value
 	_session_serial += 1
 	var session := StageSession.new(stage, &"", program, _make_world(stage), AttemptInfo.new(), _session_serial)
 	session.is_studio = true

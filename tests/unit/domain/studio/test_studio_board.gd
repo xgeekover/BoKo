@@ -35,6 +35,60 @@ func test_needs_block_matches_mechanics() -> void:
 		var by_hand: bool = (def.interaction != null and not ((def.interaction as Dictionary)["rules"] as Array).is_empty()) or (def.collect != null and String((def.collect as Dictionary).get("mode", "")) == "interact") \
 				or type == &"bridge"
 		assert_bool(StudioBoard.NEEDS_BLOCK.get(type, &"") == &"interact").override_failure_message(String(type)).is_equal(by_hand)
+	assert_str(String(StudioBoard.NEEDS_BLOCK[&"timed_platform"])).is_equal("wait")
+
+
+## 세 박자 모두 건널 수 있다 — 외길의 1 ~ 4번째 칸이 구름일 때 진짜 규칙으로 끝까지 훑어서(움직이기 · 기다리기). 1박자만 있는 구름은 아무도 못 건넌다(검토에서 찾음)
+func test_every_cloud_rhythm_can_be_crossed() -> void:
+	for rhythm: int in range(StudioBoard.RHYTHMS.size()):
+		for at: int in range(1, 5):
+			var b: StudioBoard = Kit.board()
+			b.resize(Vector2i(7, 3))
+			b.set_start(Vector2i(0, 1))
+			b.place_tile(Vector2i(6, 1), &"goal")
+			b.place_tile(Vector2i(5, 0), &"ground")
+			for x: int in range(7):
+				for y: int in [0, 2]:
+					b.place_tile(Vector2i(x, y), &"wall")
+			b.place_tile(Vector2i(at, 1), &"void")
+			b.place_entity(Vector2i(at, 1), &"timed_platform")
+			while b.rhythm_at(Vector2i(at, 1)) != rhythm:
+				b.act(Vector2i(at, 1), StudioBoard.ACT_RHYTHM)
+			assert_str(String(_way(b, ["move_forward", "turn_left", "turn_right", "wait"]))).override_failure_message("rhythm %d at %d" % [rhythm, at]).is_equal("yes")
+
+
+## 풀 길 찾기: 막힌 깃발 · 이어지지 않은 다리 · 열쇠 없는 문 = NO(확실함), 이으면 YES. 넘치면 UNKNOWN
+func test_solver_knows_dead_boards() -> void:
+	var all: Array[String] = ["move_forward", "turn_left", "turn_right", "jump", "wait", "interact"]
+	var b: StudioBoard = Kit.board()
+	assert_str(String(_way(b, all))).is_equal("yes")
+	for c: Vector2i in [Vector2i(4, 0), Vector2i(5, 1)]:
+		b.place_tile(c, &"wall")
+	assert_str(String(_way(b, all))).is_equal("no")
+	b.place_entity(Vector2i(4, 0), &"door")                                   # 벽 자리 — 놓이지 않음
+	b.place_tile(Vector2i(4, 0), &"ground")
+	b.place_entity(Vector2i(4, 0), &"door")
+	assert_str(String(_way(b, all))).is_equal("no")                           # 열쇠가 없다
+	b.place_entity(Vector2i(2, 2), &"key")
+	assert_str(String(_way(b, all))).is_equal("yes")
+	assert_str(String(_way(b, ["move_forward", "turn_left", "turn_right"]))).is_equal("no")   # 손을 쓸 수 없으면 못 연다
+	b.place_tile(Vector2i(4, 0), &"water")
+	b.place_entity(Vector2i(4, 0), &"bridge")
+	b.place_entity(Vector2i(2, 1), &"switch")
+	assert_str(String(_way(b, all))).is_equal("no")
+	b.toggle_link(Vector2i(2, 1), Vector2i(4, 0))
+	assert_str(String(_way(b, all))).is_equal("yes")
+	b.resize(Vector2i(8, 8))
+	for x: int in range(8):
+		b.place_entity(Vector2i(x, 6), &"gem")
+	assert_str(String(_way(b, all))).is_equal("unknown")
+
+
+static func _way(b: StudioBoard, palette: Array[String]) -> StringName:
+	var s := StudioSolver.new(Kit.parse(StudioStageBuilder.build(b, "st_00000001", &"", &"", palette, {})), palette, Kit.mechanics())
+	while s.answer == StudioSolver.LOOKING:
+		s.step(100)
+	return s.answer
 
 
 @warning_ignore("unused_parameter")
@@ -174,6 +228,30 @@ func test_resize_keeps_what_fits_and_undo_brings_it_back() -> void:
 	assert_str(String(b.tile_at(Vector2i(7, 7)))).is_equal("ground")
 
 
+## 판 화면의 ↶는 판만 되돌린다: 다른 쪽에서 끈 목표 · 켠 묶음은 그대로, 되돌려서 돌아온 깃발의 목표는 그 판에서처럼
+func test_undo_leaves_goals_and_packs_alone() -> void:
+	var b: StudioBoard = Kit.board()
+	b.place_entity(Vector2i(2, 2), &"gem")
+	b.place_tile(Vector2i(1, 1), &"wall")
+	b.set_goal(&"gem", false)
+	b.set_pack(&"loop", true)
+	b.undo()
+	assert_str(String(b.tile_at(Vector2i(1, 1)))).is_equal("ground")
+	assert_bool(b.is_goal_on(&"gem")).is_false()
+	assert_bool(b.is_pack_on(&"loop")).is_true()
+	b.place_tile(Vector2i(5, 0), &"ground")
+	assert_bool(b.is_goal_on(&"flag")).is_false()
+	b.undo()
+	assert_bool(b.is_goal_on(&"flag")).is_true()
+	b.undo()
+	assert_bool(b.is_goal_on(&"gem")).is_false()
+	b.redo()
+	assert_str(String(b.entity_at(Vector2i(2, 2))["type"])).is_equal("gem")
+	assert_bool(b.is_goal_on(&"gem")).is_false()                              # 끈 채로 돌아온다
+	b.set_goal(&"flag", false)
+	assert_bool(b.can_undo()).is_true()
+
+
 ## 끌어서 칠하기 = 한 번에 되돌리기
 func test_stroke_is_one_undo() -> void:
 	var b: StudioBoard = Kit.board()
@@ -223,9 +301,9 @@ func test_random_edits_always_leave_a_legal_board() -> void:
 			done += 1
 			if why != &"" and _dict(b) != before:
 				bad.append("round %d edit %d refused (%s) but changed" % [round_no, i, why])
-			if _dict(b) != before:
+			if _dict(b) != before and not _only_switches(before, _dict(b)):   # 목표 · 묶음은 되돌리기에 들지 않는다
 				b.undo()
-				if _dict(b) != before:
+				if _board_only(_dict(b)) != _board_only(before):
 					bad.append("round %d edit %d undo differs" % [round_no, i])
 				b.redo()
 			elif why == &"" and b.can_undo() != could:
@@ -272,6 +350,15 @@ func _random_edit(b: StudioBoard, rng: RandomNumberGenerator) -> StringName:
 	var pick: Vector2i = at[rng.randi_range(0, at.size() - 1)] if not at.is_empty() else b.get_start()
 	var opts: Array[StringName] = b.options(pick)
 	return b.act(pick, opts[0]) if not opts.is_empty() else b.set_goal(StudioBoard.GOALS[rng.randi_range(0, 3)], rng.randf() < 0.5)
+
+
+## 판만(목표 · 블록 묶음과 그것을 따라가는 글 키는 뺀다)
+static func _board_only(d: Dictionary) -> String:
+	return JSON.stringify([d["board"], d["entities"], d["actor"]], "", true)
+
+
+static func _only_switches(a: Dictionary, b: Dictionary) -> bool:
+	return _board_only(a) == _board_only(b)
 
 
 static func _dict(b: StudioBoard) -> Dictionary:

@@ -452,12 +452,13 @@ func _load_stage() -> void:
 			if g is Dictionary:
 				goals.append({"type": String((g as Dictionary).get("type", "")), "current": 0,
 						"required": _goal_required(g as Dictionary, d),
+						"item": String((g as Dictionary).get("item", "")),
 						"label_key": String((g as Dictionary).get("label_key", "")) if (g as Dictionary).get("label_key", null) is String else "",
 						"amount": int((g as Dictionary).get("amount", 0))})    # (P6-ED) Core 요약 resource_at_least 양(TopBar.summary_args_of)
 	top_bar.set_stage(st.title_key, st.briefing_key, goals)
 	top_bar.bind_stage(_services, st, overlay.show_goals)
 	if _session.is_studio:
-		top_bar.set_studio(_session.title_args)
+		top_bar.set_studio(_session.title_args, _services.studio == null or _services.studio.play_mode != StudioService.PLAY)
 	_hints.clear()
 	var hs: Variant = d.get("hints", [])
 	if hs is Array:
@@ -583,8 +584,8 @@ func _refresh_targets() -> void:
 	if _ui == null:
 		return
 	var editing: bool = _controller == null or not _controller.is_editing_locked()
-	var studio: bool = _session != null and _session.is_studio
-	top_bar.set_targets_available(_ui.has_screen(&"mission_panel") and not studio, _ui.has_screen(GUIDE_SCREEN) and editing)
+	var studio: bool = _session != null and _session.is_studio           # 그 자리의 단추 = 돌아가기(언제나 누를 수 있다)
+	top_bar.set_targets_available(_ui.has_screen(&"mission_panel") or studio, _ui.has_screen(GUIDE_SCREEN) and editing)
 
 
 func teardown() -> void:
@@ -768,6 +769,9 @@ func _open_target(screen_id: StringName) -> void:
 
 ## 📜 미션 다시 보기(WF-07 review — §6.13): 실행 중이면 user 이유로 멈춘다(닫아도 자동 재개 안 함 — 아이가 「계속」을 누른다)
 func open_mission_review() -> void:
+	if _session != null and _session.is_studio:                         # (0.4.0) 그 자리 = 「판 고치기」 · 「스튜디오로」. 하던 블록은 StudioService가 남긴다
+		_services.game.leave_stage()
+		return
 	var args: Dictionary = {"offer": null, "mode": &"review", "stage_id": _stage_id()}
 	overlay_requested.emit(&"mission_panel", args)
 	if _ui == null or not _ui.has_screen(&"mission_panel"):

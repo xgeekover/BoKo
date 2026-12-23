@@ -117,7 +117,7 @@
       "sentence_rule": false
     },
     {
-      "key_regex": "^core\\.studio\\.(brief|hint|problem|no|dropped|line|sub)\\.|^core\\.studio\\.(success|friend_line)$",
+      "key_regex": "^core\\.studio\\.(brief|goal|hint|problem|no|dropped|line|sub)\\.|^core\\.studio\\.(success|friend_line)$",
       "category": "studio_line",
       "ko": 30,
       "en": 64,

@@ -36,6 +36,8 @@ func _solve() -> void:
 	assert_object(session).is_not_null()
 	assert_bool(session.is_studio).is_true()
 	var pm: ProgramModel = session.get_program()
+	for old: ProgramNode in pm.get_main():                                    # 하던 블록이 남아 있다
+		pm.apply(EditOp.remove_node(old.node_id))
 	var i: int = 0
 	for n: Dictionary in Kit.fresh_solution()["main"]:
 		var at := SlotAddress.new()
@@ -70,7 +72,7 @@ func test_make_solve_name_and_play_without_touching_progress() -> void:
 	var screen := _sh.ui().get_top_screen() as CodingEditorScreen
 	assert_object(screen).is_not_null()
 	assert_bool(is_instance_valid(screen.new_block_card)).is_false()          # 안내 없음 — 섬에서 처음 만나게
-	assert_bool(screen.top_bar.mission_button.visible).is_false()
+	assert_str(screen.top_bar.mission_button.text).is_equal("core.ui.studio_fix")   # 미션 자리 = 「판 고치기」
 	assert_dict(PauseScreen.leave_items(s)[0]).contains_key_value("name", "ToStudio")
 	await _solve()
 	assert_int(s.studio.current.solution["blocks"]).is_equal(3)
@@ -94,6 +96,39 @@ func test_make_solve_name_and_play_without_touching_progress() -> void:
 	assert_bool(s.game.open_world_map().ok).is_true()
 	await _sh.idle()
 	assert_dict(_progress()).is_equal(before)
+
+
+## 검토 H4: 풀다가 「판 고치기」로 나갔다 와도 하던 블록이 그대로 — 껐다 켠 뒤에도(파일에 남음). 배우지 않은 블록이 되면 그 줄만 뺀다
+func test_the_childs_blocks_wait_for_them() -> void:
+	await _open()
+	var s: AppServices = _sh.services
+	s.game.open_studio()
+	await _sh.idle()
+	s.studio.create()
+	var id: String = s.studio.current.studio_id
+	s.game.play_studio_stage(s.studio.playable_stage(StudioService.PROVE), {}, {"studio_id": id, "open": &"editor"})
+	await _sh.idle()
+	var pm: ProgramModel = s.stage_manager.get_session().get_program()
+	var i: int = 0
+	for n: Dictionary in Kit.program([["move_forward", 2], ["turn_left"]])["main"]:
+		var at := SlotAddress.new()
+		at.slot = &"main"
+		at.index = i
+		assert_bool(pm.apply(EditOp.insert_node(n, at)).ok).is_true()
+		i += 1
+	(_sh.ui().get_top_screen() as CodingEditorScreen).top_bar.mission_button.pressed.emit()
+	await _sh.idle()
+	assert_str(String(GameState.flow_name(s.game.get_state()))).is_equal("studio")
+	assert_bool((s.save_storage.read_text(StringName(id)).text).contains("\"work\"")).is_true()
+	s.studio.open(id)
+	s.game.play_studio_stage(s.studio.playable_stage(StudioService.PROVE), {}, {})
+	await _sh.idle()
+	assert_int(s.stage_manager.get_session().get_program().node_count()).is_equal(2)
+	assert_dict(s.save.get_data().to_dict().get("drafts", {})).is_empty()
+	s.game.leave_stage()
+	await _sh.idle()
+	assert_dict(StudioStageBuilder.trim_program(s.studio.current.work, ["move_forward"])["main"][0]).contains_key_value("block_id", "move_forward")
+	assert_int((StudioStageBuilder.trim_program(s.studio.current.work, ["move_forward"])["main"] as Array).size()).is_equal(1)
 
 
 func test_leaving_to_the_main_menu_still_works() -> void:

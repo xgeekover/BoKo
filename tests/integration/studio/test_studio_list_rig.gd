@@ -90,6 +90,9 @@ func add_stage(words: Array = [], stars: int = 3, steps: Array = []) -> String:
 		assert(studio().finish(words[0], words[1]).ok)
 		doc.best = {"stars": stars, "blocks": 3, "commands": 10}
 		assert(studio().touch() == StudioService.KEPT and studio().flush() == OK)
+	else:
+		studio().touch()                                                      # 손댄 판만 파일이 된다
+		assert(studio().flush() == OK)
 	return doc.studio_id
 
 
@@ -158,6 +161,7 @@ func press(node_name: String) -> void:
 ## 지금 열린 스튜디오 퍼즐에 블록을 넣고 실제로 실행한다 → 스튜디오 카드가 뜰 때까지(배너 뒤)
 func solve(steps: Array = []) -> void:
 	var session: StageSession = services().stage_manager.get_session()
+	clear_program()
 	var i: int = 0
 	for n: Dictionary in (Kit.fresh_solution() if steps.is_empty() else Kit.program(steps))["main"]:
 		var at := SlotAddress.new()
@@ -167,6 +171,13 @@ func solve(steps: Array = []) -> void:
 		assert(session.get_program().apply(EditOp.insert_node(n, at)).ok)
 		i += 1
 	await run_again()
+
+
+## 하던 블록을 비운다(나갔다 와도 블록이 남는다 — STUDIO.md 3.5절)
+func clear_program() -> void:
+	var pm: ProgramModel = services().stage_manager.get_session().get_program()
+	for n: ProgramNode in pm.get_main():
+		pm.apply(EditOp.remove_node(n.node_id))
 
 
 func run_again() -> void:
