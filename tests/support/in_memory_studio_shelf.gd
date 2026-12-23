@@ -14,8 +14,8 @@ func _init(storage: InMemorySaveStorage) -> void:
 func list_docs() -> PackedStringArray:
 	var out := PackedStringArray()
 	for rel: String in _files.keys():
-		var id: String = rel.trim_prefix(SaveFileNames.STUDIO_DIR).trim_suffix(".json")
-		if rel.begins_with(SaveFileNames.STUDIO_DIR) and rel.ends_with(".json") and StudioDoc.is_id(id):
+		var id: String = rel.trim_prefix(SaveFileNames.STUDIO_DIR).trim_suffix(".bak").trim_suffix(".tmp").trim_suffix(".json")
+		if rel.begins_with(SaveFileNames.STUDIO_DIR) and StudioDoc.is_id(id) and not out.has(id):
 			out.append(id)
 	out.sort()
 	return out
@@ -27,21 +27,20 @@ func make_id() -> String:
 
 
 func discard(doc: StringName) -> Error:
-	var rel: String = SaveFileNames.primary_name(doc)
-	if not _files.has(rel):
-		return ERR_FILE_NOT_FOUND
-	_trash[rel] = _files[rel]
-	_files.erase(rel)
-	_files.erase(rel + ".bak")
-	return OK
+	return _move(_files, _trash, SaveFileNames.primary_name(doc))
 
 
 func restore(doc: StringName) -> Error:
 	var rel: String = SaveFileNames.primary_name(doc)
-	if not _trash.has(rel):
-		return ERR_FILE_NOT_FOUND
-	if _files.has(rel):
-		return ERR_ALREADY_EXISTS
-	_files[rel] = _trash[rel]
-	_trash.erase(rel)
-	return OK
+	return ERR_ALREADY_EXISTS if _files.has(rel) else _move(_trash, _files, rel)
+
+
+static func _move(from: Dictionary, to: Dictionary, rel: String) -> Error:
+	var found: bool = false
+	for tail: String in FileStudioShelf.TAILS:
+		to.erase(rel + tail)
+		if from.has(rel + tail):
+			to[rel + tail] = from[rel + tail]
+			from.erase(rel + tail)
+			found = true
+	return OK if found else ERR_FILE_NOT_FOUND

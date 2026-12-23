@@ -265,7 +265,8 @@ static func _read_entities(b: StudioBoard, list: Variant) -> bool:
 		if not (links is Array):
 			return false
 		for id: Variant in links:
-			if not cells.has(id) or b.links_of(cells[d2["id"]]).has(cells[id]) or b.toggle_link(cells[d2["id"]], cells[id]) != &"":
+			var from: Vector2i = cells[d2.get("id", null)]
+			if not cells.has(id) or b.links_of(from).has(cells[id]) or b.toggle_link(from, cells[id]) != &"":
 				return false
 	return true
 
@@ -287,7 +288,7 @@ static func _same_look(e: Dictionary, d: Dictionary) -> bool:
 	var p: Dictionary = _dict(d, "params")
 	match String(e["type"]):
 		"bridge":
-			return e["state"] == d.get("state", "retracted")
+			return String(e["state"]) == str(d.get("state", "retracted"))
 		"timed_platform":
 			for k: String in (e["params"] as Dictionary).keys():
 				if Ids.to_json_int(p.get(k, null), -1) != int((e["params"] as Dictionary)[k]):

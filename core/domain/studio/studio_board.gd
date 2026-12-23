@@ -53,6 +53,7 @@ var _redo: Array[Dictionary] = []
 var _stroke: Dictionary = {}
 var _in_stroke: bool = false
 var _pickable: Array[StringName] = []      # 고치기 바로 앞에 고를 수 있던 목표
+var _off: Dictionary = {}                  # 아이가 손으로 끈 목표 — 물건을 지웠다 다시 놓아도 저절로 켜지 않는다(STUDIO.md 2.3절)
 
 
 func _init(mechanics: MechanicRegistry) -> void:
@@ -400,6 +401,8 @@ func toggle_link(switch_cell: Vector2i, target: Vector2i) -> StringName:
 func set_goal(goal: StringName, on: bool) -> StringName:
 	if not GOALS.has(goal) or (on and not can_pick_goal(goal)):
 		return &"goal_needs_piece"
+	if can_pick_goal(goal):
+		_set_flag(_off, goal, not on)
 	if is_goal_on(goal) != on:
 		_set_flag(_s["goals"], goal, on)
 		changed.emit()
@@ -503,7 +506,7 @@ func _commit() -> void:
 		if is_goal_on(g) and not can:
 			(_s["goals"] as Dictionary).erase(String(g))
 			dropped.append(g)
-		elif can and not _pickable.has(g):
+		elif can and not _pickable.has(g) and not _off.has(String(g)):
 			(_s["goals"] as Dictionary)[String(g)] = true
 	changed.emit()
 	for g2: StringName in dropped:

@@ -35,7 +35,7 @@
     "core.parent.danger.title": "Danger zone",
     "core.parent.erase.desc": "Erases all progress and starts over. This is not available anywhere on your child's screens.",
     "core.parent.erase.hold": "Start over (hold 3 s)",
-    "core.parent.erase.body": "Erases progress, stars, coins, outfits, badges and name. Settings stay. A copy is kept.",
+    "core.parent.erase.body": "Erases progress, stars, coins, outfits, badges and name. Settings and studio stages stay. A copy is kept.",
     "core.parent.erase.from_menu": "Open the Grown-ups' corner from the main menu to erase progress.",
     "core.parent.erase.read_only": "Progress can't be changed right now, so it can't be erased.",
     "core.parent.erase.not_now": "Progress can't be erased right now.",

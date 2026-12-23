@@ -55,6 +55,24 @@ func test_discard_restore_and_keep_ten() -> void:
 	assert_int(shelf.restore(&"st_00000070")).is_equal(OK)                    # 마지막에 버린 것(100 + 12)
 
 
+## 원본 없이 사본만 남은 것도 목록에 있고(이름을 바꾸는 사이에 꺼짐), 지우고 되살릴 때 사본이 함께 다닌다
+func test_copies_count_and_travel_together() -> void:
+	var shelf := FileStudioShelf.new(ROOT)
+	var storage := FileSaveStorage.new(ROOT)
+	var id: StringName = &"st_0000000a"
+	for text: String in ["1", "2"]:
+		storage.write_text_atomic(id, text, storage.get_fingerprint(id))
+	storage.set_fault_injector(func(step: StringName) -> Error: return ERR_FILE_CANT_WRITE if step == FileSaveStorage.STEP_TEMP_TO_PRIMARY else OK)
+	assert_int(storage.write_text_atomic(id, "3", storage.get_fingerprint(id))).is_equal(ERR_FILE_CANT_WRITE)
+	assert_bool(storage.exists(id)).is_false()
+	assert_array(Array(shelf.list_docs())).is_equal(["st_0000000a"])
+	assert_int(shelf.discard(id)).is_equal(OK)
+	assert_array(Array(shelf.list_docs())).is_empty()
+	assert_int(shelf.restore(id)).is_equal(OK)
+	assert_str(storage.read_text(id, SaveStoragePort.Copy.TEMP).text).is_equal("3")
+	assert_str(storage.read_text(id, SaveStoragePort.Copy.BACKUP).text).is_equal("2")
+
+
 ## 이름이 경로가 될 수 없다
 func test_bad_names_are_refused() -> void:
 	var shelf := FileStudioShelf.new(ROOT)

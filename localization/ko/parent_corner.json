@@ -35,7 +35,7 @@
     "core.parent.danger.title": "위험 구역",
     "core.parent.erase.desc": "모든 진행을 지우고 처음부터 시작해요. 아이 화면에는 이 기능이 없어요.",
     "core.parent.erase.hold": "진행 처음부터 (3초 꾹)",
-    "core.parent.erase.body": "섬·스테이지 진행, 별·코인·꾸미기·업적, 이름이 지워져요. 설정은 그대로예요. 만일을 위해 지금 기록을 따로 보관해요.",
+    "core.parent.erase.body": "섬·스테이지 진행, 별·코인·꾸미기·업적, 이름이 지워져요. 설정과 스튜디오에서 만든 것은 그대로예요. 지금 기록은 따로 보관해요.",
     "core.parent.erase.from_menu": "메인 메뉴에서 보호자 공간을 열면 지울 수 있어요.",
     "core.parent.erase.read_only": "지금은 기록을 바꿀 수 없어서 지울 수 없어요.",
     "core.parent.erase.not_now": "지금은 지울 수 없어요.",

@@ -116,6 +116,228 @@ func test_editing_keeps_or_drops_the_solution() -> void:
 	assert_object(_s.studio.playable_stage(StudioService.PROVE)).is_not_null()
 
 
+## 저장이 한 번 실패해도 될 때까지 다시 쓴다(전에는 다시 쓰지 않아, 디스크가 돌아온 뒤에도 고친 것을 잃었다)
+func test_failed_save_is_tried_again() -> void:
+	var doc: StudioDoc = _finished()
+	var id: String = doc.studio_id
+	doc.board.place_entity(Vector2i(2, 2), &"coin")
+	_s.studio.touch()
+	_storage.fail_next_write()
+	_clock.advance(StudioService.SAVE_DEBOUNCE_MS)
+	_s.studio.poll()
+	assert_bool(_s.studio.has_save_failed()).is_true()
+	assert_str(_storage.get_text(StringName(id))).not_contains("\"coin\"")
+	_s.studio.poll()                                                          # 곧바로 또 쓰지는 않는다
+	assert_bool(_s.studio.has_save_failed()).is_true()
+	_clock.advance(StudioService.SAVE_RETRY_MS)
+	_s.studio.poll()
+	assert_bool(_s.studio.has_save_failed()).is_false()
+	assert_str(_storage.get_text(StringName(id))).contains("\"coin\"")
+
+
+## 실패한 채 다른 것을 열어도, 앱을 끌 때도 잊지 않는다
+func test_failed_save_survives_switching_and_quitting() -> void:
+	var first: StudioDoc = _finished()
+	var second: StudioDoc = _finished()
+	assert_bool(_s.studio.open(first.studio_id).ok).is_true()
+	first.board.place_entity(Vector2i(2, 2), &"coin")
+	_s.studio.touch()
+	_storage.fail_next_write()
+	_storage.fail_next_write()
+	_s.studio.flush()
+	assert_bool(_s.studio.open(second.studio_id).ok).is_true()
+	second.board.place_entity(Vector2i(3, 3), &"coin")
+	_s.studio.touch()
+	assert_bool(_s.studio.has_save_failed()).is_true()
+	assert_object(_s.studio.open(first.studio_id).value).is_same(first)       # 디스크의 옛것이 아니라 고치던 것
+	assert_int(_s.studio.flush()).is_equal(OK)
+	var st: StudioService = _again()
+	for id: String in [first.studio_id, second.studio_id]:
+		st.open(id)
+		assert_int(st.current.board.count_of(&"coin")).override_failure_message(id).is_equal(1)
+
+
+## 못 만든 사본은 나중에 저절로 생기지 않는다
+func test_failed_copy_does_not_appear_later() -> void:
+	var doc: StudioDoc = _finished()
+	_storage.fail_next_write()
+	assert_bool(_s.studio.duplicate_doc(doc.studio_id).ok).is_false()
+	assert_bool(_s.studio.has_save_failed()).is_false()
+	_clock.advance(StudioService.SAVE_RETRY_MS)
+	_s.studio.poll()
+	assert_int(_s.studio.count()).is_equal(1)
+
+
+## 쉬지 않고 고쳐도 5초에 한 번은 저장한다(전에는 1초보다 빨리 계속 고치면 한 번도 저장하지 않았다)
+func test_busy_hands_are_saved_too() -> void:
+	_s.studio.create()
+	var id: String = _s.studio.current.studio_id
+	for i: int in range(12):
+		_s.studio.current.board.place_tile(Vector2i(1, 1), &"wall" if i % 2 == 0 else &"ground")
+		_s.studio.touch()
+		_clock.advance(500)
+		_s.studio.poll()
+	assert_bool(_storage.has_file("studio/%s.json" % id)).is_true()
+
+
+## 이름을 바꾸는 사이에 꺼지면 .bak(앞것)과 .tmp(새것)만 남는다 → 새것을 읽고, 다음 저장에서 제자리로
+func test_stop_between_renames_is_recovered() -> void:
+	var doc: StudioDoc = _finished()
+	var id := StringName(doc.studio_id)
+	doc.board.place_entity(Vector2i(2, 2), &"coin")
+	_s.studio.touch()
+	_s.studio.flush()
+	var rel: String = SaveFileNames.primary_name(id)
+	_storage.files[rel + ".tmp"] = _storage.files[rel]
+	_storage.files.erase(rel)
+	var st: StudioService = _again()
+	assert_int(st.list_entries().size()).is_equal(1)
+	assert_bool(st.list_entries()[0].ready).is_true()
+	st.open(String(id))
+	assert_int(st.current.board.count_of(&"coin")).is_equal(1)
+	st.touch()
+	assert_int(st.flush()).is_equal(OK)
+	assert_bool(_storage.has_file(rel)).is_true()
+	_storage.put_text(id, SaveStoragePort.Copy.TEMP, "{\"format\": \"boko.stu")       # 쓰다 만 TEMP는 건너뛰고 앞것
+	_storage.files.erase(rel)
+	st = _again()
+	assert_bool(st.list_entries()[0].readable).is_true()
+
+
+## 원본이 깨지고 앞것만 성한 스테이지를 지웠다 되살려도 읽을 수 있다 · 1초 안에 고친 것도 되살아난다
+func test_undo_of_delete_brings_everything_back() -> void:
+	var doc: StudioDoc = _finished()
+	var id := StringName(doc.studio_id)
+	doc.board.place_entity(Vector2i(2, 2), &"coin")
+	_s.studio.touch()
+	assert_int(_s.studio.remove(String(id))).is_equal(OK)
+	assert_int(_s.studio.count()).is_equal(0)
+	assert_int(_s.studio.undo_remove(String(id))).is_equal(OK)
+	_s.studio.open(String(id))
+	assert_int(_s.studio.current.board.count_of(&"coin")).is_equal(1)
+	var st: StudioService = _again()
+	_storage.put_text(id, SaveStoragePort.Copy.PRIMARY, "broken")
+	assert_bool(st.list_entries()[0].readable).is_true()
+	st.remove(String(id))
+	st.undo_remove(String(id))
+	assert_bool(st.list_entries()[0].readable).is_true()
+
+
+## 해 보기는 목록의 차례를 바꾸지 않는다 · 짧게 푼 뒤 길게 풀면 '더 짧은 길' 권유가 사라진다
+func test_playing_is_not_editing() -> void:
+	var doc: StudioDoc = _finished()
+	var made: int = doc.updated_at
+	_clock.advance(60000)
+	_s.stage_manager.open_studio_stage(_s.studio.playable_stage(StudioService.PLAY))
+	for blocks: int in [2, 9]:
+		var r := StageResult.new()
+		r.success = true
+		r.stars = 3 if blocks == 2 else 1
+		r.blocks_used = blocks
+		r.commands_executed = 9
+		_s.stage_manager.stage_evaluated.emit(r, null)
+		assert_bool(_s.studio.better_solution.is_empty()).is_equal(blocks == 9)
+	_s.stage_manager.close_stage(&"left")
+	assert_int(doc.updated_at).is_equal(made)
+	assert_int(doc.best["blocks"]).is_equal(2)
+
+
+## 진행을 지운 뒤에도 옛 스테이지는 제 블록을 지킨다(새 스테이지는 다시 만나 봐야 한다)
+func test_old_stage_keeps_its_blocks_after_progress_is_gone() -> void:
+	_s.progression.mark_seen(&"block", &"repeat_times")
+	_s.studio.create()
+	var doc: StudioDoc = _s.studio.current
+	doc.board.set_pack(&"loop", true)
+	_s.studio.touch()
+	assert_array(doc.palette).contains(["repeat_times"])
+	_s.studio.flush()
+	_storage.files.erase(SaveFileNames.primary_name(&"slot_1"))
+	_storage.files.erase(SaveFileNames.primary_name(&"slot_1") + ".bak")
+	_s.dispose()
+	_s = _boot()
+	assert_bool(_s.studio.has_seen(&"repeat_times")).is_false()
+	_s.studio.open(doc.studio_id)
+	_s.studio.current.board.place_entity(Vector2i(2, 2), &"coin")
+	_s.studio.touch()
+	assert_array(_s.studio.current.palette).contains(["repeat_times"])
+	_s.studio.create()
+	_s.studio.current.board.set_pack(&"loop", true)
+	_s.studio.touch()
+	assert_array(_s.studio.current.palette).not_contains(["repeat_times"])
+
+
+## 아주 큰 풀이도 읽을 수 있는 크기로 쓴다(읽을 때의 한도를 넘게 쓰면 다시 켰을 때 잃는다)
+func test_what_is_written_can_be_read() -> void:
+	var doc: StudioDoc = _finished()
+	var deep: Dictionary = {"format": "boko.program", "schema_version": 1, "next_node_seq": 400, "variables": [], "functions": [], "main": []}
+	var n: int = 0
+	for k: int in range(24):
+		var top: Array = deep["main"]
+		for depth: int in range(12):
+			n += 1
+			var node: Dictionary = {"node_id": "n%d" % n, "block_id": "repeat_times", "params": {"count": 2}, "body": []}
+			top.append(node)
+			top = node["body"]
+	assert_int(JSON.stringify(deep, "  ").length()).is_greater(StudioService.MAX_BYTES / 2)
+	doc.work = deep
+	doc.solution["program"] = deep
+	_s.studio._write_now()
+	assert_int(_storage.get_text(StringName(doc.studio_id)).to_utf8_buffer().size()).is_less_equal(StudioService.MAX_BYTES)
+	assert_object(_again()._peek(doc.studio_id)).is_not_null()
+
+
+## 손으로 고친 파일 1,500가지: 자료형이 어긋나도 스크립트 오류 없이 읽거나 거절한다(오류가 나면 GdUnit이 이 시험을 실패시킨다)
+func test_wrong_types_never_raise_errors() -> void:
+	var doc: StudioDoc = _finished()
+	var b: StudioBoard = doc.board
+	b.place_tile(Vector2i(1, 1), &"void")
+	b.place_tile(Vector2i(2, 1), &"water")
+	for row: Array in [[Vector2i(1, 1), &"timed_platform"], [Vector2i(2, 1), &"bridge"], [Vector2i(3, 1), &"switch"], [Vector2i(1, 2), &"door"], [Vector2i(2, 2), &"npc"],
+			[Vector2i(3, 2), &"package"], [Vector2i(4, 2), &"conveyor"], [Vector2i(1, 3), &"obstacle"]]:
+		assert_str(String(b.place_entity(row[0], row[1]))).is_empty()
+	b.toggle_link(Vector2i(3, 1), Vector2i(2, 1))
+	doc.work = {"format": "boko.program", "schema_version": 1, "next_node_seq": 9, "variables": [{"variable_id": "v1", "initial": 0}], "functions": [], "main": [
+			{"node_id": "n1", "block_id": "repeat_times", "params": {"count": 5}, "body": [{"node_id": "n2", "block_id": "move_forward", "params": {"steps": 1}}]},
+			{"node_id": "n7", "block_id": "variable_set", "params": {"variable_id": "v1"}, "value": {"node_id": "n8", "block_id": "value_number", "params": {"value": 2}}}]}
+	doc.solution["program"] = doc.work.duplicate(true)
+	var base: Dictionary = JSON.parse_string(JSON.stringify(doc.to_dict()))
+	var paths: Array = []
+	_paths(base, [], paths)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31337
+	var junk: Array = [null, 0, -1, 1e300, 2.5, "", "x", true, [], {}, [1, 2], {"a": 1}, [null], [[]], 99999999, ["move_forward"], [{}], {"links": 3}]
+	var readable: int = 0
+	for i: int in range(1500):
+		var d: Dictionary = base.duplicate(true)
+		for m: int in range(rng.randi_range(1, 2)):
+			var p: Array = paths[rng.randi_range(1, paths.size() - 1)]
+			var at: Variant = d
+			for k: int in range(p.size() - 1):
+				at = at[p[k]] if (at is Dictionary and (at as Dictionary).has(p[k])) or (at is Array and p[k] is int and int(p[k]) < (at as Array).size()) else null
+			if at is Dictionary or (at is Array and p[-1] is int and int(p[-1]) < (at as Array).size()):
+				at[p[-1]] = junk[rng.randi_range(0, junk.size() - 1)]
+		var got: StudioDoc = StudioDoc.from_dict(d, doc.studio_id, Kit.mechanics(), Kit.blocks())
+		if got == null:
+			continue
+		readable += 1
+		_s.studio._cache[got.studio_id] = got
+		_s.studio.current = null
+		_s.studio.open(got.studio_id)
+		_s.studio.problems()                                                  # (풀 길 찾기는 느려서 뺀다)
+		StudioStageBuilder.trim_program(got.work, got.palette)
+	assert_int(readable).is_between(100, 1400)
+
+
+static func _paths(v: Variant, at: Array, out: Array) -> void:
+	out.append(at)
+	if v is Dictionary:
+		for k: Variant in (v as Dictionary).keys():
+			_paths((v as Dictionary)[k], at + [k], out)
+	elif v is Array:
+		for i: int in range((v as Array).size()):
+			_paths((v as Array)[i], at + [i], out)
+
+
 ## 검토 H3: 완성한 스테이지를 한 번 잘못 누르고 되돌리면 별 · 이름 · 풀이가 그대로 돌아온다(그 사이 저장됐어도)
 func test_undo_brings_the_finished_stage_back() -> void:
 	var doc: StudioDoc = _finished()

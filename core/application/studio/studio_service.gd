@@ -15,7 +15,10 @@ signal way_known(answer: StringName)         # 이 판을 풀 길이 있나를 �
 
 const MAX_DOCS: int = 50
 const MAX_BYTES: int = 65536
+const MAX_LISTED: int = 100                 # 목록이 한 번에 읽는 파일 수(손으로 수백 개를 넣어도 화면이 멈추지 않게)
 const SAVE_DEBOUNCE_MS: int = 1000
+const SAVE_MAX_WAIT_MS: int = 5000          # 쉬지 않고 고쳐도 이만큼에 한 번은 저장한다
+const SAVE_RETRY_MS: int = 5000             # 쓰기가 실패하면 이만큼 뒤 다시
 const LOG_CATEGORY: StringName = &"save"
 
 ## 풀어 보기 = 만든 사람의 풀이를 남긴다 · 해 보기 = 최고 기록만
@@ -64,7 +67,9 @@ var _runner: HeadlessRunner = null
 var _enabled: bool = true
 var _cache: Dictionary = {}                 # id → StudioDoc | null(읽을 수 없음)
 var _due_msec: int = -1
-var _save_failed: bool = false
+var _dirty_since: int = -1
+var _unsaved: Dictionary = {}               # id → StudioDoc. 쓰기가 실패해 아직 디스크에 없는 고침 — 될 때까지 다시 쓴다
+var _retry_msec: int = -1
 var _untouched: bool = false                # 새로 만들고 아직 손대지 않음 — 파일이 없다(그냥 나가면 아무것도 남지 않는다)
 var _solver: StudioSolver = null
 var _play_session: StageSession = null
@@ -112,6 +117,12 @@ func seen_blocks() -> Variant:
 	return Array(seen) if seen is Array or seen is PackedStringArray else []
 
 
+## 만나 본 것 + 이 스테이지가 이미 쓰는 것 — 보호자가 진행을 지운 뒤 옛 스테이지를 고쳐도 그 풀이의 블록이 빠지지 않게
+func _seen_for(doc: StudioDoc) -> Variant:
+	var seen: Variant = seen_blocks()
+	return seen if seen == null else (seen as Array) + Array(doc.palette)
+
+
 func has_seen(block_id: StringName) -> bool:
 	var seen: Variant = seen_blocks()
 	return seen == null or (seen as Array).has(String(block_id))
@@ -151,7 +162,7 @@ func list_entries() -> Array[StudioEntry]:
 	var out: Array[StudioEntry] = []
 	if not _enabled:
 		return out
-	for id: String in _shelf.list_docs():
+	for id: String in _ids():
 		var e := StudioEntry.new()
 		e.studio_id = id
 		var doc: StudioDoc = _peek(id)
@@ -172,7 +183,24 @@ func list_entries() -> Array[StudioEntry]:
 
 
 func count() -> int:
-	return _shelf.list_docs().size() if _enabled else 0
+	return _all_ids().size() if _enabled else 0
+
+
+## 선반에 있는 것 + 아직 쓰지 못한 것
+func _all_ids() -> PackedStringArray:
+	var ids: PackedStringArray = _shelf.list_docs()
+	for id: String in _unsaved.keys():
+		if not ids.has(id):
+			ids.append(id)
+	return ids
+
+
+func _ids() -> PackedStringArray:
+	var ids: PackedStringArray = _all_ids()
+	if ids.size() > MAX_LISTED:
+		_warn("too many studio files — only the first ones are listed", {"files": ids.size(), "listed": MAX_LISTED})
+		ids = ids.slice(0, MAX_LISTED)
+	return ids
 
 
 func is_full() -> bool:
@@ -189,6 +217,7 @@ func create() -> Result:
 	doc.studio_id = _shelf.make_id()
 	doc.board = StudioBoard.new(_mechanics)
 	doc.palette = StudioStageBuilder.palette_blocks(doc.board, _blocks, seen_blocks())
+	doc.updated_at = _clock.unix_now()
 	_set_current(doc)
 	_untouched = true
 	return Result.success(doc)
@@ -227,6 +256,7 @@ func duplicate_doc(studio_id: String) -> Result:
 	doc.updated_at = _clock.unix_now()
 	var err: Error = _write(doc)
 	if err != OK:
+		_unsaved.erase(id)                                            # 못 만들었다고 알리므로 나중에 저절로 생기면 안 된다
 		return Result.failure_code(&"studio_write_failed", "copy could not be written", "", {"error": err})
 	list_changed.emit()
 	return Result.success(id)
@@ -236,8 +266,9 @@ func remove(studio_id: String) -> Error:
 	if not _enabled:
 		return ERR_UNAVAILABLE
 	if current != null and current.studio_id == studio_id:
-		_due_msec = -1
+		flush()                                                       # 방금 고친 것까지 버린 곳에 — 「되돌리기」가 마지막 모습을 돌려준다
 		_set_current(null)
+	_unsaved.erase(studio_id)
 	var err: Error = _shelf.discard(StringName(studio_id))
 	_cache.erase(studio_id)
 	list_changed.emit()
@@ -261,7 +292,7 @@ func undo_remove(studio_id: String) -> Error:
 func touch() -> StringName:
 	if current == null:
 		return NOTHING
-	current.palette = StudioStageBuilder.palette_blocks(current.board, _blocks, seen_blocks())
+	current.palette = StudioStageBuilder.palette_blocks(current.board, _blocks, _seen_for(current))
 	var had: bool = not current.solution.is_empty()
 	var kept: bool = had and _verify(current)
 	if kept:
@@ -272,7 +303,10 @@ func touch() -> StringName:
 	_untouched = false
 	_solver = null
 	current.updated_at = _clock.unix_now()
-	_due_msec = _clock.now_msec() + SAVE_DEBOUNCE_MS
+	var now: int = _clock.now_msec()
+	if _due_msec < 0:
+		_dirty_since = now
+	_due_msec = mini(now + SAVE_DEBOUNCE_MS, _dirty_since + SAVE_MAX_WAIT_MS)
 	if back != had and not kept:
 		current_changed.emit()
 	if back:
@@ -284,24 +318,30 @@ func touch() -> StringName:
 
 ## 매 프레임(Main — SaveManager.poll과 같은 자리)
 func poll() -> void:
-	if _due_msec >= 0 and _clock.now_msec() >= _due_msec:
+	var now: int = _clock.now_msec()
+	if (_due_msec >= 0 and now >= _due_msec) or (not _unsaved.is_empty() and now >= _retry_msec):
 		flush()
 	_look(_LOOK_PER_POLL)
 
 
-## 기다리던 저장을 지금(다른 것을 열 때 · 퍼즐로 갈 때 · 앱을 끌 때)
+## 기다리던 저장과 실패했던 저장을 지금(다른 것을 열 때 · 퍼즐로 갈 때 · 앱을 끌 때). OK = 디스크에 다 있다
 func flush() -> Error:
-	if _due_msec < 0 or current == null:
-		_due_msec = -1
-		return OK
+	var just_failed: String = ""
+	if _due_msec >= 0 and current != null and not _write_now(false).ok:
+		just_failed = current.studio_id
 	_due_msec = -1
-	var r: Result = _write_now()
-	return OK if r.ok else ERR_FILE_CANT_WRITE
+	var wrote: bool = false
+	for doc: StudioDoc in _unsaved.values():
+		if doc.studio_id != just_failed:
+			wrote = _write(doc) == OK or wrote
+	if wrote:
+		list_changed.emit()
+	return OK if _unsaved.is_empty() else ERR_FILE_CANT_WRITE
 
 
-## 마지막 저장이 실패했나(화면이 저장 실패 토스트를 띄운다)
+## 디스크에 없는 고침이 있나(화면이 저장 실패 토스트를 띄운다). 다시 쓰기가 되면 거짓으로 돌아간다
 func has_save_failed() -> bool:
-	return _save_failed
+	return not _unsaved.is_empty()
 
 
 ## 다음 단계로 못 가게 하는 것(순서대로, 없으면 빈 목록): NO_GOAL · ALREADY_DONE · BROKEN · (풀 길이 없음이 확실해진 뒤) NO_LINK · NO_KEY · NO_WAY
@@ -389,7 +429,7 @@ func playable_stage(mode: StringName) -> StageDefinition:
 	if current == null or not problems().is_empty() or (mode == PLAY and not current.is_ready()):
 		return null
 	if _untouched:
-		_write_now()
+		_write_now(false)
 	flush()
 	var issues: Array[SchemaIssue] = []
 	var stage: StageDefinition = StageDefinition.parse(current.stage_dict(), issues, StudioStageBuilder.NAMESPACE)
@@ -442,9 +482,8 @@ func _on_stage_evaluated(result: StageResult, _grant: RewardGrant) -> void:
 		if current.best.is_empty() or result.stars > int(current.best["stars"]) \
 				or (result.stars == int(current.best["stars"]) and _shorter(mine, current.best)):
 			current.best = {"stars": result.stars, "blocks": result.blocks_used, "commands": result.commands_executed}
-		if _shorter(mine, current.solution):
-			better_solution = mine
-	_write_now()
+		better_solution = mine if _shorter(mine, current.solution) else {}      # 이번 판의 이야기만 — 아까 더 짧았던 것이 남아 엉뚱하게 권하지 않게
+	_write_now(play_mode == PROVE)
 
 
 func _on_stage_opened(session: StageSession) -> void:
@@ -462,7 +501,7 @@ func _on_stage_closed(stage_id: StringName, _reason: StringName) -> void:
 	var now: Dictionary = program.to_dict() if program != null and program.node_count() > 0 else {}
 	if now != current.work:
 		current.work = now
-		_write_now()
+		_write_now(false)
 
 
 static func _shorter(a: Dictionary, b: Dictionary) -> bool:
@@ -535,45 +574,55 @@ func _verify(doc: StudioDoc) -> bool:
 func _peek(id: String) -> StudioDoc:
 	if current != null and current.studio_id == id:
 		return current
+	if _unsaved.has(id):
+		return _unsaved[id]
 	if not _cache.has(id):
 		_cache[id] = _read(id)
 	return _cache[id]
 
 
+## 사본을 차례로: 원본 → 쓰다 만 새것(TEMP — 이름을 바꾸는 사이에 꺼짐) → 바로 앞 것. 진행 저장과 같은 차례(ADR-0007)
 func _read(id: String) -> StudioDoc:
 	var why: String = ""
-	for copy: SaveStoragePort.Copy in [SaveStoragePort.Copy.PRIMARY, SaveStoragePort.Copy.BACKUP]:
+	for copy: SaveStoragePort.Copy in [SaveStoragePort.Copy.PRIMARY, SaveStoragePort.Copy.TEMP, SaveStoragePort.Copy.BACKUP]:
 		var rr: StorageReadResult = _storage.read_text(StringName(id), copy)
 		if rr.status != &"ok":
-			why = String(rr.status)
+			why = String(rr.status) if why.is_empty() else why
 			continue
-		var bytes: PackedByteArray = rr.text.to_utf8_buffer()
-		if bytes.size() > MAX_BYTES:
-			why = "too_large"
-			continue
-		if not StrictJsonScanner.scan(bytes).is_empty():
-			why = "not_strict_json"
-			continue
-		var j := JSON.new()
-		if j.parse(rr.text) != OK or typeof(j.data) != TYPE_DICTIONARY:
-			why = "not_json"
-			continue
-		var doc: StudioDoc = StudioDoc.from_dict(j.data, id, _mechanics, _blocks)
-		if doc != null:
-			return doc
-		why = "not_a_studio_stage"
+		var got: Variant = _parse(rr.text, id)
+		if got is StudioDoc:
+			return got
+		why = String(got)
 	_warn("studio stage could not be read", {"studio_id": id, "reason": why})
 	return null
 
 
-func _write_now() -> Result:
+## 글 → 문서(안 되면 까닭 글자). 빠른 검사부터 — 스튜디오 파일이 아닌 것에 느린 글자 검사(StrictJsonScanner)를 쓰지 않는다
+func _parse(text: String, id: String) -> Variant:
+	var bytes: PackedByteArray = text.to_utf8_buffer()
+	if bytes.size() > MAX_BYTES:
+		return "too_large"
+	var j := JSON.new()
+	if j.parse(text) != OK or typeof(j.data) != TYPE_DICTIONARY:
+		return "not_json"
+	if not StudioDoc.has_head(j.data, id):
+		return "not_a_studio_stage"
+	if not StrictJsonScanner.scan(bytes).is_empty():
+		return "not_strict_json"
+	var doc: StudioDoc = StudioDoc.from_dict(j.data, id, _mechanics, _blocks)
+	return doc if doc != null else "not_a_studio_stage"
+
+
+## edited = 아이가 만들거나 고친 것(목록 맨 앞으로). 해 보기의 기록 · 하던 블록은 차례를 바꾸지 않는다
+func _write_now(edited: bool = true) -> Result:
 	if current == null:
 		return Result.failure_code(&"studio_unavailable", "no stage is open")
 	_due_msec = -1
 	_untouched = false
 	if not current.solution.is_empty():
 		_remember_good(current)
-	current.updated_at = _clock.unix_now()
+	if edited:
+		current.updated_at = _clock.unix_now()
 	var err: Error = _write(current)
 	list_changed.emit()
 	if err != OK:
@@ -585,13 +634,28 @@ func _write(doc: StudioDoc) -> Error:
 	if not _enabled:
 		return ERR_UNAVAILABLE
 	var name_: StringName = StringName(doc.studio_id)
-	var err: Error = _storage.write_text_atomic(name_, JSON.stringify(doc.to_dict(), "  "), _storage.get_fingerprint(name_))
-	_save_failed = err != OK
+	var err: Error = _storage.write_text_atomic(name_, _text_of(doc), _storage.get_fingerprint(name_))
 	if err == OK:
 		_cache[doc.studio_id] = doc
+		_unsaved.erase(doc.studio_id)
 	else:
-		_warn("studio stage could not be written", {"studio_id": doc.studio_id, "error": err})
+		if not _unsaved.has(doc.studio_id):
+			_warn("studio stage could not be written — will try again", {"studio_id": doc.studio_id, "error": err})
+		_unsaved[doc.studio_id] = doc
+		_retry_msec = _clock.now_msec() + SAVE_RETRY_MS
 	return err
+
+
+## 읽을 때의 한도(MAX_BYTES)를 넘지 않게: 보기 좋은 꼴 → 한 줄 꼴 → 하던 블록을 뺀 한 줄 꼴
+func _text_of(doc: StudioDoc) -> String:
+	var d: Dictionary = doc.to_dict()
+	var text: String = JSON.stringify(d, "  ")
+	if text.to_utf8_buffer().size() > MAX_BYTES:
+		text = JSON.stringify(d)
+	if text.to_utf8_buffer().size() > MAX_BYTES:
+		d["work"] = null
+		text = JSON.stringify(d)
+	return text
 
 
 func _warn(message: String, data: Dictionary) -> void:

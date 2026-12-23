@@ -228,6 +228,21 @@ func test_resize_keeps_what_fits_and_undo_brings_it_back() -> void:
 	assert_str(String(b.tile_at(Vector2i(7, 7)))).is_equal("ground")
 
 
+## 아이가 끈 목표는 물건을 지웠다 다른 곳에 놓아도 저절로 켜지지 않는다(처음 놓을 때만 켠다)
+func test_goal_switched_off_by_hand_stays_off() -> void:
+	var b: StudioBoard = Kit.board()
+	b.place_entity(Vector2i(2, 2), &"gem")
+	assert_bool(b.is_goal_on(&"gem")).is_true()
+	b.set_goal(&"gem", false)
+	b.erase(Vector2i(2, 2))
+	b.place_entity(Vector2i(3, 3), &"gem")
+	assert_bool(b.is_goal_on(&"gem")).is_false()
+	b.set_goal(&"gem", true)
+	b.erase(Vector2i(3, 3))
+	b.place_entity(Vector2i(2, 2), &"gem")
+	assert_bool(b.is_goal_on(&"gem")).is_true()
+
+
 ## 판 화면의 ↶는 판만 되돌린다: 다른 쪽에서 끈 목표 · 켠 묶음은 그대로, 되돌려서 돌아온 깃발의 목표는 그 판에서처럼
 func test_undo_leaves_goals_and_packs_alone() -> void:
 	var b: StudioBoard = Kit.board()

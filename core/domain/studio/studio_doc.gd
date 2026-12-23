@@ -49,11 +49,15 @@ func to_dict() -> Dictionary:
 			"stage": stage_dict()}
 
 
+## 스튜디오 파일의 머리인가(형식 · 버전 · 이름 · 판)
+static func has_head(d: Dictionary, file_id: String) -> bool:
+	return str(d.get("format", "")) == FORMAT and CoreInfo.supports_schema(FORMAT, Ids.to_json_int(d.get("schema_version", null), -1)) \
+			and str(d.get("studio_id", "")) == file_id and d.get("stage", null) is Dictionary
+
+
 ## 사전 → 문서(스튜디오가 만드는 꼴이 아니면 null). file_id = 파일 이름의 id(안에 적힌 것과 같아야 한다). 완성인데 이름이나 풀이가 없으면 '만드는 중'
 static func from_dict(d: Dictionary, file_id: String, mechanics: MechanicRegistry, blocks: BlockRegistry) -> StudioDoc:
-	if str(d.get("format", "")) != FORMAT or not CoreInfo.supports_schema(FORMAT, Ids.to_json_int(d.get("schema_version", null), -1)) or str(d.get("studio_id", "")) != file_id:
-		return null
-	if not (d.get("stage", null) is Dictionary):
+	if not has_head(d, file_id):
 		return null
 	var stage: Dictionary = d["stage"]
 	var out := StudioDoc.new()
@@ -70,9 +74,7 @@ static func from_dict(d: Dictionary, file_id: String, mechanics: MechanicRegistr
 		out.look = StringName(str((t as Dictionary)["look"]))
 		out.place = StringName(str((t as Dictionary)["place"]))
 	out.solution = _read_solution(stage)
-	if d.get("work", null) is Dictionary:
-		var w: Result = ProgramModel.from_dict(d["work"])
-		out.work = (w.value as ProgramModel).to_dict() if w.ok else {}
+	out.work = _read_program(d.get("work", null))
 	if str(d.get("status", "")) == String(READY) and not out.solution.is_empty() and out.look != &"":
 		out.status = READY
 		out.best = _read_best(d.get("best", null))
@@ -85,14 +87,12 @@ static func _read_solution(stage: Dictionary) -> Dictionary:
 		return {}
 	var s: Dictionary = (list as Array)[0]
 	var par: Variant = stage.get("par", null)
-	if not (s.get("program", null) is Dictionary) or not (par is Dictionary):
-		return {}
-	var parsed: Result = ProgramModel.from_dict(s["program"])
-	if not parsed.ok:
+	var program: Dictionary = _read_program(s.get("program", null))
+	if program.is_empty() or not (par is Dictionary):
 		return {}
 	var blocks: int = Ids.to_json_int((par as Dictionary).get("blocks", null), 0)
 	var commands: int = Ids.to_json_int((par as Dictionary).get("commands", null), 0)
-	return {"program": (parsed.value as ProgramModel).to_dict(), "blocks": blocks, "commands": commands} if blocks > 0 and commands > 0 else {}
+	return {"program": program, "blocks": blocks, "commands": commands} if blocks > 0 and commands > 0 else {}
 
 
 static func _read_best(v: Variant) -> Dictionary:
@@ -102,3 +102,47 @@ static func _read_best(v: Variant) -> Dictionary:
 	for k: String in ["stars", "blocks", "commands"]:
 		out[k] = Ids.to_json_int((v as Dictionary).get(k, null), 0)
 	return out if out["stars"] >= 1 and out["stars"] <= 3 and out["blocks"] > 0 and out["commands"] > 0 else {}
+
+
+## 블록 조립(boko.program) → 사전. 손으로 고쳐 자료형이 어긋난 것은 {} — ProgramModel은 자료형이 맞다고 믿으므로 여기서 먼저 본다
+static func _read_program(v: Variant) -> Dictionary:
+	if not (v is Dictionary) or not _program_types_ok(v):
+		return {}
+	var r: Result = ProgramModel.from_dict(v)
+	return (r.value as ProgramModel).to_dict() if r != null and r.ok else {}
+
+
+static func _program_types_ok(d: Dictionary) -> bool:
+	if not (d.get("format", null) is String):
+		return false
+	var stack: Array = []
+	for key: String in ["main", "functions", "variables"]:
+		if not (d.get(key, []) is Array):
+			return false
+		for item: Variant in (d.get(key, []) as Array):
+			if not (item is Dictionary):
+				return false
+			if key == "variables":
+				if not ((item as Dictionary).get("variable_id", null) is String):
+					return false
+			else:
+				stack.append(item)
+	while not stack.is_empty():
+		var n: Variant = stack.pop_back()
+		if not (n is Dictionary) or not ((n as Dictionary).get("node_id", null) is String) or not ((n as Dictionary).get("block_id", null) is String):
+			return false
+		for k: Variant in (n as Dictionary).keys():
+			var x: Variant = (n as Dictionary)[k]
+			if String(k) == "params":
+				if not (x is Dictionary):
+					return false
+				for p: Variant in (x as Dictionary).keys():
+					if String(p).ends_with("_id") and not ((x as Dictionary)[p] is String):
+						return false
+					if (x as Dictionary)[p] is Dictionary:
+						stack.append((x as Dictionary)[p])
+			elif x is Array:
+				stack.append_array(x)
+			elif x is Dictionary:
+				stack.append(x)
+	return true
