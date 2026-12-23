@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<!-- BoKo UI icon (self-made, 0.4.0 studio editor) -->
+<rect x="7" y="21" width="20" height="20" rx="3" fill="#3DDC84" stroke="#1E2A3B" stroke-width="3.5"/><path d="M7 12 V9 A2 2 0 0 1 9 7 H12 M19 7 H25 M32 7 H39 A2 2 0 0 1 41 9 V12 M41 19 V25 M41 33 V39 A2 2 0 0 1 39 41 H35" fill="none" stroke="#1E2A3B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
