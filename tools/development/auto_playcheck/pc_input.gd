@@ -120,7 +120,11 @@ func steer(world_dir: Vector3, run: bool, cam_yaw: float, hand_turning: bool = f
 			set_move(SECTORS[_sector], run)
 			return
 	var d: float = wrapf(cam_yaw - want_yaw, -PI, PI)
-	_sector = posmod(roundi(d / (PI * 0.25)), 8)
+	var next: int = posmod(roundi(d / (PI * 0.25)), 8)
+	if not hand_turning and move_combo() == SECTORS[next]:
+		stop()                                  # 같은 키로 다른 쪽에 가려면 한 틱 뗐다가 다시 누른다 — 게임은 누른 키가 바뀔 때만 기준 yaw를 새로 잡는다(A-02 _input_view_yaw).
+		return                                  # 떼지 않으면 도구만 새 기준으로 셈해 옛 방향으로 계속 걷는다(2026-12-26 — 다리 옆으로 떨어짐)
+	_sector = next
 	_latch_yaw = cam_yaw
 	set_move(SECTORS[_sector], run)
 

@@ -9,8 +9,9 @@ extends RefCounted
 ##   hold        — {"target", "hold_s"}: 마우스로 누른 채 hold_s초(실시간) → 뗌 → expect(보호자 공간 「어른이 2초 꾹」)
 ##   kbd_hold    — {"target", "key", "hold_s"}: Tab으로 대상에 초점(kbd_press와 같은 길) → 그 키를 누른 채 hold_s초 → 뗌 → expect
 ##   kbd_tag     — {"world"}: 월드맵 섬 이름표를 키보드로 — Tab으로 골라진 이름표(유일한 Tab 정지점 — RB-07)에 닿고 ←/→로 그 섬까지 → expect
-##   walk_pick   — {"bell", "via"?: [{"marker", "offset": [dx, dz]}]}: 허브 보코를 W·A·S·D(+ 막히면 Space 뛰기 · 옆걸음)로 길목을 거쳐 그 바람방울
+##   walk_pick   — {"bell", "via"?: [{"marker", "offset": [dx, dz], "near"?: m}]}: 허브 보코를 W·A·S·D(+ 막히면 Space 뛰기 · 옆걸음)로 길목을 거쳐 그 바람방울
 ##                 마커 쪽으로 — 그 방울이 그려진 목록에서 빠질 때까지(주움 = 제품 판정)
+##                 섬 밖으로 떨어져 돌아오면 첫 길목부터 다시 걷고, 떨어진 수를 `falls`로 적는다(숨기지 않는다)
 ##   probe       — {"probe", "want"}: 값 확인(맞지 않으면 ⑥ mismatch) — progress · equipped · hat(리그 모자 모양 적기·같음·다름) · disabled ·
 ##                 voices · spoken · break_card · coins_mark · coins_gain · bells · label · achievement · guide_stage ·
 ##                 (P6-D) notices(업적 알림이 **그려졌는가** — 풀린 업적 수 ≤ 보상 화면에 그린 배지 + 업적 토스트, 레벨 업 배너 수)
@@ -324,13 +325,21 @@ func _walk_pick(flow: Object, step: Dictionary, timeout_s: float) -> bool:
 	var inp := PcInput.new()
 	var t0: int = Time.get_ticks_msec()
 	var content: Node = hub.call(&"get_content") as Node
-	for v: Variant in (step.get("via", []) as Array):               # 길목(다리 머리 등 — 허브 마커 + 수평 옮김) — 곧장 가면 물가에 막히는 방울
-		var vd: Dictionary = v as Dictionary
+	var trail: Array = []                    # 0.5초마다 [x, y, z](못 주웠을 때 기록 — 떨어짐·막힘 자리). 길목을 걷는 동안도 적는다
+	var trail_at: int = 0
+	var falls0: int = int(player.get(&"recoveries"))
+	var via: Array = step.get("via", []) as Array   # 길목(다리 머리 등 — 허브 마커 + 수평 옮김) — 곧장 가면 물가에 막히는 방울
+	var vi: int = 0
+	var fell: int = falls0
+	while vi < via.size():
+		var vd: Dictionary = via[vi] as Dictionary
+		vi += 1
 		var vm: Node3D = content.find_child(String(vd.get("marker", "")), true, false) as Node3D if content != null else null
 		if vm == null:
 			flow.call(&"_finding", "stuck", sid, {"reason": "no via marker", "marker": String(vd.get("marker", ""))})
 			return false
 		var off: Array = vd.get("offset", [0.0, 0.0]) as Array
+		var near: float = float(vd.get("near", VIA_NEAR))            # 다리 입구처럼 좁은 곳은 더 가까이 맞춘다
 		var at: Vector3 = vm.global_position + Vector3(float(off[0]), 0.0, float(off[1]))
 		var v_check: int = Time.get_ticks_msec()
 		var v_pos: Vector3 = player.global_position
@@ -340,9 +349,16 @@ func _walk_pick(flow: Object, step: Dictionary, timeout_s: float) -> bool:
 		while Time.get_ticks_msec() - t0 < int(timeout_s * 1000.0):
 			var d: Vector3 = at - player.global_position
 			d.y = 0.0
-			if d.length() < VIA_NEAR:
+			if d.length() < near:
+				break
+			if int(player.get(&"recoveries")) != fell:                # 섬 밖으로 떨어져 돌아왔다 — 사람처럼 첫 길목부터 다시(돌아온 자리에서 곧장 가면 또 떨어진다)
+				fell = int(player.get(&"recoveries"))
+				vi = 0
 				break
 			var vnow: int = Time.get_ticks_msec()
+			if vnow >= trail_at:
+				trail_at = vnow + 500
+				trail.append([snappedf(player.global_position.x, 0.1), snappedf(player.global_position.y, 0.1), snappedf(player.global_position.z, 0.1)])
 			inp.steer(v_side if vnow < v_side_until else d, false, float(cam.call(&"get_view_yaw")))
 			inp.guard()
 			if vnow - v_check >= WALK_CHECK_MS:
@@ -366,8 +382,6 @@ func _walk_pick(flow: Object, step: Dictionary, timeout_s: float) -> bool:
 	var circle_next: int = 0
 	var circle_tries: int = 0
 	var low_under: int = 0                   # 방울 바로 밑에서 너무 낮아 비켜선 수(언덕 위 방울 — 대리 점검 표에 적음)
-	var trail: Array = []                    # 0.5초마다 [x, y, z](못 주웠을 때 기록 — 떨어짐·막힘 자리)
-	var trail_at: int = 0
 	while Time.get_ticks_msec() - t0 < int(timeout_s * 1000.0):
 		if Time.get_ticks_msec() >= trail_at:
 			trail_at = Time.get_ticks_msec() + 500
@@ -377,7 +391,7 @@ func _walk_pick(flow: Object, step: Dictionary, timeout_s: float) -> bool:
 			await flow.frames(6)
 			flow.rec.event({"type": "walk_pick", "step": sid, "bell": String(bell), "ok": true, "ms": Time.get_ticks_msec() - t0,
 				"sidesteps": sidesteps, "jumps": jumps, "low_under": low_under,
-				"circle_tries": circle_tries})
+				"circle_tries": circle_tries, "falls": int(player.get(&"recoveries")) - falls0})
 			return true
 		var to: Vector3 = marker.global_position - player.global_position
 		var up: float = to.y
@@ -435,7 +449,7 @@ func _walk_pick(flow: Object, step: Dictionary, timeout_s: float) -> bool:
 	flow.call(&"_finding", "stuck", sid, {"reason": "bell never picked", "bell": String(bell), "sidesteps": sidesteps, "jumps": jumps,
 		"at": [snappedf(player.global_position.x, 0.01), snappedf(player.global_position.y, 0.01), snappedf(player.global_position.z, 0.01)],
 		"target": [snappedf(marker.global_position.x, 0.01), snappedf(marker.global_position.y, 0.01), snappedf(marker.global_position.z, 0.01)],
-		"trail": trail.slice(maxi(0, trail.size() - 60))})
+		"falls": int(player.get(&"recoveries")) - falls0, "trail": trail.slice(0, 80), "trail_end": trail.slice(maxi(80, trail.size() - 40))})
 	return false
 
 

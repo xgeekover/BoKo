@@ -37,7 +37,9 @@ const HOLD_S: float = 2.5
 ## 곧장 가면 물가에 막히는 방울의 길목(허브 마커 + 수평 옮김 m) — 사람도 다리로 건넌다(머리 주석 — 힌트 표)
 const BELL_VIA: Dictionary = {
 	"adventure_island.bell_06": [{"marker": "LandingPlaza", "offset": [0.0, 0.0]}, {"marker": "NpcBau", "offset": [2.0, -2.0]},
-		{"marker": "NpcBau", "offset": [-3.0, 0.0]}, {"marker": "BridgeFixed", "offset": [-5.5, 0.0]}],
+		{"marker": "NpcBau", "offset": [-3.0, 0.0]},
+		{"marker": "BridgeFixed", "offset": [5.0, 0.0], "near": 0.3},       # 다리 입구 가운데(난간 사이 1.6 m) — 비스듬히 들어가면 난간 끝 기둥 바깥으로 미끄러져 떨어졌다(2026-12-26, 6번에 4번)
+		{"marker": "BridgeFixed", "offset": [-5.5, 0.0]}],
 }
 const BREAK_SKIP_MIN: float = 21.0
 ## 키보드 대본 시작 코인(시작 견본 — 상점 모자를 살 만큼. 모든 월드를 끝낸 저장 견본은 코인 0)
