@@ -1,0 +1,96 @@
+COUNT menu total=82 without_canvas_layers=32
+COUNT map total=95 without_canvas_layers=30
+COUNT hub_adventure_island total=94 without_canvas_layers=70
+COUNT hub_robo_factory total=142 without_canvas_layers=118
+COUNT hub_mystery_forest total=118 without_canvas_layers=94
+COUNT hub_space_adventure total=100 without_canvas_layers=76
+== new5_low_1
+PERF new5_low_1 menu q=low size=1920x1080 ms_med=2.837 ms_min=2.769 ms_max=2.860 draws=82 prims=25997 vmem=89
+PERF new5_low_1 map q=low size=1920x1080 ms_med=2.431 ms_min=2.205 ms_max=2.605 draws=95 prims=47264 vmem=84
+PERF new5_low_1 hub_adventure_island q=low size=1920x1080 ms_med=3.938 ms_min=3.825 ms_max=4.042 draws=94 prims=75647 vmem=84
+PERF new5_low_1 hub_robo_factory q=low size=1920x1080 ms_med=2.175 ms_min=2.160 ms_max=4.586 draws=142 prims=70139 vmem=85
+PERF new5_low_1 hub_mystery_forest q=low size=1920x1080 ms_med=4.773 ms_min=4.697 ms_max=4.799 draws=118 prims=71255 vmem=85
+PERF new5_low_1 hub_space_adventure q=low size=1920x1080 ms_med=4.050 ms_min=4.008 ms_max=4.314 draws=100 prims=44551 vmem=85
+PERF new5_low_1 puzzle_space_adventure_s12 q=low size=1920x1080 ms_med=4.995 ms_min=4.389 ms_max=5.290 draws=258 prims=37588 vmem=110
+           638926848  maximum resident set size
+== old5_low_1
+PERF old5_low_1 menu q=low size=1920x1080 ms_med=0.771 ms_min=0.765 ms_max=1.543 draws=53 prims=5695 vmem=45
+PERF old5_low_1 map q=low size=1920x1080 ms_med=0.876 ms_min=0.873 ms_max=1.655 draws=85 prims=7021 vmem=46
+PERF old5_low_1 hub_adventure_island q=low size=1920x1080 ms_med=1.892 ms_min=1.474 ms_max=1.949 draws=75 prims=8258 vmem=60
+PERF old5_low_1 hub_robo_factory q=low size=1920x1080 ms_med=1.941 ms_min=1.933 ms_max=4.398 draws=119 prims=12473 vmem=60
+PERF old5_low_1 hub_mystery_forest q=low size=1920x1080 ms_med=4.638 ms_min=4.444 ms_max=4.829 draws=98 prims=10947 vmem=60
+PERF old5_low_1 hub_space_adventure q=low size=1920x1080 ms_med=4.408 ms_min=3.764 ms_max=4.565 draws=84 prims=8448 vmem=60
+PERF old5_low_1 puzzle_space_adventure_s12 q=low size=1920x1080 ms_med=4.794 ms_min=4.586 ms_max=5.102 draws=259 prims=26678 vmem=70
+           575062016  maximum resident set size
+== new5_low_2
+PERF new5_low_2 menu q=low size=1920x1080 ms_med=2.853 ms_min=2.812 ms_max=2.876 draws=82 prims=25997 vmem=93
+PERF new5_low_2 map q=low size=1920x1080 ms_med=2.381 ms_min=2.286 ms_max=2.508 draws=95 prims=47264 vmem=88
+PERF new5_low_2 hub_adventure_island q=low size=1920x1080 ms_med=3.902 ms_min=3.870 ms_max=3.956 draws=94 prims=75647 vmem=88
+PERF new5_low_2 hub_robo_factory q=low size=1920x1080 ms_med=4.707 ms_min=2.171 ms_max=5.576 draws=142 prims=70139 vmem=89
+PERF new5_low_2 hub_mystery_forest q=low size=1920x1080 ms_med=4.660 ms_min=4.470 ms_max=4.785 draws=118 prims=71255 vmem=89
+PERF new5_low_2 hub_space_adventure q=low size=1920x1080 ms_med=4.059 ms_min=4.022 ms_max=4.178 draws=100 prims=44551 vmem=89
+PERF new5_low_2 puzzle_space_adventure_s12 q=low size=1920x1080 ms_med=5.129 ms_min=4.794 ms_max=5.260 draws=258 prims=37588 vmem=110
+           639418368  maximum resident set size
+== old5_low_2
+PERF old5_low_2 menu q=low size=1920x1080 ms_med=0.774 ms_min=0.762 ms_max=1.868 draws=53 prims=5695 vmem=53
+PERF old5_low_2 map q=low size=1920x1080 ms_med=0.874 ms_min=0.868 ms_max=1.791 draws=85 prims=7021 vmem=54
+PERF old5_low_2 hub_adventure_island q=low size=1920x1080 ms_med=3.988 ms_min=3.663 ms_max=4.016 draws=75 prims=8258 vmem=68
+PERF old5_low_2 hub_robo_factory q=low size=1920x1080 ms_med=1.937 ms_min=1.928 ms_max=5.129 draws=119 prims=12473 vmem=68
+PERF old5_low_2 hub_mystery_forest q=low size=1920x1080 ms_med=4.538 ms_min=4.411 ms_max=4.660 draws=98 prims=10947 vmem=68
+PERF old5_low_2 hub_space_adventure q=low size=1920x1080 ms_med=4.361 ms_min=3.814 ms_max=4.393 draws=84 prims=8448 vmem=68
+PERF old5_low_2 puzzle_space_adventure_s12 q=low size=1920x1080 ms_med=4.733 ms_min=4.671 ms_max=5.025 draws=259 prims=26678 vmem=77
+           574914560  maximum resident set size
+== new5_w1
+PERF new5_w1 menu q=low size=1920x1080 ms_med=2.815 ms_min=2.800 ms_max=2.897 draws=82 prims=25997 vmem=89
+PERF new5_w1 map q=low size=1920x1080 ms_med=2.536 ms_min=2.192 ms_max=2.638 draws=95 prims=47264 vmem=84
+PERF new5_w1 hub_adventure_island q=low size=1920x1080 ms_med=3.943 ms_min=3.879 ms_max=4.044 draws=94 prims=75647 vmem=84
+PERF new5_w1 puzzle_adventure_island_s12 q=low size=1920x1080 ms_med=4.249 ms_min=3.620 ms_max=4.764 draws=196 prims=32277 vmem=106
+           616284160  maximum resident set size
+== old5_w1
+PERF old5_w1 menu q=low size=1920x1080 ms_med=0.773 ms_min=0.769 ms_max=1.503 draws=53 prims=5695 vmem=53
+PERF old5_w1 map q=low size=1920x1080 ms_med=0.868 ms_min=0.862 ms_max=1.704 draws=85 prims=7021 vmem=54
+PERF old5_w1 hub_adventure_island q=low size=1920x1080 ms_med=4.014 ms_min=3.788 ms_max=4.035 draws=75 prims=8258 vmem=68
+PERF old5_w1 puzzle_adventure_island_s12 q=low size=1920x1080 ms_med=3.772 ms_min=3.430 ms_max=4.137 draws=195 prims=23297 vmem=75
+           553172992  maximum resident set size
+== new5_high_1
+PERF new5_high_1 menu q=high size=2560x1440 ms_med=4.205 ms_min=4.199 ms_max=4.225 draws=82 prims=25997 vmem=196
+PERF new5_high_1 map q=high size=2560x1440 ms_med=4.056 ms_min=4.016 ms_max=4.071 draws=95 prims=47264 vmem=200
+PERF new5_high_1 hub_adventure_island q=high size=2560x1440 ms_med=10.136 ms_min=9.728 ms_max=10.188 draws=215 prims=138416 vmem=233
+PERF new5_high_1 hub_robo_factory q=high size=2560x1440 ms_med=10.663 ms_min=10.445 ms_max=10.891 draws=288 prims=129067 vmem=233
+PERF new5_high_1 hub_mystery_forest q=high size=2560x1440 ms_med=6.112 ms_min=5.645 ms_max=10.047 draws=271 prims=123327 vmem=234
+PERF new5_high_1 hub_space_adventure q=high size=2560x1440 ms_med=10.241 ms_min=9.430 ms_max=10.481 draws=202 prims=79815 vmem=234
+PERF new5_high_1 puzzle_space_adventure_s12 q=high size=2560x1440 ms_med=5.577 ms_min=5.265 ms_max=5.671 draws=330 prims=49169 vmem=294
+           706674688  maximum resident set size
+== old5_high_1
+PERF old5_high_1 menu q=high size=2560x1440 ms_med=1.028 ms_min=1.015 ms_max=1.673 draws=53 prims=5695 vmem=68
+PERF old5_high_1 map q=high size=2560x1440 ms_med=1.134 ms_min=1.125 ms_max=2.085 draws=85 prims=7021 vmem=69
+PERF old5_high_1 hub_adventure_island q=high size=2560x1440 ms_med=9.366 ms_min=8.806 ms_max=9.504 draws=146 prims=16200 vmem=220
+PERF old5_high_1 hub_robo_factory q=high size=2560x1440 ms_med=10.188 ms_min=9.740 ms_max=10.539 draws=206 prims=24180 vmem=220
+PERF old5_high_1 hub_mystery_forest q=high size=2560x1440 ms_med=10.156 ms_min=9.601 ms_max=10.306 draws=171 prims=20362 vmem=220
+PERF old5_high_1 hub_space_adventure q=high size=2560x1440 ms_med=9.908 ms_min=8.692 ms_max=9.955 draws=139 prims=14556 vmem=220
+PERF old5_high_1 puzzle_space_adventure_s12 q=high size=2560x1440 ms_med=5.329 ms_min=5.037 ms_max=5.652 draws=327 prims=33539 vmem=283
+           612139008  maximum resident set size
+== new5_high_2
+PERF new5_high_2 menu q=high size=2560x1440 ms_med=4.220 ms_min=4.194 ms_max=4.232 draws=82 prims=25997 vmem=196
+PERF new5_high_2 map q=high size=2560x1440 ms_med=4.003 ms_min=3.911 ms_max=4.051 draws=95 prims=47264 vmem=200
+PERF new5_high_2 hub_adventure_island q=high size=2560x1440 ms_med=9.586 ms_min=9.530 ms_max=10.063 draws=215 prims=138416 vmem=233
+PERF new5_high_2 hub_robo_factory q=high size=2560x1440 ms_med=10.496 ms_min=10.400 ms_max=10.734 draws=288 prims=129067 vmem=233
+PERF new5_high_2 hub_mystery_forest q=high size=2560x1440 ms_med=10.187 ms_min=9.759 ms_max=10.872 draws=271 prims=123327 vmem=234
+PERF new5_high_2 hub_space_adventure q=high size=2560x1440 ms_med=10.357 ms_min=9.452 ms_max=10.475 draws=202 prims=79815 vmem=234
+PERF new5_high_2 puzzle_space_adventure_s12 q=high size=2560x1440 ms_med=5.361 ms_min=4.939 ms_max=5.445 draws=330 prims=49169 vmem=294
+           706887680  maximum resident set size
+== old5_high_2
+PERF old5_high_2 menu q=high size=2560x1440 ms_med=1.021 ms_min=1.016 ms_max=1.540 draws=53 prims=5695 vmem=66
+PERF old5_high_2 map q=high size=2560x1440 ms_med=1.157 ms_min=1.127 ms_max=2.010 draws=85 prims=7021 vmem=67
+PERF old5_high_2 hub_adventure_island q=high size=2560x1440 ms_med=9.365 ms_min=8.891 ms_max=9.490 draws=146 prims=16200 vmem=218
+PERF old5_high_2 hub_robo_factory q=high size=2560x1440 ms_med=9.529 ms_min=9.105 ms_max=9.820 draws=206 prims=24180 vmem=218
+PERF old5_high_2 hub_mystery_forest q=high size=2560x1440 ms_med=9.771 ms_min=9.449 ms_max=10.209 draws=171 prims=20362 vmem=218
+PERF old5_high_2 hub_space_adventure q=high size=2560x1440 ms_med=9.309 ms_min=7.930 ms_max=9.900 draws=139 prims=14556 vmem=218
+PERF old5_high_2 puzzle_space_adventure_s12 q=high size=2560x1440 ms_med=5.263 ms_min=4.923 ms_max=5.440 draws=327 prims=33539 vmem=281
+           613842944  maximum resident set size
+LONG long_new menu [2.93, 2.73, 2.76, 2.73, 2.63, 2.73, 2.88, 2.74, 2.79, 2.76, 2.73, 2.69, 2.86, 2.77, 2.75, 2.83, 2.73, 2.6, 2.71, 2.55, 2.79, 2.82, 2.72, 2.8, 2.76, 2.67, 2.79, 2.77, 2.66, 2.81, 2.74, 2.73, 2.83, 2.59, 2.7, 2.84, 2.77, 2.74, 2.87, 2.71]
+LONG long_new menu_again [2.67, 2.83, 2.66, 2.74, 2.81, 2.73, 2.74, 2.8, 2.7, 2.78, 2.64, 2.7, 2.78, 2.83, 2.63, 2.7, 2.64, 2.77, 2.78, 2.81, 2.73, 2.82, 2.73, 2.69, 2.82, 2.79, 2.7, 2.84, 2.79, 2.73, 2.75, 2.75, 2.71, 2.81, 2.7, 2.64, 2.87, 2.71, 2.73, 2.8]
+LONG long_new map [2.4, 2.38, 2.45, 2.22, 2.54, 2.31, 2.35, 1.96, 2.06, 2.07, 2.18, 2.21, 2.3, 2.33, 2.25, 2.3, 2.24, 2.33, 2.05, 2.17, 2.22, 2.17, 2.1, 2.27, 2.31, 2.23, 2.25, 2.24, 2.29, 2.2, 2.44, 2.21, 2.27, 2.04, 2.28, 2.24, 2.19, 2.15, 2.34, 2.26]
+LONG long_old menu [1.3, 0.78, 0.77, 0.78, 0.81, 0.78, 0.77, 0.77, 0.77, 0.78, 0.77, 0.76, 0.77, 0.77, 0.77, 0.78, 0.77, 0.76, 0.77, 0.77, 0.77, 0.77, 0.78, 0.77, 0.76, 0.76, 0.77, 0.77, 0.77, 0.77, 0.77, 0.81, 0.77, 0.77, 0.77, 0.77, 0.76, 0.81, 0.77, 0.77]
+LONG long_old menu_again [0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.76, 0.77, 0.76, 0.76, 0.77, 0.76, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.77, 0.76, 0.77, 0.78, 0.8, 0.76, 0.77, 0.77, 0.77, 0.77, 0.76, 0.76, 0.77, 0.76]
+LONG long_old map [1.7, 0.87, 0.87, 0.87, 0.88, 0.87, 0.87, 0.87, 0.87, 0.88, 0.88, 0.87, 0.88, 0.88, 0.91, 0.88, 0.87, 0.88, 0.88, 0.87, 0.87, 0.88, 0.87, 0.88, 0.88, 0.87, 0.88, 0.87, 0.89, 0.88, 0.87, 0.87, 0.88, 0.89, 0.87, 0.88, 0.88, 0.88, 0.88, 0.88]
