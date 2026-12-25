@@ -21,9 +21,10 @@ const SPEC: Dictionary = {
 }
 const SIZE_SPEC: Dictionary = {&"space_deck_panel": [5.0, 1.5, 12.0], &"space_planet_orb": [0.8, 0.3, 3.0],
 		&"space_training_ring": [1.5, 1.0, 4.0]}
+## 디자인 목표(삼각형 — 검사 상한보다 낮게). (D-193) 명소 세공(돌쌓기 · 창틀 · 기와 …)을 더하며 목표를 다시 잡았다 — 검사 상한(budgets.json)은 그대로
 const DESIGN_TARGET: Dictionary = {
-	&"space_deck_panel": 360, &"space_starship": 360, &"space_telescope": 220, &"space_constellation": 120, &"space_blackboard": 340,
-	&"space_signal_light": 110, &"space_planet_orb": 220, &"space_antenna": 220, &"space_training_ring": 260,
+	&"space_deck_panel": 460, &"space_starship": 740, &"space_telescope": 390, &"space_constellation": 120, &"space_blackboard": 340,
+	&"space_signal_light": 140, &"space_planet_orb": 450, &"space_antenna": 320, &"space_training_ring": 440,
 }
 ## 별항구 theme.palette(GAME_DESIGN §9.2 W4 행)
 const W4_THEME: Dictionary = {"sky_top": "#3B3F9E", "sky_bottom": "#8A7BE0", "tile_top": "#D3DCEB", "tile_side": "#7A86A8",

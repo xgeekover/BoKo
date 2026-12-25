@@ -21,10 +21,10 @@ const SPEC: Dictionary = {
 }
 ## §9.8 크기 인수 칸(기본 · 최소 · 최대 m)
 const SIZE_SPEC: Dictionary = {&"factory_conveyor": [4.0, 2.0, 16.0], &"factory_gear": [1.2, 0.4, 4.0]}
-## 디자인 목표(삼각형 — 검사 상한보다 낮게: 로우폴리 실루엣 유지). 크기 인수 생성기는 최대 크기에서도
+## 디자인 목표(삼각형 — 검사 상한보다 낮게: 로우폴리 실루엣 유지). 크기 인수 생성기는 최대 크기에서도. (D-193) 명소 세공(돌쌓기 · 창틀 · 기와 …)을 더하며 목표를 다시 잡았다 — 검사 상한(budgets.json)은 그대로
 const DESIGN_TARGET: Dictionary = {
-	&"factory_windmill": 300, &"factory_hall": 700, &"factory_lamp": 130, &"factory_shelf": 300, &"factory_crate_stack": 140,
-	&"factory_conveyor": 900, &"factory_charger": 320, &"factory_gear": 260, &"factory_bubble_vent": 400,
+	&"factory_windmill": 1950, &"factory_hall": 1550, &"factory_lamp": 145, &"factory_shelf": 340, &"factory_crate_stack": 140,
+	&"factory_conveyor": 1000, &"factory_charger": 460, &"factory_gear": 330, &"factory_bubble_vent": 580,
 }
 ## 공장 월드 theme.palette(GAME_DESIGN §9.2 W2 행)
 const W2_THEME: Dictionary = {"sky_top": "#7FB8E6", "sky_bottom": "#FBE3C4", "tile_top": "#9FB2C4", "tile_side": "#5B6C80",
