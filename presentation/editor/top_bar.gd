@@ -21,6 +21,11 @@ extends Control
 ##   흐렸다 또렷해짐(150 ms) · 뒤집지 않고 차례로 그림만 바뀜. 그림만 움직인다(offset_transform_visual_only) — 칩의 자리 · 누를 곳 64 px은 그대로.
 ## (P8-M — BUG-0132 · §6.8 `goals_not_met` 줄) shake_goals(목표 번호들): 못 이룬 목표의 칩("+n" 칩은 묶인 것 가운데 하나라도)이 좌우로 흔들린다(§7.7 — 3회 × 6 px, 300 ms). 움직임
 ##   줄이기 = 흔들지 않고 보드의 반짝과 같은 시간(OverlayMarks.GOAL_SEC) 동안 주황 테두리. 이룬 목표의 칩은 그대로.
+## (0.5.0 검토) **목표 칩의 너비 = 그 칩이 가질 수 있는 가장 넓은 숫자**(widest_text — 0 ~ 채울 값 가운데, 칸은 ✔ 그림까지). 전에는 처음 글("0/20")로 칸을 잡아 달리는 동안 "18/20"이 "18/2"로 잘렸다.
+##   칸 · 글자 크기를 처음부터 그 글로 정하므로 숫자가 자라도 이웃이 움직이지 않는다.
+## (0.5.0 검토) **Compact 미션 줄도 다 보인다**: ① 정본 칸 516보다 길면 목표 칩 오른쪽의 빈자리만큼 제목 블록을 넓힌다(칩은 그만큼 오른쪽으로) ② 모자라면(영어 · 큰 글자의 긴 문장)
+##   칩 · 미션 · 배움 단추의 그림을 작게(_slim — 글자는 그대로). 출시 스테이지 44개는 ko · en · 큰 글자 모두 여기까지로 한 줄이다. 말줄임 + 누르면 전문(B18)은 그래도 안 들어가는 글
+##   (의사 로케일 · 새 모듈의 아주 긴 문장)에만 남는다.
 
 signal pause_pressed()
 signal mission_pressed()
@@ -67,6 +72,10 @@ const FLIP_SEC: float = 0.24               # 칩 하나가 뒤집히는 시간
 const DONE_ICON: String = "check"
 const META_OUTLINED: StringName = &"goal_outlined"
 const NUMBER_GAP: float = 10.0             # 스테이지 번호 ↔ 제목
+const CHIP_ICON_PX: int = ICON_PX - 8
+const SLIM_ICON_PX: int = 28               # (0.5.0) 미션 줄 자리가 모자랄 때: 미션 · 배움 단추의 그림 · 목표 칩의 그림
+const SLIM_CHIP_ICON_PX: int = 24
+const SLIM_GAP: int = 4
 
 var pause_button: Button = null
 var briefing_button: Button = null         # 미션 줄이 말줄임일 때만 보임 — 누르면 전문 팝오버(B18)
@@ -92,6 +101,7 @@ var _flipped: int = 0                      # ✔로 뒤집힌 칩 수(왼쪽부�
 var _flip_tween: Tween = null
 var _outline_tween: Tween = null           # (P8-M) 못 이룬 목표의 테두리가 사라질 때(움직임 줄이기)
 var _layout_ok: bool = true
+var _slim: bool = false                    # (0.5.0) 그림을 작게 그리는 중인가(Compact · 긴 미션 줄)
 var _popover_text: Label = null
 var _popover_owner: Button = null          # 지금 팝오버를 연 단추(미션 줄 · 목표 칩)
 var _popover_x: float = 0.0                # 그 단추의 왼쪽 끝(화면 안으로 당기기 전)
@@ -178,9 +188,7 @@ func _init() -> void:
 	guide_button.clip_text = true
 	guide_button.pressed.connect(guide_pressed.emit)
 	add_child(guide_button)
-	for b: Button in [mission_button, guide_button]:
-		b.add_theme_constant_override("icon_max_width", ICON_PX)
-		b.add_theme_constant_override("h_separation", UiTokens.GAP_S)
+	_set_slim(false)
 	pause_button.add_theme_constant_override("icon_max_width", ICON_PX)
 
 
@@ -239,6 +247,8 @@ func set_goal_progress(index: int, current: int, required: int) -> void:
 	_goals[index]["current"] = current
 	_goals[index]["required"] = required
 	_render_chip(index)
+	if index < _chips.size() and is_inside_tree() and not _fit_chip(index):
+		relayout()                               # 어림보다 긴 숫자(연료를 100 넘게 모음 …) — 숫자를 자르느니 칸을 넓힌다
 	if current > before and index < _chips.size() and _is_run_shown():      # 처음 자리에서 값이 채워지는 것(연료 목표)은 이룬 것이 아니다
 		_bump_chip(_chips[index])
 	_set_done(_goals.all(func(g: Dictionary) -> bool: return int(g.get("current", 0)) >= int(g.get("required", 1))))
@@ -247,6 +257,22 @@ func set_goal_progress(index: int, current: int, required: int) -> void:
 ## 그 칩이 ✔로 뒤집혔는가(시험 · 진단)
 func is_chip_done(i: int) -> bool:
 	return i < _flipped
+
+
+## (0.5.0) 그 목표의 진행 글이 가질 수 있는 가장 넓은 꼴: 지금 값이 0 ~ 채울 값(연료 남기기는 채울 값보다 많이 갖고 시작한다 — 두 자리까지)일 때. 숫자마다 너비가 다르므로("4"가 "1"보다
+## 넓다) 칩 글꼴로 재서 고른다
+func widest_text(goal: Dictionary) -> String:
+	var required: int = int(goal.get("required", 1))
+	var top: int = maxi(required, int(goal.get("current", 0)))
+	if StringName(String(goal.get("type", ""))) == &"resource_at_least":
+		top = maxi(top, 99)
+	var wide: String = "0"
+	if not _chips.is_empty():
+		var px: int = AutoFit.base_size(_chips[0])
+		for d: int in range(1, mini(top, 9) + 1):
+			if AutoFit.text_width(_chips[0], str(d), px) > AutoFit.text_width(_chips[0], wide, px):
+				wide = str(d)
+	return tr("core.ui.goal.progress").format({"current": wide.repeat(str(top).length()), "required": required})
 
 
 ## 목표 칩 그림. 건네주기는 받을 물건의 그림(0.4.0 — 친구가 열쇠를 바라는데 소포 그림이면 아이가 엉뚱한 것을 찾는다). 섬은 모두 소포라 그대로
@@ -460,11 +486,14 @@ func relayout() -> void:
 	_layout_ok = true
 	var m: float = float(MARGIN[_mode])
 	var g: float = float(GAP[_mode])
+	_set_slim(false)
 	var y: float = (float(BAR_H[_mode]) - float(ITEM_H)) * 0.5
 	var h: float = float(ITEM_H)
 	guide_button.text = GUIDE_KEYS[_mode]
 	_title.theme_type_variation = &"ChipLabel" if _mode == "compact" else &"MessageLabel"
 	_briefing.theme_type_variation = &"CaptionLabel" if _mode == "compact" else &"BodyLabel"
+	if _mode == "compact" and _briefing.visible and not _is_briefing_beside_chips():
+		_set_slim(true)
 	# 오른쪽 묶음
 	var guide_w: float = maxf(float(GUIDE_W[_mode]), ceilf(AutoFit.min_width(guide_button)))
 	var mission_w: float = maxf(float(MISSION_W[_mode]), ceilf(AutoFit.min_width(mission_button)))
@@ -482,18 +511,17 @@ func relayout() -> void:
 	if _mode == "regular" and _briefing.visible:
 		title_need = maxf(title_need, ceilf(AutoFit.text_width(_briefing, AutoFit.shown_text(_briefing), AutoFit.min_size(AutoFit.base_size(_briefing)))))
 	var title_cap: float = maxf(float(TITLE_MAX_W[_mode]), title_need)
+	if _mode == "compact" and _briefing.visible:                                # (0.5.0) 미션 줄이 정본 칸보다 길면 칩 오른쪽 빈자리까지(칩 수는 줄이지 않는다)
+		title_cap = maxf(title_cap, ceilf(AutoFit.text_width(_briefing, AutoFit.shown_text(_briefing), AutoFit.base_size(_briefing))) + 1.0)
 	title_need = clampf(title_need, float(TITLE_MIN_W), title_cap)
 	var want: int = mini(_goals.size(), int(CHIP_MAX[_mode]))
 	var n: int = want
-	var cw: float = float(CHIP_W[_mode])
 	# (P8-H) 보상 미리보기: 제목 · 미션 줄이 **지금 글자 크기 그대로** 한 줄이고 목표 칩도 다 들어갈 때만 — 글이 먼저다(값은 미션 패널에도 있다)
 	var reward_w: float = _reward_width()
 	reward_slot.visible = false
 	if reward_w > 0.0:
 		_set_chip_count(n)
-		for c: Button in _chips:
-			cw = maxf(cw, ceilf(AutoFit.min_width(c)))
-		var chips_need: float = (cw + g) * float(n)
+		var chips_need: float = _chips_width() + (g if n > 0 else 0.0)
 		var w0: float = minf(avail - chips_need, title_cap)                         # 미리보기가 없을 때 · 있을 때 제목 블록 너비
 		var w1: float = minf(avail - chips_need - reward_w - g, title_cap)
 		if w1 >= title_need - 0.5 and w1 >= minf(_title_full_width(), w0) - 0.5:
@@ -503,14 +531,11 @@ func relayout() -> void:
 			_place(reward_slot, x_right, y, reward_w, h)
 	while true:
 		_set_chip_count(n)
-		cw = float(CHIP_W[_mode])
-		for c: Button in _chips:
-			cw = maxf(cw, ceilf(AutoFit.min_width(c)))
-		var need: float = (cw * float(n) + g * float(n - 1) + g) if n > 0 else 0.0
+		var need: float = _chips_width() + g if n > 0 else 0.0
 		if n <= 1 or title_need + need <= avail + 0.5:
 			break
 		n -= 1
-	var chips_w: float = (cw * float(n) + g * float(n - 1)) if n > 0 else 0.0
+	var chips_w: float = _chips_width()
 	var title_w: float = minf(avail - (chips_w + g if n > 0 else 0.0), title_cap)
 	if title_w < float(TITLE_MIN_W):
 		_layout_ok = false
@@ -521,15 +546,17 @@ func relayout() -> void:
 	var cx: float = title_x + title_w + g
 	_chips_box.position = Vector2(cx, y)
 	_chips_box.size = Vector2(chips_w, h)
+	var chip_x: float = 0.0
 	for i: int in range(n):
-		_place(_chips[i], float(i) * (cw + g), 0.0, cw, h)
+		_place(_chips[i], chip_x, 0.0, _chip_width(i), h)
+		chip_x += _chips[i].size.x + g
 	if n > 0 and cx + chips_w > x_right - g + 0.5:
 		_layout_ok = false
 	for b: Button in [mission_button, guide_button]:
 		if not AutoFit.fit_button(b):
 			_layout_ok = false
-	for c: Button in _chips:
-		if not AutoFit.fit_button(c):
+	for i: int in range(n):
+		if not _fit_chip(i):
 			_layout_ok = false
 	if not _fit_title_block(title_w, bar_h):
 		_layout_ok = false
@@ -623,7 +650,7 @@ func _on_chip_blur(chip: Button) -> void:
 
 
 ## 제목 블록(§4.3·§4.4 — 1줄 스테이지 제목 + 2줄 미션 한 줄): ① 제목·미션 모두 1줄(100 % → 85 %) ② 안 되면 미션을 두 줄로 줄바꿈(블록 높이 안,
-## 제목도 85 %까지) ③ 그래도 안 되면 Compact는 미션 줄을 말줄임(…) — WF-06 §3 Compact 그림이 그렇다, 전문은 📜 미션 패널(P4) — Regular는 넘침(false).
+## 제목도 85 %까지) ③ 그래도 안 되면 Compact는 미션 줄을 말줄임(…) + 누르면 전문(B18), Regular는 넘침(false).
 func _fit_title_block(w: float, h: float) -> bool:
 	_briefing.set_meta(&"ellipsis_by_design", false)
 	_briefing.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -780,7 +807,7 @@ func _set_chip_count(shown: int, force: bool = false) -> void:
 		var c: Button = UiBuild.button("", &"ChipButton")
 		c.name = "Goal%d" % i
 		c.clip_text = true
-		c.add_theme_constant_override("icon_max_width", ICON_PX - 8)
+		c.add_theme_constant_override("icon_max_width", CHIP_ICON_PX)
 		c.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		c.pressed.connect(press_goal_chip.bind(i))
 		c.focus_exited.connect(_on_chip_blur.bind(c))
@@ -906,12 +933,78 @@ func _is_motion_reduced() -> bool:
 	return _services != null and _services.settings != null and bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 
 
+## (0.5.0) 칩 i의 가장 넓은 글("+n" 칩 = 그 글)
+func _widest_of(i: int) -> String:
+	return _chips[i].text if _is_more_chip(i) else widest_text(_goals[i])
+
+
+func _is_more_chip(i: int) -> bool:
+	return i == _chips.size() - 1 and _goals.size() > _chips.size()
+
+
+## 칩에서 글자가 아닌 몫 — 그림은 언제나 있다고 본다("+n" 칩도 다 이루면 ✔가 붙는다)
+func _chip_chrome(c: Button) -> float:
+	var box: StyleBox = c.get_theme_stylebox(&"normal")
+	var pad: float = box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) if box != null else 0.0
+	return pad + float(SLIM_CHIP_ICON_PX if _slim else CHIP_ICON_PX) + float(c.get_theme_constant(&"h_separation"))
+
+
+## 칩 i의 너비 = 정본 칸, 가장 넓은 글이 85 % 글자로도 안 들어가면 그만큼. 그림을 작게 그릴 때는 글이 드는 만큼만(누를 곳 64 아래로는 안 간다)
+func _chip_width(i: int) -> float:
+	var c: Button = _chips[i]
+	var need: float = ceilf(_chip_chrome(c) + AutoFit.text_width(c, _widest_of(i), AutoFit.min_size(AutoFit.base_size(c)))) + 1.0
+	return maxf(float(ITEM_H if _slim else int(CHIP_W[_mode])), need)
+
+
+## 지금 칩들이 차지하는 너비(사이 간격까지)
+func _chips_width() -> float:
+	var out: float = 0.0
+	for i: int in range(_chips.size()):
+		out += _chip_width(i) + (float(GAP[_mode]) if i > 0 else 0.0)
+	return out
+
+
+func _set_slim(on: bool) -> void:
+	_slim = on
+	for b: Button in [mission_button, guide_button]:
+		b.add_theme_constant_override("icon_max_width", SLIM_ICON_PX if on else ICON_PX)
+		b.add_theme_constant_override("h_separation", SLIM_GAP if on else UiTokens.GAP_S)
+	for c: Button in _chips:
+		c.add_theme_constant_override("icon_max_width", SLIM_CHIP_ICON_PX if on else CHIP_ICON_PX)
+
+
+## Compact에서 목표 칩을 다 두고도 미션 줄이 한 줄(가장 작은 글자)로 들어가는가
+func _is_briefing_beside_chips() -> bool:
+	_set_chip_count(mini(_goals.size(), int(CHIP_MAX[_mode])))
+	var right: float = maxf(float(GUIDE_W[_mode]), ceilf(AutoFit.min_width(guide_button))) + maxf(float(MISSION_W[_mode]), ceilf(AutoFit.min_width(mission_button)))
+	var room: float = size.x - 2.0 * float(MARGIN[_mode]) - float(ITEM_H) - right - _chips_width() - float(GAP[_mode]) * (4.0 if not _chips.is_empty() else 3.0)
+	return AutoFit.text_width(_briefing, AutoFit.shown_text(_briefing), AutoFit.min_size(AutoFit.base_size(_briefing))) <= room
+
+
+## 칩의 글자 크기를 가장 넓은 글로 정한다 — 달리는 동안 숫자가 자라도 크기 · 칸이 그대로
+func _fit_chip(i: int) -> bool:
+	var c: Button = _chips[i]
+	var base: int = AutoFit.base_size(c)
+	var lo: int = AutoFit.min_size(base)
+	var room: float = c.size.x - _chip_chrome(c)
+	var px: int = base
+	while px > lo and AutoFit.text_width(c, _widest_of(i), px) > room + 0.5:
+		px = maxi(lo, px - AutoFit.STEP_PX)
+	if px == base:
+		c.remove_theme_font_size_override(&"font_size")
+	else:
+		c.add_theme_font_size_override(&"font_size", px)
+	var ok: bool = AutoFit.text_width(c, _widest_of(i), px) <= room + 0.5
+	c.set_meta(AutoFit.META_OK, ok)
+	c.set_meta(AutoFit.META_SIZE, px)
+	return ok
+
+
 func _render_chip(i: int) -> void:
 	if i < 0 or i >= _chips.size():
 		return
 	var c: Button = _chips[i]
-	var last_more: bool = i == _chips.size() - 1 and _goals.size() > _chips.size()
-	if last_more:
+	if _is_more_chip(i):
 		c.icon = _icon(DONE_ICON) if is_chip_done(i) else null
 		c.text = tr("core.ui.goal.more").format({"n": _goals.size() - _chips.size() + 1})
 		c.tooltip_text = ""

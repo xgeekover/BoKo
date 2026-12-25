@@ -40,6 +40,9 @@ extends Control
 ## **(D-193 검토)** 숫자를 세는 동안 카드가 자라 옆 카드를 다음 줄(잘린 곳)로 밀지 않는다 — 숫자 칸은 처음부터 **끝 값의 폭**(_fix_counts). 레벨 배너는 제목과 섞이지
 ##   않고 제목 줄 오른쪽 끝 제자리(TitleLine — 자리가 없으면 제목 아래 한 줄). 1280×720에서 넘치면 먼저 촘촘한 배치(_tighten — 카드를 한 줄에 더 많이, 모자라면 별도 조금 작게),
 ##   그래도 넘칠 때만 넘김(넘김 막대가 늘 보인다). 셈이 시작되기 전(처음 몇 틀)에 끝난다.
+## **(0.5.0 검토)** 출시 콘텐츠에서 나올 수 있는 가장 큰 보상 = 카드 여덟(마지막 스테이지를 모두 별 셋으로: 코인 · XP · 꾸미기 셋 · 배지 셋) + 레벨 배너 + 격려 한 줄 + 🎬 단추 — 1280×720에서 두 단계로는
+##   넘쳤다(보통 글자 7~39 px, 큰 글자 54~91 px — 둘째 카드 줄이 실처럼 잘림). 셋째 단계 = 별 옆에 기준 글 · 격려를 비교 줄에 이어서(또는 🎬 단추 옆에 두 줄로) → ko · en · 큰 글자 모두 넘기지 않는다.
+##   그래도 넘치는 것(의사 로케일 · 새 모듈)은 카드 줄을 가늘게 자르지 않고(반 가까이 보이거나 아예 그 줄 앞에서 끊음) 아래 끝에 "더 있음" 화살표(MoreBelow)를 띄운다 — 끝까지 넘기면 사라진다.
 
 const STAR_SEC: float = 0.4
 const COUNT_SEC: float = 0.6
@@ -57,7 +60,9 @@ const TIGHT: Dictionary = {"regular": {"modal": 1480.0, "card": 236.0, "icon": 5
 		"compact": {"modal": 1168.0, "card": 188.0, "icon": 44.0, "star": 60.0}}
 const TIGHT_GAP: int = 4
 const TIGHT_PAD: float = 8.0                 # 카드 · 별 무대 안쪽 위아래 여백
-const TIGHT_STEPS: int = 2                   # 1 = 카드를 촘촘히(한 줄에 더 많이) · 2 = 별 · 줄 사이도 줄임
+const TIGHT_STEPS: int = 3                   # 1 = 카드를 촘촘히(한 줄에 더 많이) · 2 = 별 · 줄 사이도 줄임 · 3 = 별 옆에 글, 격려는 비교 줄에 이어서
+const TIGHT_EDGE: float = 10.0               # 셋째 단계: 카드 안쪽 · 화면과 카드 사이의 위아래 여백을 저마다 이만큼 줄인다
+const ROW_SHOWN_MIN: float = 0.45            # 넘칠 때 카드 한 줄이 이만큼은 보이거나 아예 안 보인다
 const UNLOCK_CARDS: Dictionary = {"regular": 3, "compact": 2}   # 넘치는 것은 마지막 카드에 "+n"(한 줄에 카드 4~5장 — Compact 높이 안에)
 const BUTTON_H: float = 88.0
 const BUTTON_W: float = 240.0
@@ -185,6 +190,7 @@ var _coins_announced: bool = false              # 코인 소리를 냈는가(한
 var _tight: int = 0                             # (D-193 검토) 촘촘한 배치 단계(0 = 보통)
 var _settling: bool = false
 var _notes: Array[Control] = []                 # 최고 기록 · 격려 · 새 섬 · 도전 한 줄들
+var _more: Control = null                       # (0.5.0) "더 있음" 화살표(몸통이 넘칠 때만)
 var _replay_button: Button = null               # (P6-CS — CR-ED-6) 🎬 보여 주기
 
 
@@ -343,14 +349,68 @@ func _tighten(step: int) -> void:
 		for n: Node in cards.get_children():
 			_slim_card(n as PanelContainer, look)
 		return
+	if step == 3:
+		_lay_stars_beside_text()
+		_join_how(content)
+		var box: StyleBox = _modal_card.get_theme_stylebox(&"panel").duplicate() as StyleBox
+		box.content_margin_top -= TIGHT_EDGE
+		box.content_margin_bottom -= TIGHT_EDGE
+		_modal_card.add_theme_stylebox_override(&"panel", box)
+		return
 	content.add_theme_constant_override(&"separation", TIGHT_GAP)
 	for i: int in range(_stars.size()):
 		var px: float = float(look["star"])
 		_stars[i].custom_minimum_size = Vector2(roundf(px * (STAR_MID if i == 1 else 1.0)), roundf(px * STAR_MID))
-		(_stars[i].get_parent() as VBoxContainer).add_theme_constant_override(&"separation", 0)
+		(_stars[i].get_parent() as BoxContainer).add_theme_constant_override(&"separation", 0)
 	_slim_box(content.find_child("StarStage", true, false) as PanelContainer, 0.0, -1.0)
 	if _replay_button != null:
 		_replay_button.custom_minimum_size.y = float(UiTokens.TARGET_MIN)
+
+
+## (0.5.0) 별 칸을 눕힌다: 별 옆에 기준 글(칸 폭은 그대로 — 글이 짧으면 별과 함께 칸 가운데, 길면 별 옆에서 줄바꿈)
+func _lay_stars_beside_text() -> void:
+	for star: TextureRect in _stars:
+		var col := star.get_parent() as BoxContainer
+		var lab := col.get_node(^"Criterion") as Label
+		var room: float = lab.custom_minimum_size.x - star.custom_minimum_size.x - float(UiTokens.GAP_S)
+		col.custom_minimum_size.x = lab.custom_minimum_size.x
+		col.vertical = false
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override(&"separation", UiTokens.GAP_S)
+		star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		lab.custom_minimum_size.x = minf(room, ceilf(AutoFit.text_width(lab, lab.text, lab.get_theme_font_size(&"font_size"))) + 2.0)
+
+
+## (0.5.0) 격려 글을 블록 · 걸음 비교와 함께: 모두 한 줄에 들어가면 그 줄 끝에 이어서, 아니면 비교 아래에 쌓아 🎬 단추 옆에(단추 높이 안에 두 줄이 든다)
+func _join_how(content: VBoxContainer) -> void:
+	var how := content.get_node_or_null(^"How") as HFlowContainer
+	var notes := content.get_node_or_null(^"Notes") as HFlowContainer
+	if how == null or notes == null:
+		return
+	var room: float = _modal_card.custom_minimum_size.x - 2.0 * UiTokens.GAP_XL - 2.0 * UiTokens.GAP_M
+	var gap: float = float(UiTokens.GAP_L)
+	var wide: float = -gap
+	for c: Node in how.get_children() + notes.get_children():
+		wide += (c as Control).get_combined_minimum_size().x + gap
+		(c as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if wide <= room:
+		for n: Node in notes.get_children():
+			n.reparent(how, false)
+		notes.queue_free()
+		return
+	var stats := how.get_node_or_null(^"Stats") as Control
+	if _replay_button == null or stats == null:
+		return
+	var lines: VBoxContainer = UiBuild.vbox(TIGHT_GAP)
+	lines.name = "HowLines"
+	lines.custom_minimum_size.x = room - _replay_button.get_combined_minimum_size().x - gap
+	lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	how.add_child(lines)
+	how.move_child(lines, 0)
+	stats.reparent(lines, false)
+	notes.reparent(lines, false)
 
 
 ## 촘촘한 배치의 모달 폭 — 화면이 작아지면 함께 줄어든다
@@ -426,13 +486,48 @@ func _clamp_body() -> void:
 	var content: Control = _body.get_child(0) as Control
 	var avail: float = _body_room()
 	var full: float = content.get_combined_minimum_size().y
-	_body.custom_minimum_size.y = maxf(0.0, full if full <= avail else _cut_above_pressable(content, avail))
+	_body.custom_minimum_size.y = maxf(0.0, full if full <= avail else _cut_between_cards(content, _cut_above_pressable(content, avail)))
 	_body.clip_contents = full > avail                      # 다 보이면 자르지 않는다 — 카드 그림자가 끝에서 끊기지 않게
+	_show_more.call_deferred()
+
+
+## (0.5.0) 넘칠 때 아래 끝(h)이 카드 줄을 가늘게(ROW_SHOWN_MIN 아래로) 자르면 그 줄 앞에서 끊는다. 줄 = 흐름 줄이 놓은 카드들의 실제 자리
+func _cut_between_cards(content: Control, h: float) -> float:
+	var cards: Control = content.get_node_or_null(^"Cards") as Control
+	if cards == null:
+		return h
+	for c: Node in cards.get_children():
+		var top: float = cards.position.y + (c as Control).position.y
+		var shown: float = h - top
+		if top > 0.0 and shown > 0.0 and shown < (c as Control).size.y * ROW_SHOWN_MIN:
+			return top - float(cards.get_theme_constant(&"v_separation")) * 0.5
+	return h
+
+
+## (0.5.0) 아래에 더 있으면 몸통 아래 끝 가운데에 화살표(누르는 것이 아니다 — 넘김은 휠 · 막대). 끝까지 넘기면 사라진다
+func _show_more() -> void:
+	if _body == null or not is_inside_tree():
+		return
+	var bar: VScrollBar = _body.get_v_scroll_bar()
+	var below: bool = bar.visible and bar.value < bar.max_value - bar.page - 8.0
+	if below and _more == null:
+		_more = RoundBadge.with_icon(load(ICON_EDITOR + "down.svg") as Texture2D, float(UiTokens.TARGET_MIN) * 0.75, &"paper_sky", &"line", 0.6)
+		_more.name = "MoreBelow"
+		_more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_more.top_level = true
+		_body.add_child(_more, false, Node.INTERNAL_MODE_BACK)
+		bar.value_changed.connect(func(_v: float) -> void: _show_more())
+	if _more == null:
+		return
+	_more.visible = below
+	_more.size = _more.custom_minimum_size
+	var box: Rect2 = _body.get_global_rect()
+	_more.global_position = Vector2(box.get_center().x, box.end.y) - _more.size * Vector2(0.5, 0.6)
 
 
 ## 몸통이 쓸 수 있는 높이 = 화면 − 바깥 여백 − 카드 안 여백 · 옆면 − 단추 줄
 func _body_room() -> float:
-	return get_viewport_rect().size.y - 4.0 * float(UiTokens.GAP_L) - BUTTON_H - float(UiTokens.GAP_M + UiTokens.LIP) - 2.0
+	return get_viewport_rect().size.y - 4.0 * float(UiTokens.GAP_L) - BUTTON_H - float(UiTokens.GAP_M + UiTokens.LIP) - 2.0 + (4.0 * TIGHT_EDGE if _tight >= 3 else 0.0)
 
 
 ## (Core 0.3.2 BUG-0092) 몸통이 넘칠 때 아래 끝(한도 h)이 누를 것이 든 줄(🎬 다시 보기 등)을 가로지르면 그 줄 위에서 끊는다 — 단추가 몇 px만
@@ -611,7 +706,9 @@ func _stars_row(px: float, inner_w: float) -> Control:
 	var criteria: Array[Dictionary] = star_criteria(_stage)
 	var keys: Array = []
 	for i: int in range(3):
-		var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+		var col := BoxContainer.new()                        # 세워 놓은 상자 — 카드가 많으면 눕힌다(_lay_stars_beside_text)
+		col.vertical = true
+		col.add_theme_constant_override(&"separation", UiTokens.GAP_S)
 		col.name = "Star%d" % (i + 1)
 		var tex := TextureRect.new()
 		tex.name = "Icon"

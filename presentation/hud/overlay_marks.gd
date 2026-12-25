@@ -32,6 +32,9 @@ extends Control
 ##   (색종이와 같은 까닭 — §6.11) 도는 동안만 다시 그린다. 움직임 줄이기 = 같은 시간 동안 멈춘 그림(§7.7 "색종이·반짝이 → 정지 반짝이 그림").
 ## (P8-M — BUG-0133 · §6.9) **경고 칸 테두리** show_warning_cells: 그 타일의 네 변을 따라 두른 **네모**(노랑 + 잉크 바깥 선). 실패 고리(주황 원 + 그림) · 목표 반짝(원 + 별 넷) ·
 ##   힌트(점선 원) · 구름 예고(점선 네모)와 모양이 다르다. 나타날 때 한 번 커졌다 앉고(WARN_POP_SEC — 움직임 줄이기 = 처음부터 제 크기) 그 뒤는 멈춰 있다. 언제 지우는지는 BoardOverlay.
+## (0.5.0 검토) **보코를 덮지 않는다**: 표시는 3D 그림 위에 그려지므로 보코 발밑의 고리 · 구슬 · 번호가 얼굴과 몸을 가렸다. set_body(보코가 그려지는 자리를 돌려주는 함수 — 원 몇 개)를 받아
+##   ① 고리 · 점선 네모는 보코와 겹치는 곳만 끊는다(보코 뒤로 지나가는 것처럼 — 발 앞쪽 반원은 남는다) ② 박자 구슬은 보코에 닿으면 보코 반대쪽(제 구름이면 발 아래) 반원으로 모인다
+##   (차례 = 여전히 시계 방향, 크기 · 모양 그대로) ③ 발자국 번호는 칸 가운데가 막히면 비어 있는 귀퉁이로 비킨다 ④ 실패 고리의 그림은 보코 옆으로. 보코가 없는 칸은 예전 그대로다.
 ## (P8-H) set_hold(소개 카메라가 움직이는 중인가) = 참인 동안 아무것도 그리지 않는다(칸 자리가 프레임마다 바뀐다 — 끝나면 BoardOverlay가 다시 그리게 한다).
 
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
@@ -39,6 +42,13 @@ const NUMBER_ALPHA: float = 0.55         # (D-142) 발자국 번호 불투명도
 const NUMBER_OUTLINE: int = 4            # (D-142) 발자국 번호 종이색 테두리 굵기(px) — 어느 칸 색 위에서도 숫자가 읽히게
 const RING_RATIO: float = 0.45            # 반지름 = 칸 한 변 × 0.45(지름 0.9칸)
 const MIN_RING_R: float = 16.0
+const RING_ICON: float = 40.0             # 실패 고리 옆 그림(까닭)
+const RING_BAND: float = 6.0              # 실패 고리의 바깥 반 두께(종이 띠까지)
+const ARC_STEPS: int = 48                 # (0.5.0) 보코에 막힌 고리를 끊는 눈금(한 바퀴)
+const ARC_HALF: float = 1.35              # 막힌 구슬이 모이는 반원의 반쪽(라디안 — 약 77도)
+const BEAD_R: float = 10.0
+## (0.5.0) 번호가 비켜 설 자리(칸 가운데에서) — 앞 묶음부터, 묶음 안에서는 다른 번호 칸에서 먼 쪽. 발 앞이 먼저다(옆 · 뒤에는 방향 화살표와 이웃 칸이 있다)
+const NUMBER_SPOTS: Array[Array] = [[Vector2(-1, 1), Vector2(1, 1)], [Vector2(0, 1)], [Vector2(-1, 0), Vector2(1, 0)], [Vector2(-1, -1), Vector2(1, -1)]]
 
 var _projector: Callable = Callable()     # func(cell: Vector2i) -> Vector2(오버레이 로컬). 못 구하면 Vector2(-1, -1) 같은 밖 좌표
 var _path: Array[Dictionary] = []         # {cell, n}
@@ -87,6 +97,10 @@ var _warn_scale: float = 1.0
 var _warn_tween: Tween = null
 var _corners: Callable = Callable()       # func(cell: Vector2i) -> PackedVector2Array(타일 윗면 네 꼭짓점 — 못 구하면 빈 배열)
 var _bursts: Array[Burst] = []            # (P8-M) 도는 중인 연기 · 반짝
+var _body: Callable = Callable()          # (0.5.0) func() -> Array[Vector3] — 보코가 그려지는 자리: 원(x, y, 반지름) 몇 개. 모르면 빈 목록
+var _boko: Array[Vector3] = []            # 지금 그리기의 그 값
+var _taken: Array[Rect2] = []             # 지금 그리기에서 번호가 비켜야 하는 것(구슬 · ⏳ · 고리 그림)
+var _drawn: Array[Dictionary] = []        # (시험 · 진단) 지난 _draw의 {kind: number·bead·hourglass·ring_icon·ring, cell, rect | points}
 var _drawn_clouds: int = 0                # (P8-H 시험) 지난 _draw가 그린 구름 표시 수
 
 
@@ -367,6 +381,17 @@ func set_corner_projector(corners: Callable) -> void:
 	queue_redraw()
 
 
+## (0.5.0) 보코가 그려지는 자리(오버레이 좌표의 원 몇 개 — BoardOverlay가 붙은 보드의 실제 보코로 잰다). 빈 Callable = 모름(아무것도 비키지 않는다)
+func set_body(body: Callable) -> void:
+	_body = body
+	queue_redraw()
+
+
+## 지난 그리기에서 그린 번호 · 구슬 · 고리의 자리(시험 · 진단)
+func drawn_marks(kind: StringName = &"") -> Array[Dictionary]:
+	return _drawn.filter(func(d: Dictionary) -> bool: return kind == &"" or d["kind"] == kind)
+
+
 ## 경고가 가리키는 칸에 노란 테두리(빈 목록 = 지움)
 func show_warning_cells(cells: Array[Vector2i]) -> void:
 	_kill(_warn_tween)
@@ -577,10 +602,13 @@ func cell_px(cell: Vector2i) -> float:
 
 func _draw() -> void:
 	_drawn_clouds = 0
+	_drawn.clear()
+	_taken.clear()
 	if not _projector.is_valid() or is_held():
 		return
 	_ink = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감) — 이 그리기 동안 쓴다
 	_paper = BlockView.pal(self, &"paper")
+	_boko.assign(_body.call() as Array if _body.is_valid() else [])
 	var b: CanvasBatch = _batch
 	b.clear()
 	var icons: Array = []                          # [텍스처, 사각형] — 구름 ⏳(구름 그림 위)
@@ -596,9 +624,11 @@ func _draw() -> void:
 	for cell: Vector2i in _hint_cells:
 		var p: Variant = cell_point(cell)
 		if p != null:
-			var r: float = maxf(MIN_RING_R, cell_px(cell) * RING_RATIO)
-			b.put(CanvasBatch.dashed(r, 16, 6, 5.0), p as Vector2, BlockView.pal(self, &"glow_star"))
+			_dashed_ring(b, p as Vector2, ring_radius(cell), 5.0, BlockView.pal(self, &"glow_star"))
 	b.draw_into(self)
+	for ring: Vector2i in _rings:                  # 고리의 그림 자리는 번호보다 먼저 정한다(번호가 비킨다)
+		if _ring_icon != null and cell_point(ring) != null:
+			_note(&"ring_icon", ring, ring_icon_rect(ring), true)
 	var texts: Array = []                          # [자리, 글] — 발자국 번호(원판 없음 — D-142)
 	var fs: int = UiTokens.FONT_CAPTION
 	if _font != null:
@@ -608,7 +638,9 @@ func _draw() -> void:
 				continue
 			var txt: String = str(int(item["n"]))
 			var w: float = _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			texts.append([(p2 as Vector2) + Vector2(-w * 0.5, fs * 0.35), txt])
+			var at: Vector2 = _number_spot(p2 as Vector2, item["cell"] as Vector2i, Vector2(w, fs * 0.75))
+			_note(&"number", item["cell"] as Vector2i, Rect2(at - Vector2(w, fs * 0.75) * 0.5, Vector2(w, fs * 0.75)), false)
+			texts.append([at + Vector2(-w * 0.5, fs * 0.35), txt])
 	var na: float = path_number_alpha()
 	for t: Array in texts:                         # 테두리를 모두 먼저 — 이웃 번호의 테두리가 숫자를 덮지 않게
 		draw_string_outline(_font, t[0] as Vector2, String(t[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, NUMBER_OUTLINE, Color(_paper, na))
@@ -621,15 +653,178 @@ func _draw() -> void:
 		if p3 == null:
 			continue
 		var c: Vector2 = p3 as Vector2
-		var rr: float = maxf(MIN_RING_R, cell_px(cell2) * RING_RATIO)
-		b.put(CanvasBatch.band(rr + 2.0, 0.0, TAU, 40, 8.0, true), c, _paper)
-		b.put(CanvasBatch.band(rr, 0.0, TAU, 40, 5.0, true), c, BlockView.pal(self, &"oops_line"))
+		var rr: float = _open_radius(c, ring_radius(cell2))
+		_ring(b, c, rr + 2.0, 8.0, _paper)
+		_ring(b, c, rr, 5.0, BlockView.pal(self, &"oops_line"), cell2)
 		if _ring_icon != null:
-			var s: float = 40.0
-			ring_icons.append(Rect2(c + Vector2(rr * 0.6, -rr * 0.6 - s), Vector2(s, s)))
+			ring_icons.append(ring_icon_rect(cell2))
 	b.draw_into(self)
 	for rect: Rect2 in ring_icons:
 		draw_texture_rect(_ring_icon, rect, false)
+
+
+func _note(kind: StringName, cell: Vector2i, rect: Rect2, take: bool) -> void:
+	_drawn.append({"kind": kind, "cell": cell, "rect": rect})
+	if take:
+		_taken.append(rect)
+
+
+## 그 칸의 실패 · 힌트 고리 반지름
+func ring_radius(cell: Vector2i) -> float:
+	return maxf(MIN_RING_R, cell_px(cell) * RING_RATIO)
+
+
+## (0.5.0) 실패 고리 옆 그림의 자리 — 고리 오른쪽 위. 보코가 그 자리에 서 있으면 보코의 오른쪽 옆으로. 지나온 칸의 번호를 덮게 되면 왼쪽 위
+func ring_icon_rect(cell: Vector2i) -> Rect2:
+	var c: Vector2 = cell_point(cell) as Vector2
+	var rr: float = ring_radius(cell)
+	var first := Rect2()
+	for side: float in [1.0, -1.0]:
+		var mid: Vector2 = c + Vector2(side * (rr * 0.6 + RING_ICON * 0.5), -rr * 0.6 - RING_ICON * 0.5)
+		for k: Vector3 in _boko:
+			if _hits_boko(Rect2(mid - Vector2(RING_ICON, RING_ICON) * 0.5, Vector2(RING_ICON, RING_ICON))):
+				mid.x = maxf(mid.x, k.x + k.z + RING_ICON * 0.5) if side > 0.0 else minf(mid.x, k.x - k.z - RING_ICON * 0.5)
+		var out := Rect2(mid - Vector2(RING_ICON, RING_ICON) * 0.5, Vector2(RING_ICON, RING_ICON))
+		if side > 0.0:
+			first = out
+		if not _covers_number(out, cell) and Rect2(Vector2.ZERO, size).encloses(out):
+			return out
+	return first
+
+
+## 이 사각형이 (cell이 아닌) 지나온 칸의 번호를 덮는가
+func _covers_number(r: Rect2, cell: Vector2i) -> bool:
+	for item: Dictionary in _path:
+		var p: Variant = cell_point(item["cell"] as Vector2i)
+		if item["cell"] != cell and p != null and r.grow(-4.0).has_point(p as Vector2):
+			return true
+	return false
+
+
+## 점 p(둘레 grow px)가 보코의 그림에 닿는가
+func _on_boko(p: Vector2, grow: float) -> bool:
+	for k: Vector3 in _boko:
+		if p.distance_to(Vector2(k.x, k.y)) < k.z + grow:
+			return true
+	return false
+
+
+func _hits_boko(r: Rect2) -> bool:
+	for k: Vector3 in _boko:
+		if Vector2(k.x, k.y).distance_to(Vector2(k.x, k.y).clamp(r.position, r.end)) < k.z:
+			return true
+	return false
+
+
+## (0.5.0) 고리(반지름 r · 두께 width) — 보코와 겹치는 눈금은 뺀 호들로. cell을 주면 그린 점을 적어 둔다(시험)
+func _ring(b: CanvasBatch, c: Vector2, r: float, width: float, color: Color, cell: Vector2i = Vector2i(-1, -1)) -> void:
+	var points := PackedVector2Array()
+	var open: Array[bool] = []
+	var all_open: bool = true
+	for i: int in range(ARC_STEPS):
+		var mid: Vector2 = c + Vector2.from_angle(TAU * (float(i) + 0.5) / float(ARC_STEPS)) * r
+		open.append(not _on_boko(mid, width * 0.5))
+		all_open = all_open and open[i]
+		if open[i]:
+			points.append(mid)
+	if cell != Vector2i(-1, -1):
+		_drawn.append({"kind": &"ring", "cell": cell, "points": points})
+	if all_open:
+		b.put(CanvasBatch.band(r, 0.0, TAU, 40, width, true), c, color)
+		return
+	for i: int in range(ARC_STEPS):                    # 열린 눈금이 이어진 만큼을 호 하나로
+		if not open[i] or open[(i + ARC_STEPS - 1) % ARC_STEPS]:
+			continue
+		var n: int = 0
+		while open[(i + n) % ARC_STEPS]:
+			n += 1
+		b.put(CanvasBatch.band(r, TAU * float(i) / float(ARC_STEPS), TAU * float(i + n) / float(ARC_STEPS), n + 1, width, true), c, color)
+
+
+## (0.5.0) 고리의 3분의 1 넘게 남는 반지름 — 위에서 내려다보는 시점에서는 보코의 몸이 칸을 거의 덮어 제 크기의 고리가 다 끊긴다. 그때만 보코 둘레로 조금 키운다
+func _open_radius(c: Vector2, r: float) -> float:
+	var out: float = r
+	for _i: int in range(5):
+		var open: int = 0
+		for i: int in range(ARC_STEPS):
+			open += 0 if _on_boko(c + Vector2.from_angle(TAU * (float(i) + 0.5) / float(ARC_STEPS)) * out, RING_BAND) else 1
+		if open * 3 >= ARC_STEPS:
+			return out
+		out *= 1.1
+	return out
+
+
+## (0.5.0) 점선 고리 — 보코와 겹치는 토막은 뺀다
+func _dashed_ring(b: CanvasBatch, c: Vector2, r: float, width: float, color: Color) -> void:
+	if _boko.is_empty():
+		b.put(CanvasBatch.dashed(r, 16, 6, width), c, color)
+		return
+	for i: int in range(0, 16, 2):
+		var a0: float = TAU * float(i) / 16.0
+		var a1: float = TAU * float(i + 1) / 16.0
+		if not _on_boko(c + Vector2.from_angle((a0 + a1) * 0.5) * r, width * 0.5):
+			b.put(CanvasBatch.band(r, a0, a1, 6, width, true), c, color)
+
+
+## (0.5.0) 발자국 번호의 가운데 — 칸 가운데. 보코 · 구슬 · 고리 그림에 막히면 비어 있는 첫 자리(NUMBER_SPOTS). 가까운 자리가 모두 막히면(구름 위 — 구슬이 둘러섰다) 구슬 바깥, 발 바로 아래부터.
+## 어디도 없으면 칸 가운데
+func _number_spot(center: Vector2, cell: Vector2i, box: Vector2) -> Vector2:
+	if _is_free(Rect2(center - box * 0.5, box)):
+		return center
+	var near: float = ring_radius(cell) + RING_BAND
+	for away: float in [near, near + BEAD_R * 1.6]:
+		var groups: Array = NUMBER_SPOTS if away == near else [NUMBER_SPOTS[1], NUMBER_SPOTS[0], NUMBER_SPOTS[2], NUMBER_SPOTS[3]]
+		for group: Array in groups:
+			var best: Vector2 = Vector2.INF
+			var most: float = -INF
+			for spot: Vector2 in group:
+				var at: Vector2 = center + spot.normalized() * away + spot * box * 0.5
+				var gap: float = _gap_to_numbers(at, cell)
+				if _is_free(Rect2(at - box * 0.5, box)) and gap > most:
+					most = gap
+					best = at
+			if best != Vector2.INF:
+				return best
+	return center
+
+
+## 다른 번호 칸의 가운데까지 가장 가까운 거리
+func _gap_to_numbers(at: Vector2, cell: Vector2i) -> float:
+	var out: float = 1e6
+	for item: Dictionary in _path:
+		var p: Variant = cell_point(item["cell"] as Vector2i)
+		if item["cell"] != cell and p != null:
+			out = minf(out, at.distance_to(p as Vector2))
+	return out
+
+
+func _is_free(r: Rect2) -> bool:
+	return not _hits_boko(r.grow(1.0)) and not _taken.any(func(t: Rect2) -> bool: return t.intersects(r.grow(1.0)))
+
+
+## (0.5.0) 구슬 n개의 자리(at에서 본 방향 · 거리): 위에서 시계 방향 한 바퀴(반지름 ring). 하나라도 보코에 닿으면 보코 반대쪽 반원에 시계 방향으로 — 닿지 않을 때까지 조금씩 넓힌다
+func bead_layout(at: Vector2, n: int, ring: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var blocked: bool = false
+	for j: int in range(n):
+		out.append(Vector2.from_angle(-PI * 0.5 + TAU * float(j) / float(n)) * ring)          # 화면 y 아래 = 각 증가
+		blocked = blocked or _on_boko(at + out[j], BEAD_R)
+	if not blocked:
+		return out
+	var away := Vector2.ZERO                                              # 보코(원들의 가운데)에서 멀어지는 쪽
+	for k: Vector3 in _boko:
+		away += at - Vector2(k.x, k.y)
+	var mid: float = away.angle() if away.length() > 1.0 else PI * 0.5
+	var r: float = maxf(ring, 2.0 * BEAD_R * float(n - 1) / (2.0 * ARC_HALF))
+	for _i: int in range(10):
+		blocked = false
+		for j: int in range(n):
+			out[j] = Vector2.from_angle(mid + (0.0 if n == 1 else lerpf(-ARC_HALF, ARC_HALF, float(j) / float(n - 1)))) * r
+			blocked = blocked or _on_boko(at + out[j], BEAD_R)
+		if not blocked:
+			break
+		r *= 1.08
+	return out
 
 
 ## 박자 구슬·4상태 예고(§6.15) — 모양은 묶음 b에, ⏳ 아이콘은 icons에(묶음 뒤에 그린다)
@@ -658,16 +853,17 @@ func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
 				if _hourglass != null and not stood:
 					icons.append([_hourglass, Rect2(at + Vector2(half * 0.3, -half - 26.0), Vector2(28.0, 28.0))])
 			&"gone":
-				b.put(CanvasBatch.dashed(snappedf(half, 0.5), 16, 6, 5.0), at, Color(_ink, 0.6))
+				_dashed_ring(b, at, snappedf(half, 0.5), 5.0, Color(_ink, 0.6))
 			&"appearing":
-				b.put(CanvasBatch.band(snappedf(half, 0.5), 0.0, TAU, 32, 4.0, true), at, _ink)
+				_ring(b, at, snappedf(half, 0.5), 4.0, _ink)
 		var beads: Array = cm["beads"]
 		var n: int = beads.size()
 		var ring: float = half + 4.0                                        # 칸 안쪽 둘레(이웃 구름 구슬과 겹치지 않게)
+		var spots: PackedVector2Array = bead_layout(at, n, ring)
 		for j: int in range(n):
 			var bd: Dictionary = beads[j]
-			var ang: float = -PI * 0.5 + TAU * float(j) / float(n)          # 위에서 시계 방향(화면 y 아래 = 각 증가)
-			var bp: Vector2 = at + Vector2(cos(ang), sin(ang)) * ring
+			var bp: Vector2 = at + spots[j]
+			_note(&"bead", cell, Rect2(bp - Vector2(BEAD_R, BEAD_R), Vector2(BEAD_R, BEAD_R) * 2.0), true)
 			if bool(bd["solid"]):
 				b.put(bead_face, bp, _paper)
 				b.put(bead_edge, bp, _ink)
@@ -676,29 +872,32 @@ func _draw_clouds(b: CanvasBatch, icons: Array) -> void:
 			if bool(bd["current"]):
 				b.put(bead_now, bp, BlockView.pal(self, &"warn_yellow"))
 			if bool(bd["next"]):
-				var dir: Vector2 = Vector2(cos(ang), sin(ang))
+				var dir: Vector2 = spots[j].normalized()
 				var tip: Vector2 = bp + dir * 18.0
 				var side: Vector2 = Vector2(-dir.y, dir.x) * 6.0
 				b.triangle(tip, tip - dir * 10.0 + side, tip - dir * 10.0 - side, _ink)
 		if stood and _hourglass != null:                                     # (P8-H) 보코 발밑의 ⏳ — 구슬 위에(맨 나중에) 동그라미째 그린다
-			var fa: float = feet_angle(n)
-			var fp: Vector2 = at + Vector2(cos(fa), sin(fa)) * (ring + FEET_R) - Vector2(0.0, bounce_height())
+			var fp: Vector2 = at + feet_spot(spots) - Vector2(0.0, bounce_height())
+			_note(&"hourglass", cell, Rect2(at + feet_spot(spots) - Vector2(FEET_R, FEET_R), Vector2(FEET_R, FEET_R) * 2.0), true)
 			b.put(CanvasBatch.disc(FEET_R, 32, true), fp, _paper)
 			b.put(CanvasBatch.band(FEET_R, 0.0, TAU, 32, 3.0, true), fp, _ink)
 			icons.append([_hourglass, Rect2(fp - Vector2(14.0, 14.0), Vector2(28.0, 28.0))])
 
 
-## (P8-H) 발밑 ⏳의 방향(각 — 화면 아래 = PI/2): 이웃한 두 구슬의 가운데 가운데 바로 아래에 가장 가까운 것(구슬 · ▶를 덮지 않게). 구슬 n개 = 위에서 시계 방향
-static func feet_angle(n: int) -> float:
+## (P8-H) 발밑 ⏳의 자리(칸 가운데에서): 이웃한 두 구슬의 가운데 가운데 바로 아래에 가장 가까운 것, 구슬 바깥으로(구슬 · ▶를 덮지 않게). 구슬 = bead_layout
+static func feet_spot(beads: PackedVector2Array) -> Vector2:
 	var best: float = PI * 0.5
 	var off: float = INF
-	for j: int in range(maxi(1, n)):
-		var a: float = -PI * 0.5 + TAU * (float(j) + 0.5) / float(maxi(1, n))
-		var d: float = absf(wrapf(a - PI * 0.5, -PI, PI))
+	for j: int in range(beads.size()):
+		var a: Vector2 = beads[j]
+		var z: Vector2 = beads[(j + 1) % beads.size()]
+		var gap: float = wrapf(z.angle() - a.angle(), 0.0, TAU) if beads.size() > 1 else TAU
+		var mid: float = a.angle() + gap * 0.5
+		var d: float = absf(wrapf(mid - PI * 0.5, -PI, PI))
 		if d < off - 0.001:
 			off = d
-			best = a
-	return best
+			best = mid
+	return Vector2.from_angle(best) * ((beads[0].length() if not beads.is_empty() else 0.0) + FEET_R)
 
 
 ## (P8-H — BUG-0103) 목표 칸 반짝: 별빛 고리(잉크 테두리 — 어느 칸 색 위에서도) + 네 귀퉁이의 네 갈래 별
@@ -807,5 +1006,5 @@ func _dashed_rect(b: CanvasBatch, r: Rect2, color: Color) -> void:
 		var e: Vector2 = pts[i + 1]
 		var n: int = 6
 		for k: int in range(n):
-			if k % 2 == 0:
+			if k % 2 == 0 and not _on_boko(a.lerp(e, (float(k) + 0.5) / float(n)), 2.0):
 				b.line(a.lerp(e, float(k) / float(n)), a.lerp(e, float(k + 1) / float(n)), color, 3.0, true)

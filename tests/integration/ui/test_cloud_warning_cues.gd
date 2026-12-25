@@ -206,8 +206,9 @@ func test_reduced_motion_keeps_the_warning_without_the_bounce() -> void:
 
 ## 발밑 ⏳ 자리: 구슬 사이(구슬 · ▶를 덮지 않음)이면서 발 아래쪽 — 가능한 모든 박자 수
 func test_feet_hourglass_sits_between_beads_below_the_feet() -> void:
+	var marks: OverlayMarks = auto_free(OverlayMarks.new())
 	for n: int in range(2, 9):
-		var a: float = OverlayMarks.feet_angle(n)
+		var a: float = OverlayMarks.feet_spot(marks.bead_layout(Vector2.ZERO, n, 30.0)).angle()
 		assert_float(sin(a)).override_failure_message("%d beats: %.2f" % [n, a]).is_greater_equal(-0.001)
 		for j: int in range(n):
 			var bead: float = -PI * 0.5 + TAU * float(j) / float(n)
