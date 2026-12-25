@@ -266,6 +266,11 @@ func test_the_more_button_is_beside_the_scroll_bar() -> void:
 				var bar: VScrollBar = area.get_scroll().get_v_scroll_bar()
 				bars += 1 if bar.is_visible_in_tree() else 0
 				var edge: float = bar.get_global_rect().position.x if bar.is_visible_in_tree() else area.get_scroll().get_global_rect().end.x
+				var across: HScrollBar = area.get_scroll().get_h_scroll_bar()
+				var corner: Control = area.find_child("BarCorner", true, false) as Control
+				if corner.visible != (bar.visible and across.visible) or (corner.visible and not Rect2(bar.get_global_rect().position.x, across.get_global_rect().position.y,
+						bar.size.x, across.size.y).is_equal_approx(corner.get_global_rect())):
+					problems.append("%s %s %s: blocks show through the corner between the bars %s" % [stage_id, window, t, corner.get_global_rect()])
 				if area.more_button.get_global_rect().end.x > edge:
 					problems.append("%s %s %s: the button ends at %.0f, the bar starts at %.0f" % [stage_id, window, t, area.more_button.get_global_rect().end.x, edge])
 	assert_int(bars).override_failure_message("no stage had a scroll bar").is_greater(8)

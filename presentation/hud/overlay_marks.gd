@@ -47,7 +47,8 @@ const RING_BAND: float = 6.0              # 실패 고리의 바깥 반 두께(�
 const ARC_STEPS: int = 48                 # (0.5.0) 보코에 막힌 고리를 끊는 눈금(한 바퀴)
 const ARC_HALF: float = 1.35              # 막힌 구슬이 모이는 반원의 반쪽(라디안 — 약 77도)
 const BEAD_R: float = 10.0
-const NUMBER_SPOTS: Array[Vector2] = [Vector2(1, 1), Vector2(-1, 1), Vector2(1, 0), Vector2(-1, 0), Vector2(1, -1), Vector2(-1, -1), Vector2(0, 1)]
+## (0.5.0) 번호가 비켜 설 자리(칸 가운데에서) — 앞 묶음부터, 묶음 안에서는 다른 번호 칸에서 먼 쪽. 발 앞이 먼저다(옆 · 뒤에는 방향 화살표와 이웃 칸이 있다)
+const NUMBER_SPOTS: Array[Array] = [[Vector2(-1, 1), Vector2(1, 1)], [Vector2(0, 1)], [Vector2(-1, 0), Vector2(1, 0)], [Vector2(-1, -1), Vector2(1, -1)]]
 
 var _projector: Callable = Callable()     # func(cell: Vector2i) -> Vector2(오버레이 로컬). 못 구하면 Vector2(-1, -1) 같은 밖 좌표
 var _path: Array[Dictionary] = []         # {cell, n}
@@ -765,29 +766,36 @@ func _dashed_ring(b: CanvasBatch, c: Vector2, r: float, width: float, color: Col
 			b.put(CanvasBatch.band(r, a0, a1, 6, width, true), c, color)
 
 
-## (0.5.0) 발자국 번호의 가운데 — 칸 가운데. 보코 · 구슬 · 고리 그림에 막히면 비어 있는 귀퉁이 가운데 **다른 번호 칸에서 가장 먼** 곳(옆 칸의 번호로 읽히지 않게). 모두 막히면 칸 가운데
+## (0.5.0) 발자국 번호의 가운데 — 칸 가운데. 보코 · 구슬 · 고리 그림에 막히면 비어 있는 첫 자리(NUMBER_SPOTS). 가까운 자리가 모두 막히면(구름 위 — 구슬이 둘러섰다) 구슬 바깥, 발 바로 아래부터.
+## 어디도 없으면 칸 가운데
 func _number_spot(center: Vector2, cell: Vector2i, box: Vector2) -> Vector2:
 	if _is_free(Rect2(center - box * 0.5, box)):
 		return center
-	var best: Vector2 = center
-	var most: float = -INF
-	for i: int in range(NUMBER_SPOTS.size() * 2):
-		if i == NUMBER_SPOTS.size() and most > -INF:
-			break                                      # 가까운 귀퉁이가 있으면 먼 귀퉁이(구슬 바깥)는 보지 않는다
-		var spot: Vector2 = NUMBER_SPOTS[i % NUMBER_SPOTS.size()]
-		var away: float = ring_radius(cell) + RING_BAND + (0.0 if i < NUMBER_SPOTS.size() else BEAD_R * 1.6)
-		var at: Vector2 = center + spot.normalized() * away + spot * box * 0.5
-		if not _is_free(Rect2(at - box * 0.5, box)):
-			continue
-		var gap: float = 2.0 * cell_px(cell)
-		for item: Dictionary in _path:
-			var p: Variant = cell_point(item["cell"] as Vector2i)
-			if item["cell"] != cell and p != null:
-				gap = minf(gap, at.distance_to(p as Vector2))
-		if gap > most + 2.0:                          # 비슷하면 앞의 것(아래쪽 귀퉁이)
-			most = gap
-			best = at
-	return best
+	var near: float = ring_radius(cell) + RING_BAND
+	for away: float in [near, near + BEAD_R * 1.6]:
+		var groups: Array = NUMBER_SPOTS if away == near else [NUMBER_SPOTS[1], NUMBER_SPOTS[0], NUMBER_SPOTS[2], NUMBER_SPOTS[3]]
+		for group: Array in groups:
+			var best: Vector2 = Vector2.INF
+			var most: float = -INF
+			for spot: Vector2 in group:
+				var at: Vector2 = center + spot.normalized() * away + spot * box * 0.5
+				var gap: float = _gap_to_numbers(at, cell)
+				if _is_free(Rect2(at - box * 0.5, box)) and gap > most:
+					most = gap
+					best = at
+			if best != Vector2.INF:
+				return best
+	return center
+
+
+## 다른 번호 칸의 가운데까지 가장 가까운 거리
+func _gap_to_numbers(at: Vector2, cell: Vector2i) -> float:
+	var out: float = 1e6
+	for item: Dictionary in _path:
+		var p: Variant = cell_point(item["cell"] as Vector2i)
+		if item["cell"] != cell and p != null:
+			out = minf(out, at.distance_to(p as Vector2))
+	return out
 
 
 func _is_free(r: Rect2) -> bool:
