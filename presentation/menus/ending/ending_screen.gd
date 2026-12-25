@@ -5,6 +5,8 @@ extends Control
 ## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, §4.3) · bind_ui(ui) · handle_back().
 ## 그리는 것: 제목 `core.ui.ending.title` · 한 줄 `core.ui.banner.ending_line` · 모은 별 ⭐ n(진행 보기 전체 별 합 — ProgressView.total_stars) ·
 ##   끝낸 섬 n / 등록된 섬 m(등록 월드 수로 — 섬 수에 고정되지 않음, MODULE_SYSTEM 10.2절) · 단추 하나 「🗺 월드맵」(`core.ui.ending.to_map`, 주 행동 280×88).
+## (그림 다듬기 — D-193) 어두운 바탕 대신 무대(EndingStage — 하늘 · 색종이 · 섬 위에서 기뻐하는 보코 · 섬 배지들)를 깔고 카드는 아래쪽에 선다. 별 셋은 카드 위
+##   끝에 걸친다(가운데 별이 크고 높다). 카드가 높아지면(긴 말 · 큰 글자) 무대가 그만큼 줄어든다.
 ## 입력: 보상 화면과 같은 0.5 s 지킴이(RB-10) 뒤 Enter·Space·클릭(어디든)·Esc = 월드맵(모달을 닫고 closed). 지킴이 안의 입력은 아무것도 안 한다.
 ##   흐름 요청은 이 화면이 하지 않는다 — closed를 받은 쪽(허브 — GM-8)이 GameManager.open_world_map(T5). 받는 쪽이 없으면 모달만 닫힌다.
 ## 움직임 줄이기(accessibility.reduce_motion — UX-R20) = 멈춘 그림(별 튀어 오름·카드 올라옴 없이 바로 끝 모양).
@@ -18,7 +20,8 @@ signal closed()
 const SCREEN_ID: StringName = &"ending"
 const SKIP_AFTER_SEC: float = 0.5
 const MODAL_W: Dictionary = {"regular": 960.0, "compact": 840.0}
-const STAR_PX: Dictionary = {"regular": 112.0, "compact": 72.0}
+const STAR_PX: Dictionary = {"regular": 148.0, "compact": 104.0}
+const STAR_OVERHANG: float = 0.62            # 별 줄 높이 가운데 카드 위로 나오는 비율
 const STAR_SEC: float = 0.25
 const BUTTON_SIZE := Vector2(280.0, 88.0)
 const ICON_UI: String = "res://assets/ui/icons/ui/"
@@ -44,6 +47,9 @@ var _built: bool = false
 var _to_map: Button = null
 var _picture: Array[TextureRect] = []
 var _shown: Dictionary = {}
+var _stage: EndingStage = null
+var _card: PanelContainer = null
+var _stars_row: Control = null
 var _inner_w: float = 0.0                # 카드 안쪽 폭(글 폭 상한 — CD-5)
 var _values: Array[Label] = []           # 숫자 줄 글(별·섬 — _fit_stats)
 
@@ -174,9 +180,8 @@ func _build() -> void:
 	UiBuild.full_rect(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var mode: String = "compact" if _compact else "regular"
-	var dim: ColorRect = UiBuild.dim()
-	dim.mouse_filter = Control.MOUSE_FILTER_PASS   # 바탕 누름도 이 화면 _gui_input으로(아래 화면은 루트가 막는다)
-	add_child(dim)
+	_stage = EndingStage.make(_services, _reduce, _compact)   # 누름은 받지 않는다 — 바탕 누름은 이 화면 _gui_input으로(아래 화면은 루트가 막는다)
+	add_child(_stage)
 	var card := PanelContainer.new()
 	card.name = "Card"
 	card.theme_type_variation = &"ModalPanel"
@@ -184,14 +189,18 @@ func _build() -> void:
 	var view: Vector2 = get_viewport_rect().size if is_inside_tree() else Vector2(float(MODAL_W[mode]) + 64.0, 1080.0)
 	var card_w: float = minf(float(MODAL_W[mode]), view.x - 2.0 * UiTokens.GAP_L)
 	card.custom_minimum_size = Vector2(card_w, 0.0)
-	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M if _compact else UiTokens.GAP_L)
+	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S + 4 if _compact else UiTokens.GAP_M)
 	box.name = "Box"
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.add_child(box)
 	var inner_w: float = card_w - 2.0 * UiTokens.GAP_XL
 	_inner_w = inner_w
-	box.add_child(_picture_row(float(STAR_PX[mode])))
+	var star_px: float = float(STAR_PX[mode])
+	var gap := Control.new()                                  # 별이 카드 위로 걸치는 만큼 뺀 자리
+	gap.custom_minimum_size = Vector2(0.0, star_px * (1.0 - STAR_OVERHANG) - float(UiTokens.GAP_L))
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(gap)
 	var title: Label = UiBuild.wrap_label(KEY_TITLE, &"TitleLabel", inner_w)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -207,9 +216,20 @@ func _build() -> void:
 	UiBuild.set_icon(_to_map, "map", 48)
 	_to_map.pressed.connect(_on_to_map_pressed)
 	box.add_child(_to_map)
-	var center: CenterContainer = UiBuild.centered(card)
-	center.mouse_filter = Control.MOUSE_FILTER_PASS
-	add_child(center)
+	card.anchor_left = 0.5
+	card.anchor_right = 0.5
+	card.anchor_top = 1.0
+	card.anchor_bottom = 1.0
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	card.offset_bottom = -float(UiTokens.GAP_L if _compact else UiTokens.GAP_XL)
+	add_child(card)
+	_card = card
+	_stars_row = _picture_row(star_px)
+	add_child(_stars_row)
+	card.item_rect_changed.connect(_place_stage)
+	resized.connect(_place_stage)
+	_place_stage()
 	_fit_stats()
 	_shown["world_id"] = String(_world_id)
 	_shown["title"] = KEY_TITLE
@@ -217,9 +237,19 @@ func _build() -> void:
 	_shown["button"] = KEY_TO_MAP
 
 
-## 멈춘 그림 = 별 셋(가운데가 크다). 연출 = 차례로 튀어 오름
+## 카드가 자리를 잡으면: 별 줄 = 카드 위 끝에 걸침 · 무대 = 그 위 칸
+func _place_stage() -> void:
+	if _card == null or _stars_row == null:
+		return
+	var sz: Vector2 = _stars_row.get_combined_minimum_size()
+	_stars_row.size = sz
+	_stars_row.position = Vector2(_card.position.x + (_card.size.x - sz.x) * 0.5, _card.position.y - sz.y * STAR_OVERHANG)
+	_stage.set_floor(_card.position.y)
+
+
+## 멈춘 그림 = 별 셋(가운데가 크다 — 양옆은 조금 낮게). 연출 = 차례로 튀어 오름
 func _picture_row(px: float) -> Control:
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	row.name = "Picture"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -230,7 +260,7 @@ func _picture_row(px: float) -> Control:
 		t.custom_minimum_size = Vector2(s, s)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER if i == 1 else Control.SIZE_SHRINK_END
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		t.texture = _tex("banner_star")
 		row.add_child(t)
