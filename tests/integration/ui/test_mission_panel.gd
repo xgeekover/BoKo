@@ -70,6 +70,27 @@ func test_offer_available_shows_mission_and_accepts_on_start() -> void:
 	assert_bool(is_instance_valid(panel) and panel.is_inside_tree()).is_true()
 
 
+## (그림 다듬기 — D-193) 얼굴 = 그 미션 NPC의 3D 리그 초상(몸 색 · 액세서리 = world.json) · 이름표 = 잉크 글자가 읽히는 친구 색 · 닫으면 3D 장면도 사라진다
+func test_portrait_shows_the_mission_npc_rig() -> void:
+	var panel: MissionPanel = await _open({"offer": null, "mode": &"review", "stage_id": &"adventure_island.s06"})
+	var face: PortraitView = panel.find_child("NpcFace", true, false) as PortraitView
+	assert_object(face).is_not_null()
+	var look: Dictionary = (_sh.services.worlds.get_npc(BAU).to_dict()["appearance"] as Dictionary)
+	var rig: ProceduralNpcRig = face.get_rig() as ProceduralNpcRig
+	assert_object(rig).override_failure_message("portrait has no rig").is_not_null()
+	assert_str(rig.get_body_color().to_html(false)).is_equal(Color.html(String(look["body_color"])).to_html(false))
+	assert_object(rig.get_cosmetic_node(&"accessory")).is_not_null()
+	for rw: RegisteredWorld in _sh.services.worlds.list_worlds():
+		for npc: NpcDefinition in rw.world.npcs:
+			var c: Color = PortraitView.color_of(npc, Color.BLACK)
+			assert_float(ColorPatterns.contrast_ratio(UiTokens.INK, PortraitView.tag_color(c))) \
+					.override_failure_message("name tag of %s is hard to read" % npc.npc_id).is_greater_equal(4.5)
+	var viewport: SubViewport = face.find_children("*", "SubViewport", true, false)[0] as SubViewport
+	panel.handle_back()
+	await _sh.frames(3)
+	assert_bool(is_instance_valid(viewport)).override_failure_message("portrait scene outlived the panel").is_false()
+
+
 ## 잠긴 미션: 시작 비활성 + "아직 열리지 않았어." / 열린 미션이면 그 반대(상태가 단추에 그대로)
 func test_locked_offer_disables_start() -> void:
 	var offer := MissionOffer.new()

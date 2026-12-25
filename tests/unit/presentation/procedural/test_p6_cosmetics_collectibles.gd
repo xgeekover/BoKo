@@ -4,9 +4,9 @@ extends GdUnitTestSuite
 ## **실물**: ProceduralAssetLibrary · LowPolyCosmetics · LowPolyCollectibles · ProceduralFx · RigFactory/ProceduralBokoRig · HubProps · budgets.json.
 ## 대역 없음. 왕관 실루엣(독창성)은 사람 확인 대기 — 여기서는 모자 규칙(크기·앞 요소·얼굴)만 본다.
 
+const SmoothCheck = preload("res://tests/support/smooth_mesh_check.gd")
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
 const BUDGETS_FILE: String = "res://tests/performance/budgets.json"
-const DESIGN_TARGET: int = 300
 ## 생성기 → 기본 붙일 자리(GAME_DESIGN §7.5 칸 — 옷 = 몸 띠, 등 액세서리 = back, 랜턴 = 오른손, 왕관 = 머리)
 const COSMETICS: Dictionary = {
 	&"outfit_bowtie": &"body", &"outfit_star_vest": &"body", &"acc_pinwheel": &"back", &"acc_lantern": &"hand_r",
@@ -34,6 +34,7 @@ func test_p6_cosmetic_meshes_follow_the_core_030_table() -> void:
 	var j := JSON.new()
 	assert_int(j.parse(FileAccess.get_file_as_string(BUDGETS_FILE))).is_equal(OK)
 	var by_gen: Dictionary = (j.data as Dictionary)["generators"]
+	var cap: int = int(((j.data as Dictionary)["triangles"] as Dictionary)["cosmetic_item"])     # (D-193) 매끈한 꾸미기 — 옛 디자인 목표 300 대신 검사 상한
 	for gen: StringName in COSMETICS.keys():
 		var key: String = "core.mesh." + String(gen)
 		assert_bool(_table.has_key(key)).override_failure_message("%s missing" % key).is_true()
@@ -46,20 +47,17 @@ func test_p6_cosmetic_meshes_follow_the_core_030_table() -> void:
 		assert_str(String(ProceduralAssetLibrary.default_attach(gen))).override_failure_message("%s socket" % key).is_equal(String(COSMETICS[gen]))
 		var mesh: ArrayMesh = _lib.build_mesh(gen)
 		var tris: int = LowPolyMeshBuilder.count_triangles(mesh)
-		assert_int(tris).override_failure_message("%s = %d" % [key, tris]).is_between(1, DESIGN_TARGET)
+		assert_int(tris).override_failure_message("%s = %d" % [key, tris]).is_between(1, cap)
 		var again: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(gen)
 		assert_int(again.get_surface_count()).is_equal(mesh.get_surface_count())
 		assert_object(mesh.surface_get_material(0)).is_same(_lib.material())
 		for s: int in range(mesh.get_surface_count()):
 			var a: Array = mesh.surface_get_arrays(s)
 			assert_bool(a[Mesh.ARRAY_VERTEX] == again.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]).override_failure_message(key).is_true()
-			var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-			for i: int in range(0, nrm.size(), 3):
-				assert_bool(nrm[i].is_equal_approx(nrm[i + 1]) and nrm[i].is_equal_approx(nrm[i + 2])) \
-						.override_failure_message("%s surface %d smooth triangle" % [key, s]).is_true()
+			assert_int(SmoothCheck.wrong_normals(a)).override_failure_message("%s surface %d has inside-out or broken normals" % [key, s]).is_equal(0)
 	# 바람개비 variant 1 = 도는 날개(회전축 = 원점, x-y 평면 — 반지름 PINWHEEL_RADIUS 안)
 	var blades: ArrayMesh = _lib.build_mesh(&"acc_pinwheel", 1)
-	assert_int(LowPolyMeshBuilder.count_triangles(blades)).is_between(1, DESIGN_TARGET)
+	assert_int(LowPolyMeshBuilder.count_triangles(blades)).is_between(1, cap)
 	for q: Vector3 in blades.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		assert_float(Vector2(q.x, q.y).length()).is_less_equal(LowPolyCosmetics.PINWHEEL_RADIUS + 0.001)
 	assert_bool(blades.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == _lib.build_mesh(&"acc_pinwheel").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]).is_false()
@@ -124,8 +122,12 @@ func test_outfits_sit_on_the_belly_band_below_the_face_plate() -> void:
 		assert_object(mi).is_not_null()
 		assert_vector(mi.get_parent().position).is_equal_approx(BokoParts.OUTFIT_ANCHOR, Vector3.ONE * 0.0001)
 		var box: AABB = mi.mesh.get_aabb()
-		assert_float(BokoParts.OUTFIT_ANCHOR.y + box.end.y).override_failure_message("%s reaches the face plate" % gen) \
-				.is_less_equal(FACE_PLATE_BOTTOM_Y)
+		# 얼굴판 앞(판 너비 안 · 판 아래 끝 위 · 몸 앞쪽)에는 옷이 없다 — 조끼 옆판은 몸 옆으로만 올라간다(D-193)
+		var on_face: int = 0
+		for q: Vector3 in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if BokoParts.OUTFIT_ANCHOR.y + q.y > FACE_PLATE_BOTTOM_Y and absf(q.x) < BokoParts.FACE_HALF.x and q.z < 0.0:
+				on_face += 1
+		assert_int(on_face).override_failure_message("%s covers the face plate" % gen).is_equal(0)
 		# 앞(−Z)으로 몸 앞면(반 깊이 0.29) 밖에 보인다
 		assert_float(-box.position.z).override_failure_message("%s hidden inside the body" % gen).is_greater(BokoParts.BODY_SIZE.z * 0.5)
 		boko.free()

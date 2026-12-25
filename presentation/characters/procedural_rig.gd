@@ -27,6 +27,13 @@ const COSMETIC_SLOTS: Array[StringName] = [&"hat", &"outfit", &"accessory"]
 const MIN_SPEED: float = 0.05
 const MAX_SPEED: float = 16.0
 const EXPRESSIONS: Array[StringName] = [&"smile", &"big", &"surprised", &"puzzled"]
+## (그림 다듬기 — D-193) 얼굴 표정 묶음(대화 · 미션 초상 — DialogueBox.EMOTES와 같은 이름): [눈 감고 웃음, 눈 크기, 입, 눈썹 올림(m), 눈썹 기울기(도 — 안쪽이 올라감 +), 눈 돌림(x, y m)]
+const EMOTE_FACES: Dictionary = {
+	&"neutral": [false, 1.0, &"smile", 0.0, 0.0, Vector2.ZERO], &"happy": [true, 1.0, &"big", 0.006, 0.0, Vector2.ZERO],
+	&"excited": [false, 1.14, &"big", 0.014, 0.0, Vector2.ZERO], &"surprised": [false, 1.2, &"surprised", 0.020, 4.0, Vector2.ZERO],
+	&"thinking": [false, 0.94, &"puzzled", 0.012, 0.0, Vector2(0.010, 0.012)], &"proud": [true, 1.0, &"smile", 0.004, -4.0, Vector2.ZERO],
+	&"worried": [false, 0.96, &"puzzled", 0.010, 16.0, Vector2.ZERO], &"sad": [false, 0.9, &"sad", 0.004, 18.0, Vector2(0.0, -0.005)],
+}
 ## (P6-AR) 두리번(GAME_DESIGN §3.3 idle "8초 이상 입력이 없으면 1회") — 1.0배속 초 · 길이 · 조용한 한 번 재생 이름
 const IDLE_GLANCE_AFTER: float = 8.0
 const GLANCE_DURATION: float = 1.6
@@ -71,6 +78,14 @@ var _sockets: Dictionary = {}    # StringName → Node3D
 var _mouth_meshes: Dictionary = {}   # StringName → Mesh
 var _body_material: StandardMaterial3D = null
 var _limb_material: StandardMaterial3D = null
+# ---- (D-193) 표정(하위 클래스가 채운다): 뜬 눈 · 감고 웃는 눈(처음 쓸 때 만든다) · 눈썹
+var _eye_open: Array[Mesh] = []
+var _eye_shut: Array[Mesh] = []
+var _rest_shut: bool = false             # 평소에도 웃는 눈(솔 할머니)
+var _brow_l: MeshInstance3D = null
+var _brow_r: MeshInstance3D = null
+var _brow_rest: Dictionary = {}          # 눈썹 노드 → 쉬는 자리
+var _has_brows: bool = false             # 평소에도 눈썹이 보이는 성격(아니면 표정에서만)
 
 # ---- 상태
 var _built: bool = false
@@ -200,6 +215,7 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 			old.free()
 	_cosmetic_nodes.clear()
 	_cos_motion.clear()
+	var worn: Dictionary = {}                        # slot → 생성기(입은 것)
 	var body_color: Color = _default_body_color()
 	var v_color: Dictionary = _visual_of(_loadout, &"body_color")
 	if not v_color.is_empty():
@@ -236,9 +252,16 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 			_tint_opaque_surfaces(mi, tint)
 		parent.add_child(mi)
 		_cosmetic_nodes[slot] = mi
+		worn[slot] = gen
 		if mesh != null and gen != &"":
 			_setup_cosmetic_motion(mi, gen, tint)
+	_cosmetics_applied(worn)
 	_update_processing()
+
+
+## (D-193) 꾸미기를 다 입힌 뒤(slot → 생성기 이름) — NPC 리그가 액세서리에 맞는 성격(눈 · 소품)을 고른다. 기본 = 아무 일 없음
+func _cosmetics_applied(_generators: Dictionary) -> void:
+	pass
 
 
 func get_socket(socket: StringName) -> Node3D:
@@ -436,6 +459,60 @@ func set_expression(expression: StringName) -> void:
 	var m: Mesh = _mouth_meshes.get(expression, _mouth_meshes.get(&"smile", null))
 	if m != null:
 		_mouth.mesh = m
+
+
+## (D-193) 얼굴 전체 표정(눈 모양 · 크기 · 눈썹 · 입 — EMOTE_FACES). 대화 · 미션 초상(PortraitView)이 쓴다. 모르는 이름 = neutral
+func set_emote(emote: StringName) -> void:
+	_ensure_built()
+	var f: Array = EMOTE_FACES.get(emote, EMOTE_FACES[&"neutral"])
+	var shut: bool = bool(f[0]) or (_rest_shut and [&"neutral", &"proud", &"happy"].has(emote))
+	if shut and _eye_shut.is_empty():
+		_eye_shut = _make_shut_eyes()
+	var side: float = -1.0
+	for eye: Node3D in [_eye_l, _eye_r]:
+		var mi := eye as MeshInstance3D
+		if mi != null and _eye_open.size() == 2:
+			var set_of: Array[Mesh] = _eye_shut if shut and _eye_shut.size() == 2 else _eye_open
+			mi.mesh = set_of[0 if side < 0.0 else 1]
+			mi.scale = Vector3.ONE * float(f[1])
+			_rest_s[mi] = mi.scale
+			if not _rest_p.has(mi):
+				_rest_p[mi] = mi.position
+			var look: Vector2 = f[5]
+			mi.position = (_rest_p[mi] as Vector3) + Vector3(look.x, look.y, 0.0)
+		side = 1.0
+	_show_lids(not shut and float(f[1]) <= 1.0 and f[5] == Vector2.ZERO)
+	side = -1.0
+	for brow: MeshInstance3D in [_brow_l, _brow_r]:
+		if brow != null:
+			if not _brow_rest.has(brow):
+				_brow_rest[brow] = brow.position
+			brow.visible = _has_brows or float(f[4]) > 5.0 or emote == &"thinking"
+			if brow.visible:
+				_make_brows()
+			var up: float = float(f[3]) * (1.6 if emote == &"thinking" and side > 0.0 else 1.0)
+			brow.position = (_brow_rest[brow] as Vector3) + Vector3(0.0, up, 0.0)
+			brow.rotation.z = deg_to_rad(float(f[4])) * -side
+		side = 1.0
+	var kind: StringName = f[2]
+	if not _mouth_meshes.has(kind):
+		_mouth_meshes[kind] = BokoParts.mouth(kind).commit()
+	set_expression(kind)
+
+
+## 감고 웃는 눈 메시 [왼, 오른](표정에서 처음 쓸 때)
+func _make_shut_eyes() -> Array[Mesh]:
+	return []
+
+
+## 눈썹 메시(평소 눈썹이 없는 성격은 표정에서 처음 쓸 때)
+func _make_brows() -> void:
+	pass
+
+
+## 눈꺼풀 보이기(웃는 눈 · 놀란 눈에서는 감춘다) — 눈꺼풀이 있는 리그만
+func _show_lids(_on: bool) -> void:
+	pass
 
 
 ## 자세를 즉시 계산해 적용(위상 지정) — 스크린샷용

@@ -110,6 +110,60 @@ func test_dialogue_box_skip_esc_and_reduce_motion() -> void:
 	assert_array(done).is_equal([true])
 
 
+## (그림 다듬기 — D-193) 대화 상자 얼굴 = 그 NPC의 3D 리그 초상: 몸 색 · 액세서리 = world.json, 표정 = set_emote, 글자가 나타나는 동안만 입을 움직인다,
+## 움직임 줄이기 = 입 · 통통 없음(초상 장면 멈춤), 닫으면 3D 장면도 함께 사라진다
+func test_dialogue_portrait_is_the_npc_rig_and_follows_emotes() -> void:
+	var box: DialogueBox = _screen(DIALOGUE, {"npc_id": LUMI, "line_keys": PackedStringArray(["adventure_island.mission.m01.intro.1"]),
+			"mission_id": &""}) as DialogueBox
+	await get_tree().process_frame
+	var face: PortraitView = box.find_child("Face", true, false) as PortraitView
+	assert_object(face).is_not_null()
+	var look: Dictionary = (_services.worlds.get_npc(LUMI).to_dict()["appearance"] as Dictionary)
+	var rig: ProceduralNpcRig = face.get_rig() as ProceduralNpcRig
+	assert_object(rig).override_failure_message("portrait has no rig").is_not_null()
+	assert_str(rig.get_body_color().to_html(false)).is_equal(Color.html(String(look["body_color"])).to_html(false))
+	assert_object(rig.get_cosmetic_node(&"accessory")).is_not_null()
+	assert_bool(face.is_talking()).is_true()
+	box.set_emote(LUMI, &"happy")
+	assert_str(String(face.get_emote())).is_equal("happy")
+	box.set_emote(LUMI, &"no_such_emote")
+	assert_str(String(face.get_emote())).is_equal("neutral")
+	box.advance()                                           # 글자 다 보이기 = 말 끝
+	assert_bool(face.is_talking()).is_false()
+	var viewport: SubViewport = face.find_children("*", "SubViewport", true, false)[0] as SubViewport
+	assert_bool(viewport.own_world_3d).is_true()
+	box.skip()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(is_instance_valid(viewport)).override_failure_message("portrait scene outlived the dialogue").is_false()
+	_services.settings.set_value(&"accessibility", &"reduce_motion", true)
+	var still: DialogueBox = _screen(DIALOGUE, {"npc_id": LUMI, "line_keys": PackedStringArray(["adventure_island.mission.m01.intro.1"]),
+			"mission_id": &""}) as DialogueBox
+	await get_tree().process_frame
+	var calm: PortraitView = still.find_child("Face", true, false) as PortraitView
+	assert_bool(calm.is_talking()).is_false()
+	assert_int((calm.find_children("*", "SubViewport", true, false)[0] as SubViewport).process_mode).is_equal(Node.PROCESS_MODE_DISABLED)
+
+
+## (D-193) 퍼즐 말풍선도 NPC를 넘겨받으면 같은 초상을 쓴다 — 같은 친구가 이어 말하면 다시 만들지 않고, 색만 받으면 예전 얼굴 배지
+func test_npc_bubble_uses_the_portrait_when_it_knows_the_npc() -> void:
+	var bubble := NpcBubble.new()
+	add_child(bubble)
+	_nodes.append(bubble)
+	var npc: NpcDefinition = _services.worlds.get_npc(LUMI)
+	bubble.say("adventure_island.mission.m01.intro.1", npc.name_key, Color.WHITE, npc, _services)
+	await get_tree().process_frame
+	var shown: PortraitView = bubble.find_child("Portrait", true, false) as PortraitView
+	assert_object(shown).is_not_null()
+	assert_object(shown.get_rig()).is_not_null()
+	assert_bool((bubble.find_child("NpcFace", true, false) as Control).visible).is_false()
+	bubble.say("adventure_island.mission.m01.intro.2", npc.name_key, Color.WHITE, npc, _services)
+	assert_object(bubble.find_child("Portrait", true, false)).is_same(shown)
+	bubble.say("adventure_island.mission.m01.intro.1", npc.name_key, Color.WHITE)
+	assert_object(bubble.find_child("Portrait", true, false)).is_null()
+	assert_bool((bubble.find_child("NpcFace", true, false) as Control).visible).is_true()
+
+
 func test_cutscene_overlay_skip_button_reveal_and_card() -> void:
 	var ctx := CutsceneContext.new()
 	var ov: CutsceneOverlay = _screen(CUTSCENE, {"world_id": W1, "script_id": &"opening", "context": ctx}) as CutsceneOverlay
