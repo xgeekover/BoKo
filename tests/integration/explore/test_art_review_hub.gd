@@ -285,19 +285,25 @@ func test_the_camera_stops_before_the_windmill_blades() -> void:
 	var disc: AABB = (blades.find_child("Mesh", true, false) as MeshInstance3D).mesh.get_aabb()
 	var reach: float = disc.size.y * 0.5
 	var axis: Vector3 = blades.global_basis.z.normalized()
-	for gap: float in [1.2, 1.25, 1.5, 2.0]:
-		_stand_before(npc, gap)
-		_hub.get_camera_controller().snap(true)
-		await _frames(4)
-		var eye: Vector3 = _camera().global_position
-		for h: float in CameraTuning.BODY_POINT_HEIGHTS:
-			var to: Vector3 = _hub.get_player().global_position + Vector3.UP * h
-			var a: float = (eye - blades.global_position).dot(axis)
-			var b: float = (to - blades.global_position).dot(axis)
-			if signf(a) == signf(b):
-				continue
-			var cross: Vector3 = eye.lerp(to, a / (a - b)) - blades.global_position
-			assert_float(cross.length()).override_failure_message("the blades sweep between the camera and Boko, %.1f m in front of Mi" % gap).is_greater(reach)
+	var swept := PackedStringArray()
+	for x: float in [-9.6, -9.36, -9.1]:                                   # 미와 바람개비 사이에서 말을 거는 자리들
+		for facing: float in [-90.0, -98.0, -105.0, -112.0, -120.0]:
+			var ahead := Vector3(sin(deg_to_rad(facing)), 0.0, cos(deg_to_rad(facing)))
+			_hub.get_player().place_at(Vector3(x, 0.05, -2.55), ahead)
+			_hub.get_camera_controller().snap(true)
+			await _frames(3)
+			var eye: Vector3 = _camera().global_position
+			var aside: Vector3 = _camera().global_basis.x * 0.3                  # 몸의 폭
+			var nearest: float = INF
+			for body: Vector3 in [_hub.get_player().global_position, npc.global_position]:
+				for to: Vector3 in [body + Vector3.UP * 0.4 - aside, body + Vector3.UP * 0.4 + aside, body + Vector3.UP * 1.2]:
+					var a: float = (eye - blades.global_position).dot(axis)
+					var b: float = (to - blades.global_position).dot(axis)
+					if signf(a) != signf(b):
+						nearest = minf(nearest, (eye.lerp(to, a / (a - b)) - blades.global_position).length())
+			if nearest < reach:
+				swept.append("x %.2f facing %.0f: %.2f m from the axis" % [x, facing, nearest])
+	assert_array(swept).override_failure_message("the blades sweep between the camera and Boko or Mi: %s" % ", ".join(swept)).is_empty()
 	# 날개는 몸을 막지 않는다 — 카메라 층에만 있다
 	for body: Node in blades.find_children("*", "CollisionObject3D", true, false):
 		assert_int((body as CollisionObject3D).collision_layer).is_equal(PlayerTuning.bit(PlayerTuning.LAYER_CAMERA))

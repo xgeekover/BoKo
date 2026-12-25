@@ -32,7 +32,7 @@ const RIBBON_DEFAULT_HEIGHT: float = 14.0
 const RIBBON_SEGMENTS: int = 32
 const RIBBON_CUTS: Array[float] = [-1.0, -0.42, 0.42, 1.0]      # 가로 자르는 자리(양 끝 = 투명)
 const RIBBON_FOOT: Vector2 = Vector2(0.9, 3.0)                   # 이 높이(m) 사이에서 옅음 → 또렷(문 안에 선 보코를 가리지 않게)
-const BAND_NEAR: Vector2 = Vector2(7.0, 14.0)                    # 빛 띠: 카메라에서 이 거리(m) 사이에서 사라짐 → 또렷
+const BAND_NEAR: Vector2 = Vector2(6.5, 12.0)                    # 빛 띠: 카메라에서 이 거리(m) 사이에서 사라짐 → 또렷
 # --- 긴 다리 ---
 const BRIDGE_DEFAULT_LENGTH: float = 8.0
 const BRIDGE_WIDTH: float = 1.6
