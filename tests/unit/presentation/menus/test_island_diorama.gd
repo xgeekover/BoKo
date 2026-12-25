@@ -2,7 +2,9 @@ extends GdUnitTestSuite
 ## (그림 다듬기 — D-193, 계획 ID 없음) 월드맵 섬 모형 IslandDiorama — 월드 데이터만으로 섬마다 다른 모습을 만드는가 · 예산 안인가 · 모르는 월드도 꾸며지는가.
 ## **실물**: 출시 월드 데이터(modules/*/world.json · 허브 씬 마커) · 생성기. 그림(예쁜가)은 여기서 보지 못한다.
 
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const MODULES: String = "res://modules/"
+const PLUGGED: String = "res://tests/fixtures/modules/rehearsal/"      # 끼워 넣는 다섯째 섬의 견본(sky_garden)
 const KEYS: String = "res://core/data/assets/asset_keys.json"
 const BUDGET: int = 8000                       # tests/performance/budgets.json world_map_island
 
@@ -31,15 +33,23 @@ func _worlds() -> PackedStringArray:
 	return DirAccess.get_directories_at(MODULES)
 
 
-func _world(id: String) -> WorldDefinition:
+## 출시 섬만 — 명소 수 · 목록이 서로 다름 · 마커 수처럼 실제 콘텐츠를 세는 시험(끼운 섬은 명소가 없어도 된다)
+func _shipped() -> Array[String]:
+	var out: Array[String] = []
+	for id: StringName in Shipped.IDS:
+		out.append(String(id))
+	return out
+
+
+func _world(id: String, root: String = MODULES) -> WorldDefinition:
 	var issues: Array[SchemaIssue] = []
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MODULES + id + "/world.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root + id + "/world.json"))
 	return WorldDefinition.parse(d, issues, id)
 
 
-func _hub_scene(id: String) -> String:
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MODULES + id + "/manifest.json"))
-	return MODULES + id + "/" + String(d["entry_scene"])
+func _hub_scene(id: String, root: String = MODULES) -> String:
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root + id + "/manifest.json"))
+	return root + id + "/" + String(d["entry_scene"])
 
 
 func _palette(w: WorldDefinition) -> LowPolyPalette:
@@ -56,7 +66,7 @@ func _build(p: LowPolyPalette, items: Array[Dictionary], haze: Color = Color(0, 
 func test_every_shipped_world_gets_its_own_model_within_the_budget() -> void:
 	var picks: Dictionary = {}
 	var problems: Array[String] = []
-	for id: String in _worlds():
+	for id: String in _shipped():
 		var w: WorldDefinition = _world(id)
 		var items: Array[Dictionary] = IslandDiorama.plan(w, _resolve, _hub_scene(id))
 		var own := PackedStringArray()
@@ -74,7 +84,7 @@ func test_every_shipped_world_gets_its_own_model_within_the_budget() -> void:
 			problems.append("%s: %d surfaces, %d triangles" % [id, mesh.get_surface_count(), tris])
 		if box.end.y < 1.4 or box.end.y > 3.4 or maxf(-box.position.x, box.end.x) > IslandDiorama.RADIUS * 1.35:
 			problems.append("%s: model box %s" % [id, box])
-	assert_int(picks.size()).override_failure_message("worlds share one landmark list: %s" % str(picks)).is_equal(_worlds().size())
+	assert_int(picks.size()).override_failure_message("worlds share one landmark list: %s" % str(picks)).is_equal(_shipped().size())
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
 
 
@@ -107,7 +117,8 @@ func test_things_beyond_the_shore_never_reach_the_model() -> void:
 			for xf: Transform3D in (item["spots"] as Array):
 				near = near or Vector2(xf.origin.x, xf.origin.z).length() <= 24.0
 			assert_bool(near or (item["spots"] as Array).is_empty()).override_failure_message("%s: %s stands off the island" % [id, item["gen"]]).is_true()
-		assert_int(spots.size()).is_greater(10)
+		if Shipped.has(StringName(id)):
+			assert_int(spots.size()).is_greater(10)
 	var ships: Array = IslandDiorama.plan(_world("space_adventure"), _resolve, _hub_scene("space_adventure")).filter(
 			func(i: Dictionary) -> bool: return i["gen"] == &"space_starship" and int(i["shape"]) == 1)
 	assert_int(ships.size()).is_greater_equal(1)
@@ -141,6 +152,20 @@ func test_unknown_world_still_looks_furnished_and_is_deterministic() -> void:
 		var hazed: ArrayMesh = _build(p, none, Color(0.8, 0.9, 1.0, 0.4))
 		assert_array(hazed.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]).is_equal(a.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 		assert_array(hazed.surface_get_arrays(0)[Mesh.ARRAY_COLOR]).is_not_equal(a.surface_get_arrays(0)[Mesh.ARRAY_COLOR])
+
+
+## 끼워 넣은 섬(허브 소품이 없는 견본 sky_garden)도 월드맵에서 빈 땅이 아니다: 무늬별 기본 소품으로 꾸며지고 · 예산 안 · 출시 섬의 모형과 같은 크기
+func test_a_plugged_in_world_is_furnished_on_the_map() -> void:
+	var w: WorldDefinition = _world("sky_garden", PLUGGED)
+	var items: Array[Dictionary] = IslandDiorama.plan(w, _resolve, _hub_scene("sky_garden", PLUGGED))
+	assert_array(items).is_empty()                      # 견본에는 명소가 없다 — 기본 소품 길을 본다
+	var p: LowPolyPalette = _palette(w)
+	var mesh: ArrayMesh = _build(p, items)
+	var bare: int = LowPolyMeshBuilder.count_triangles(IslandDiorama.build_bare(p, 7, LowPolyPalette.make_vertex_material(Color.WHITE)))
+	assert_int(LowPolyMeshBuilder.count_triangles(mesh)).is_greater(bare + 400).is_less_equal(BUDGET)
+	var box: AABB = mesh.get_aabb()
+	assert_float(box.end.y).is_between(1.0, 3.4)
+	assert_float(maxf(-box.position.x, box.end.x)).is_less_equal(IslandDiorama.RADIUS * 1.35)
 
 
 ## 보코가 서는 앞 왼쪽 자리에는 무릎보다 높은 것이 없다(보코가 소품에 박히지 않게)

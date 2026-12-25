@@ -10,7 +10,7 @@ const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const REGULAR := Vector2i(1920, 1080)
 const COMPACT := Vector2i(1280, 720)
 const TEXTS: Array = [["ko", "normal"], ["en", "normal"], ["ko", "large"], ["en", "large"]]
-const STAGES: int = 44
+const Shipped = preload("res://tests/support/shipped_worlds.gd")      # 섬을 하나 더 끼워도 셈이 바뀌지 않게(G-3)
 
 var _p: P4Shell = null
 
@@ -52,8 +52,9 @@ func _text(t: Array) -> void:
 func _stages() -> Array[StageDefinition]:
 	var out: Array[StageDefinition] = []
 	for w: RegisteredWorld in _p.services().worlds.list_worlds():
-		out.append_array(_p.services().worlds.list_stages(w.module_id))
-	assert_int(out.size()).is_equal(STAGES)
+		if Shipped.has(w.module_id):
+			out.append_array(_p.services().worlds.list_stages(w.module_id))
+	assert_int(out.size()).is_equal(Shipped.STAGES)
 	return out
 
 
@@ -247,7 +248,7 @@ func test_follow_along_blocks_stay_inside_the_program_panel(timeout := 600000) -
 					if px < float(UiTokens.FONT_CAPTION) * 0.95:
 						problems.append("%s: ghost %d draws '%s' at %.1f px" % [where, i, (l as Label).text, px])
 			_overlay().hint_card.closed.emit()
-	assert_int(seen).is_greater(STAGES)
+	assert_int(seen).is_greater(Shipped.STAGES)
 	assert_array(problems).override_failure_message(_report(problems)).is_empty()
 
 
@@ -354,7 +355,7 @@ func _check_failure_rings(text: Array) -> void:
 					for card: Control in [_overlay().failure_panel, _overlay().camera_top_button]:
 						if box.intersects(Rect2(card.position, card.size)):
 							problems.append("%s %s: %s is behind %s %s" % [st.stage_id, cell, box, card.name, Rect2(card.position, card.size)])
-	assert_int(seen).is_greater(STAGES * 8)
+	assert_int(seen).is_greater(Shipped.STAGES * 8)
 	assert_array(problems).override_failure_message("of %d, %s" % [seen, _report(problems)]).is_empty()
 
 

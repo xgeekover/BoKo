@@ -6,6 +6,7 @@ extends GdUnitTestSuite
 
 const P4Shell = preload("res://tests/support/p4_shell.gd")
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")      # 섬을 하나 더 끼워도 셈이 바뀌지 않게(G-3)
 const LAST: StringName = &"space_adventure.s12"
 const TEXTS: Array = [["ko", "normal"], ["en", "normal"], ["ko", "large"], ["en", "large"]]
 const PLAYS: int = 20
@@ -57,8 +58,9 @@ func _biggest() -> Array[Dictionary]:
 		keep[f] = d.get(f)
 	var stages: Array[StageDefinition] = []
 	for w: RegisteredWorld in s.worlds.list_worlds():
-		stages.append_array(s.worlds.list_stages(w.module_id))
-	assert_int(stages.size()).is_equal(44)
+		if Shipped.has(w.module_id):
+			stages.append_array(s.worlds.list_stages(w.module_id))
+	assert_int(stages.size()).is_equal(Shipped.STAGES)
 	var all: Array[Dictionary] = []
 	var rng := RandomNumberGenerator.new()
 	for play: int in range(PLAYS):
@@ -92,6 +94,7 @@ func _biggest() -> Array[Dictionary]:
 			s.missions.on_stage_completed(st.stage_id)
 			var opened: int = 0
 			for k: Variant in g.unlocked.keys():
+				g.unlocked[k] = (g.unlocked[k] as Array).filter(func(id: Variant) -> bool: return Shipped.has_stage(StringName(String(id))))      # 끼운 섬이 열리는 카드는 세지 않는다(G-3)
 				opened += (g.unlocked[k] as Array).size()
 			all.append({"result": r, "grant": g, "cards": 2 + mini(opened, 2) + g.items.size() + g.achievements.size()})
 	for f: String in keep.keys():

@@ -8,6 +8,7 @@ extends GdUnitTestSuite
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const ScreenTour = preload("res://tests/integration/ui/screen_tour.gd")
+const Shipped = preload("res://tests/support/shipped_worlds.gd")
 const TOAST_KEYS: Array[String] = ["core.ui.toast.save_failed", "core.ui.toast.cannot_save_now"]
 ## 알림이 뜰 수 있는 보통 화면(모달 · 퍼즐 밖)
 const SCREENS: Array = [[&"main_menu", {}], [&"world_map", {}], [&"settings", {}], [&"stage_select", {"world_id": &"adventure_island"}],
@@ -164,7 +165,8 @@ func test_the_stage_map_keeps_the_order_and_uses_the_width() -> void:
 					if p is PanelContainer:
 						mine += (p as Control).size.x
 				widest = maxf(widest, mine)
-			assert_float(widest).override_failure_message("%s: the widest line uses %.0f of %.0f" % [where, widest, screen.size.x]).is_greater(screen.size.x * 0.5)
+			if Shipped.has(w.module_id):                    # 실측 하한은 출시 섬만 — 스테이지가 둘뿐인 섬은 줄이 짧은 것이 맞다(G-3)
+				assert_float(widest).override_failure_message("%s: the widest line uses %.0f of %.0f" % [where, widest, screen.size.x]).is_greater(screen.size.x * 0.5)
 			ui.pop()
 			await _sh.frames(2)
 
