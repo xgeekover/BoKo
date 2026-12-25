@@ -10,7 +10,9 @@ signal interacted(npc_id: StringName)
 const BODY_RADIUS: float = 0.35     # 자리 표시 몸(리그 없음)의 반지름 = 그때 충돌 반지름
 const BODY_HEIGHT: float = 1.3      # 충돌 원기둥 높이(보코가 점프해 올라서지 못하게 — 리그 모양과 무관)
 const MIN_BODY_RADIUS: float = 0.2  # 리그가 아주 가늘어도 이보다 작게 두지 않는다
-const BUBBLE_HEIGHT: float = 1.9
+const BUBBLE_HEIGHT: float = 1.9           # 임무 표시(!)와 훅 말풍선의 높이 — 멀리서도 보이게 높이
+const CUE_GAP: float = 0.24                # 머리 꼭대기에서 노란 화살표 가운데까지
+const CUE_SIZE: float = 0.28
 const TURN_RATE: float = 8.0       # 1/s — 돌아보기 감쇠
 
 @export var npc_id: StringName = &""
@@ -50,7 +52,7 @@ func _init() -> void:
 	add_child(_interactable)
 	_bubble = Marker3D.new()
 	_bubble.name = "BubbleAnchor"
-	_bubble.position = Vector3(0.0, BUBBLE_HEIGHT, 0.0)
+	_bubble.position = Vector3(0.0, BODY_HEIGHT + CUE_GAP, 0.0)
 	add_child(_bubble)
 	_rig_socket = Node3D.new()
 	_rig_socket.name = "RigSocket"
@@ -88,6 +90,7 @@ func set_rig(rig: CharacterRig) -> void:
 		_rig.set_locomotion(0.0)
 	_placeholder.visible = _rig == null
 	_fit_body()
+	_fit_bubble()
 
 
 ## 충돌 반지름(수정 라운드 A-04 — 예전엔 모든 NPC가 0.35 m 캡슐이라 상자 NPC 몸·팔(0.49 m)·거북(0.74 m) 속으로 보코가 들어갔다):
@@ -125,9 +128,38 @@ func get_bubble_anchor() -> Marker3D:
 	return _bubble
 
 
-## 말풍선 자리의 전역 위치(HUD가 camera.unproject_position으로 화면 좌표로)
+## 말풍선 자리의 전역 위치 = 머리 위 노란 화살표 바로 위(HUD가 camera.unproject_position으로 화면 좌표로)
 func get_bubble_position() -> Vector3:
-	return _bubble.global_position
+	return _bubble.global_position + Vector3.UP * CUE_SIZE * 0.5
+
+
+## 머리 꼭대기 높이(발 기준 m — 리그가 없으면 자리 표시 몸)
+func get_head_top() -> float:
+	return _bubble.position.y - CUE_GAP
+
+
+## (D-193 검토) 화살표 · 말풍선을 머리 바로 위로 — 친구들 키는 0.8 ~ 1.4 m인데 늘 1.9 m에 떠서 머리와 떨어져 보였다. 쉬는 자세의 보이는 메시로 잰다
+func _fit_bubble() -> void:
+	var top: float = BODY_HEIGHT
+	if _rig != null:
+		top = 0.0
+		for n: Node in _rig.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or mi.is_in_group(QualityPresets.BLOB_SHADOW_GROUP):
+				continue
+			var xf := Transform3D.IDENTITY
+			var shown: bool = true
+			var cur: Node = mi
+			while cur != null and cur != self:
+				if cur is Node3D:
+					shown = shown and (cur as Node3D).visible
+					xf = (cur as Node3D).transform * xf
+				cur = cur.get_parent()
+			if shown:
+				top = maxf(top, (xf * mi.mesh.get_aabb()).end.y)
+		if top <= 0.0:
+			top = BODY_HEIGHT
+	_bubble.position.y = top + CUE_GAP
 
 
 func is_focused() -> bool:
@@ -204,7 +236,7 @@ func _make_cue() -> MeshInstance3D:
 	var cue := MeshInstance3D.new()
 	cue.name = "FocusCue"
 	var mesh := PrismMesh.new()
-	mesh.size = Vector3(0.28, 0.28, 0.08)
+	mesh.size = Vector3(CUE_SIZE, CUE_SIZE, 0.08)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("#FFC93C")
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

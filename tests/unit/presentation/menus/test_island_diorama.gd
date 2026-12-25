@@ -78,24 +78,43 @@ func test_every_shipped_world_gets_its_own_model_within_the_budget() -> void:
 	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
 
 
-## 게시판 · 정거장 · 바닥 · 구름과, 이야기가 끝나면 사라지는 것(hidden_when)은 고르지 않는다
+## 게시판 · 정거장 · 바닥 · 구름과, 처음부터 있다가 사라지는 것(hidden_when만 — 고장 난 것), 섬 밖의 것은 고르지 않는다
 func test_plan_leaves_out_common_and_leaving_props() -> void:
 	for id: String in _worlds():
 		var w: WorldDefinition = _world(id)
 		var leaving: Dictionary = {}
 		for s: Variant in w.state_props:
-			if (s as Dictionary).has("hidden_when"):
+			if (s as Dictionary).has("hidden_when") and not (s as Dictionary).has("visible_when"):
 				leaving[(s as Dictionary)["node"]] = true
 		var kept: int = 0
+		var spots: Dictionary = IslandDiorama.marker_spots(_hub_scene(id))
 		for raw: Variant in w.hub_props:
 			var gen: StringName = ProceduralAssetLibrary.generator_of(_resolve(String((raw as Dictionary)["asset"])))
 			var marker: String = String((raw as Dictionary)["marker"])
 			kept += int(gen != &"" and ProceduralAssetLibrary.MESH_GENERATORS.has(gen) and not IslandDiorama.SKIP.has(gen) and not leaving.has(marker)
-					and marker != w.hub_stage_board_anchor)
+					and marker != w.hub_stage_board_anchor and not IslandDiorama._off_shore(spots.get(marker, []) as Array, 24.0 if id != "space_adventure" else 21.0))
 		assert_int(IslandDiorama.plan(w, _resolve, _hub_scene(id)).size()).override_failure_message(id).is_equal(kept)
 
 
 ## 허브 씬 마커를 읽어 높은 자리의 부속을 제 건물에 붙인다(바람개비 날개 → 탑) — 붙일 곳이 있는 월드가 적어도 하나
+## (D-193 검토) 이야기가 끝난 허브에 나타나는 것(멀리 모인 네 섬의 탑 · 바람개비, 새 섬의 언덕)은 섬 밖이라 월드맵 모형에 오르지 않는다 — 별항구의 명소는 그대로 고친 별돛배
+func test_things_beyond_the_shore_never_reach_the_model() -> void:
+	for id: String in _worlds():
+		var w: WorldDefinition = _world(id)
+		var spots: Dictionary = IslandDiorama.marker_spots(_hub_scene(id))
+		for item: Dictionary in IslandDiorama.plan(w, _resolve, _hub_scene(id)):
+			var near: bool = false
+			for xf: Transform3D in (item["spots"] as Array):
+				near = near or Vector2(xf.origin.x, xf.origin.z).length() <= 24.0
+			assert_bool(near or (item["spots"] as Array).is_empty()).override_failure_message("%s: %s stands off the island" % [id, item["gen"]]).is_true()
+		assert_int(spots.size()).is_greater(10)
+	var ships: Array = IslandDiorama.plan(_world("space_adventure"), _resolve, _hub_scene("space_adventure")).filter(
+			func(i: Dictionary) -> bool: return i["gen"] == &"space_starship" and int(i["shape"]) == 1)
+	assert_int(ships.size()).is_greater_equal(1)
+	assert_array(IslandDiorama.plan(_world("space_adventure"), _resolve, _hub_scene("space_adventure")).map(
+			func(i: Dictionary) -> StringName: return i["gen"])).not_contains([&"map_tower", &"factory_windmill", &"forest_mushroom_giant"])
+
+
 func test_hanging_parts_join_their_building() -> void:
 	var joined: int = 0
 	for id: String in _worlds():

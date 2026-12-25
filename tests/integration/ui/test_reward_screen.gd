@@ -91,7 +91,7 @@ func test_shows_reward_grant_values_as_received() -> void:
 	var flag_def: CosmeticDefinition = _sh.services.progression.get_cosmetic(&"core.cos_acc_flag")
 	assert_array(_texts(flag)).contains([tr(flag_def.name_key)])
 	var flag_icon: TextureRect = flag.find_children("*", "TextureRect", true, false)[0] as TextureRect
-	assert_str(flag_icon.texture.resource_path).is_equal(flag_def.icon)
+	assert_str(flag_icon.texture.resource_path).is_equal(UiBuild.cosmetic_picture_path(_sh.services, flag_def))      # (D-193 검토 — 옛 기대는 SVG 아이콘) 3D 물건 그대로의 그림
 	# 화면에 보이는 글 = 카탈로그 문장에 받은 값(카운트업의 끝)
 	var coins_text: String = (screen.find_child("Coins", true, false).find_child("Value", true, false) as Label).text
 	var xp_text: String = (screen.find_child("Xp", true, false).find_child("Value", true, false) as Label).text
@@ -359,3 +359,48 @@ func test_no_replay_button_without_a_puzzle_screen_below() -> void:
 	assert_object(screen.get_replay_button()).is_null()
 	assert_object(screen.find_child("Replay", true, false)).is_null()
 	assert_str(String(screen.get_shown()["replay"])).is_equal("")
+
+
+## (D-193 검토) 숫자를 세는 동안 카드가 움직이지 않는다 — 전에는 "코인 +0"이 "+266"으로 자라며 「새 배지」 카드를 잘린 다음 줄로 밀었다. 카드가 가장 많은 결과도
+## 1280×720에서 넘기지 않고 다 보이고(ko · en), 레벨 배너는 제목 · 스테이지 이름과 겹치지 않는다(가운데끼리 한 줄)
+func test_cards_stay_put_while_counting_and_all_fit_in_the_smallest_window() -> void:
+	for lang: String in ["ko", "en"]:
+		_sh.services.localization.set_locale(lang)
+		var r: StageResult = _result(&"adventure_island.s10", 2, 12, 8)
+		r.attempt_index = 3
+		var g: RewardGrant = _grant(266, 185, 5)
+		g.level_after = 5
+		g.new_title_key = "core.ui.rank.little_explorer.title"
+		g.unlocked[&"stages"] = ["adventure_island.s11"]
+		g.unlocked[&"missions"] = ["adventure_island.m05"]
+		g.unlocked[&"worlds"] = ["robo_factory"]
+		g.items = PackedStringArray(["core.cos_acc_flag", "adventure_island.cos_hat_leaf"])
+		g.achievements = PackedStringArray(["core.ach_first_clear", "adventure_island.ach_world_complete"])
+		var screen := _sh.ui().open_modal(&"reward", {"stage_id": r.stage_id, "result": r, "grant": g}) as RewardScreen
+		await _sh.frames(12)                                      # 촘촘한 배치까지 끝난 뒤 — 별이 아직 차는 중
+		assert_bool(screen.is_animating()).is_true()
+		var cards: Container = screen.find_child("Cards", true, false) as Container
+		assert_int(cards.get_child_count()).is_equal(8)
+		var before: Array = cards.get_children().map(func(c: Node) -> Rect2: return (c as Control).get_global_rect())
+		var body: ScrollContainer = screen.find_child("Body", true, false) as ScrollContainer
+		for c: Node in cards.get_children():
+			assert_bool(body.get_global_rect().grow(1.0).encloses((c as Control).get_global_rect())).override_failure_message(
+					"%s: card %s is cut" % [lang, c.name]).is_true()
+		var t0: int = Time.get_ticks_msec()
+		while screen.is_animating() and Time.get_ticks_msec() - t0 < 5000:
+			await get_tree().process_frame
+			var now: Array = cards.get_children().map(func(c: Node) -> Rect2: return (c as Control).get_global_rect())
+			assert_array(now).override_failure_message("%s: the cards moved while counting" % lang).is_equal(before)
+			if now != before:
+				break
+		assert_str((screen.find_child("Coins", true, false).find_child("Value", true, false) as Label).text).is_equal(
+				tr("core.ui.reward.coins").format({"n": 266}))
+		var title: Rect2 = (screen.find_child("Title", true, false) as Control).get_global_rect()
+		var stage: Rect2 = (screen.find_child("StageTitle", true, false) as Control).get_global_rect()
+		var level: Rect2 = (screen.find_child("Level", true, false) as Control).get_global_rect()
+		assert_bool(level.intersects(title) or level.intersects(stage)).is_false()
+		assert_float(title.get_center().y).is_equal_approx(stage.get_center().y, 1.5)
+		assert_float(title.get_center().y).is_equal_approx(level.get_center().y, 4.0)
+		_sh.ui().close_modal(&"reward")
+		await _sh.frames(2)
+	_sh.services.localization.set_locale("ko")

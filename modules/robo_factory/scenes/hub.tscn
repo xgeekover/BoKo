@@ -333,28 +333,55 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.9, -10.4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, -22.6)
 
 [node name="CamCompleteMill" type="Marker3D" parent="."]
-transform = Transform3D(0.7585, 0, -0.65167, 0.02782, 0.99909, 0.03238, 0.65108, -0.04269, 0.75781, -1.5, 4.2, 6.5)
+transform = Transform3D(0.74424, 0.03183, 0.66715, 0, 0.99886, -0.04765, -0.66791, 0.03547, 0.7434, -0.4, 2.2, 7.6)
 
 [node name="CamCompleteHall" type="Marker3D" parent="."]
-transform = Transform3D(0.94174, 0, -0.33634, -0.0536, 0.98722, -0.15009, 0.33204, 0.15938, 0.9297, 2.5, 2.6, -1.2)
+transform = Transform3D(0.95385, -0.0106, 0.3001, 0, 0.99938, 0.03531, -0.30029, -0.03368, 0.95325, 1.7, 1.05, 0)
 
 [node name="CamCompleteYard" type="Marker3D" parent="."]
-transform = Transform3D(0.50387, 0, -0.86378, -0.19389, 0.97448, -0.1131, 0.84174, 0.22446, 0.49101, -5.5, 2.4, -3)
+transform = Transform3D(0.71984, -0.05338, 0.69208, 0, 0.99704, 0.0769, -0.69414, -0.05535, 0.71771, -6.9, 1.05, -3.7)
 
 [node name="CamCompleteGate" type="Marker3D" parent="."]
-transform = Transform3D(0.99469, 0, -0.1029, -0.00141, 0.99991, -0.01365, 0.10289, 0.01372, 0.9946, 1.5, 3.4, -9.5)
+transform = Transform3D(0.55106, 0.10428, 0.82792, 0, 0.99216, -0.12497, -0.83446, 0.06887, 0.54674, 8.6, 1.9, -15.6)
 
 [node name="BokoCheerSpot" type="Marker3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.6, 0, -4.6)
+transform = Transform3D(-0.99228, 0, -0.12403, 0, 1, 0, 0.12403, 0, -0.99228, 0.9, 0, -4.4)
 
 [node name="OttoCheerSpot" type="Marker3D" parent="."]
-transform = Transform3D(-0.82404, 0, 0.56653, 0, 1, 0, -0.56653, 0, -0.82404, -0.8, 0, -6)
+transform = Transform3D(-0.90482, 0, -0.4258, 0, 1, 0, 0.4258, 0, -0.90482, -0.7, 0, -5)
 
 [node name="DoCheerSpot" type="Marker3D" parent="."]
-transform = Transform3D(-0.63834, 0, 0.76976, 0, 1, 0, -0.76976, 0, -0.63834, -9.6, 0, -6.4)
+transform = Transform3D(-0.75258, 0, -0.6585, 0, 1, 0, 0.6585, 0, -0.75258, -9.3, 0, -6.2)
 
 [node name="HubMotion" type="AnimationPlayer" parent="."]
 libraries = {
 &"": SubResource("AnimationLibrary_hub")
 }
 autoplay = &"factory_loop"
+
+[node name="ForestIsland" type="Node3D" parent="."]
+
+[node name="ForestChunk" type="Marker3D" parent="ForestIsland"]
+transform = Transform3D(-5, 0, 0, 0, 5, 0, 0, 0, -5, -29, 2, -59)
+
+[node name="ForestMushrooms" type="Marker3D" parent="ForestIsland"]
+
+[node name="Fm1" type="Marker3D" parent="ForestIsland/ForestMushrooms"]
+transform = Transform3D(-3.3, 0, 0, 0, 3.3, 0, 0, 0, -3.3, -32, 2, -57)
+
+[node name="Fm2" type="Marker3D" parent="ForestIsland/ForestMushrooms"]
+transform = Transform3D(-2.6, 0, 0, 0, 2.6, 0, 0, 0, -2.6, -25, 2, -61)
+
+[node name="Fm3" type="Marker3D" parent="ForestIsland/ForestMushrooms"]
+transform = Transform3D(-2.4, 0, 0, 0, 2.4, 0, 0, 0, -2.4, -28, 2, -53)
+
+[node name="ForestFog" type="Marker3D" parent="ForestIsland"]
+
+[node name="Ff1" type="Marker3D" parent="ForestIsland/ForestFog"]
+transform = Transform3D(-6.99903, 0, -0.11665, 0, 7, 0, 0.11665, 0, -6.99903, -37, 0.5, -50)
+
+[node name="Ff2" type="Marker3D" parent="ForestIsland/ForestFog"]
+transform = Transform3D(-7.99877, 0, -0.14033, 0, 8, 0, 0.14033, 0, -7.99877, -24, -1.5, -47)
+
+[node name="Ff3" type="Marker3D" parent="ForestIsland/ForestFog"]
+transform = Transform3D(-5.99931, 0, -0.0909, 0, 6, 0, 0.0909, 0, -5.99931, -14, 0.5, -56)

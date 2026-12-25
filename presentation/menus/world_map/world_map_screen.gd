@@ -275,6 +275,8 @@ func select_world(world_id: StringName) -> void:
 	_refresh_card()
 	if _map != null and is_instance_valid(_map):
 		_map.select(world_id)
+	if _ui != null:
+		_ui.replace_toast()                          # 떠 있는 알림이 새로 고른 섬의 보코를 가리지 않게
 
 
 func press_enter() -> void:
@@ -331,7 +333,7 @@ func _build_top_bar() -> void:
 	_studio.resized.connect(_place_studio_lock)
 	_refresh_studio_lock()
 	bar.add_child(_studio)
-	_character = _icon_button(CHARACTER_KEY, "cap", TOP_BUTTON_SIZE)
+	_character = _icon_button(CHARACTER_KEY, "boko", TOP_BUTTON_SIZE)
 	_character.name = "Character"
 	_character.pressed.connect(_on_character)
 	bar.add_child(_character)
@@ -1184,6 +1186,22 @@ func _relayout_band() -> void:
 ## 지금 이름표 줄 위쪽 자리(화면 높이 비율 — 카드에 밀려 올라갔으면 그만큼 위)
 func current_tag_row_y() -> float:
 	return tag_row_y() - _band_shift
+
+
+## (D-193 검토) 토스트 자리 = 카드 위 하늘(위 막대 바로 아래) — 카드의 「새 섬이 열렸어!」 · 「이야기 보기」를 덮지 않는다. 보코가 선 섬의 반대쪽부터
+func get_toast_spots(toast: Vector2) -> PackedVector2Array:
+	var bar: Control = get_node_or_null(^"TopBar") as Control
+	var y: float = bar.position.y + bar.size.y + float(UiTokens.GAP_S) if bar != null else CalmPlace.BELOW_BAR
+	var left := Vector2(CalmPlace.EDGE, y)
+	var right := Vector2(size.x - CalmPlace.EDGE - toast.x, y)
+	var page: Array[StringName] = _page_ids()
+	var boko_on_left: bool = page.find(_selected) * 2 < page.size()           # 이름표 자리(배치)는 아직 안 정해졌을 수 있다 — 차례로 본다
+	return PackedVector2Array([right, left]) if boko_on_left else PackedVector2Array([left, right])
+
+
+## 화면 계약 선택 메서드 — 이야기 고르기 칸이 떠 있나(UIManager — 토스트 · 쉬어 가기 카드를 미룬다)
+func has_blocking_overlay() -> bool:
+	return is_story_picker_open()
 
 
 ## 이름표 줄 위쪽 자리(화면 높이 비율) — Compact는 카드 위로 올린다(CR-I2-6)

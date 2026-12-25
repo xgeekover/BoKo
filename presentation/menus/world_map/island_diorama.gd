@@ -2,7 +2,8 @@ class_name IslandDiorama
 extends RefCounted
 ## 월드맵 섬 = 그 월드의 **작은 모형**(그림 다듬기 — D-193). 월드 이름을 모른다(R-8) — 재료는 모두 월드 데이터다:
 ##   · 명소 = 월드 `hub.props`에서 고른 큰 것 다섯까지(plan). 허브에 늘 있는 게시판 · 정거장 · 바닥 · 안개는 뺀다. 허브 씬의 마커 자리로 "붙어 있는 것"
-##     (바람개비 날개 · 탑의 지도 · 지붕 톱니)을 제 건물에 붙인다. 이야기가 끝나면 사라지는 것(state_props hidden_when)은 고르지 않는다.
+##     (바람개비 날개 · 탑의 지도 · 지붕 톱니)을 제 건물에 붙인다. 이야기가 끝나면 사라지는 것(state_props에 hidden_when만 있는 것)과
+##     섬 밖의 것(멀리 모인 섬 위의 탑 · 새 섬 — 그 월드의 명소가 아니다)은 고르지 않는다.
 ##   · 땅 · 잔 꾸밈 = `theme.tile_style`(grass · forest = 흙 섬, metal · space = 판을 두른 섬 — 모르는 무늬 = grass) · 색 = `theme.palette`.
 ##   · 고를 명소가 없는 월드 = 무늬별 기본 소품(STYLE_ITEMS) — 새 월드를 꽂아도 저절로 꾸며진다.
 ## 모양: 원점 = 섬 윗면 가운데(y = 0), 반지름 RADIUS, 앞 = +Z(카메라 쪽). 앞 왼쪽 한 칸은 보코 자리(BOKO_SPOT)라 비워 둔다.
@@ -67,10 +68,15 @@ static func plan(world: WorldDefinition, resolve: Callable, scene_path: String) 
 	if world == null or not resolve.is_valid():
 		return out
 	var spots: Dictionary = marker_spots(scene_path)
-	var leaving: Dictionary = {}                       # 이야기가 끝나면 사라지는 노드
+	var leaving: Dictionary = {}                       # 처음부터 있다가 사라지는 노드(고장 난 것) — 이야기 도중 나타난 것은 떠나도 그 섬의 명소다(고친 별돛배)
 	for s: Variant in world.state_props:
-		if s is Dictionary and (s as Dictionary).has("hidden_when"):
+		if s is Dictionary and (s as Dictionary).has("hidden_when") and not (s as Dictionary).has("visible_when"):
 			leaving[String((s as Dictionary).get("node", ""))] = true
+	var shore: float = HubDecor.DEFAULT_ISLAND_RADIUS
+	for g: Variant in world.hub_props:                 # 그 허브 섬의 반지름(variant "모양/크기")
+		if g is Dictionary and String((g as Dictionary).get("asset", "")).ends_with(".island_hub"):
+			var size: float = float(HubProps.parse_variant((g as Dictionary).get("variant", null))["size"])
+			shore = size if size > 0.0 else shore
 	for raw: Variant in world.hub_props:
 		if not raw is Dictionary:
 			continue
@@ -78,11 +84,18 @@ static func plan(world: WorldDefinition, resolve: Callable, scene_path: String) 
 		var marker: String = String(d.get("marker", ""))
 		var gen: StringName = ProceduralAssetLibrary.generator_of(String(resolve.call(String(d.get("asset", "")))))
 		if gen == &"" or not ProceduralAssetLibrary.MESH_GENERATORS.has(gen) or SKIP.has(gen) or leaving.has(marker) \
-				or marker == world.hub_stage_board_anchor:
+				or marker == world.hub_stage_board_anchor or _off_shore(spots.get(marker, []) as Array, shore):
 			continue
 		var v: Dictionary = HubProps.parse_variant(d.get("variant", null))
 		out.append({"gen": gen, "shape": int(v["shape"]), "size": float(v["size"]), "spots": spots.get(marker, [])})
 	return out
+
+
+static func _off_shore(spots: Array, shore: float) -> bool:
+	for xf: Transform3D in spots:
+		if Vector2(xf.origin.x, xf.origin.z).length() <= shore:
+			return false
+	return not spots.is_empty()
 
 
 ## 허브 씬의 마커 이름 → 놓이는 자리들(자식 마커가 있으면 자식마다). 씬을 인스턴스하지 않고 저장된 상태만 읽는다. 못 읽으면 빈 것

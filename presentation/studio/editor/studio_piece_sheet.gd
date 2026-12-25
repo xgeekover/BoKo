@@ -8,9 +8,11 @@ const COLUMNS: int = 6
 const PITCH := Vector2i(2, 3)
 ## 잘라 내는 자리의 가로세로 비(ST-2의 그림 64 × 56)
 const PICTURE_RATIO: float = 56.0 / 64.0
-## 잘라 내는 자리: 조각 → [폭(m), 위로 옮김(m, 화면 세로)]. 그 밖 = 타일 윗면 하나. 키 큰 것은 조금 멀리서 위쪽까지
-const CROP: Dictionary = {&"start": [1.2, 0.2], &"npc": [1.2, 0.24], &"goal": [1.12, 0.04], &"door": [1.0, 0.24], &"device": [1.0, 0.12],
-		&"wall": [1.16, LowPolyPuzzle.WALL_RISE * StudioProjection.COS * 0.72]}
+## 잘라 내는 자리: 조각 → [폭(m), 위로 옮김(m, 화면 세로)]. 그 밖 = 타일 하나(CROP_TILE). 키 큰 것은 조금 멀리서 위쪽까지, 깃발은 옆으로 나온 천까지.
+## 바탕은 비어 있다 — 물건과 그 타일만 오린 그림이라 네모난 하늘색 조각으로 보이지 않는다(D-193 검토)
+const CROP_TILE: Array = [1.32, -0.08]
+const CROP: Dictionary = {&"start": [1.5, 0.17], &"npc": [1.36, 0.12], &"goal": [1.6, 0.02], &"door": [1.42, 0.12], &"device": [1.34, 0.03], &"gem": [1.42, 0.1], &"bridge": [1.36, 0.09],
+		&"wall": [1.36, LowPolyPuzzle.WALL_RISE * StudioProjection.COS * 0.4], &"timed_platform": [1.24, 0.0]}
 
 var _scene: StudioBoardScene = null
 var _order: Array[StringName] = []
@@ -24,6 +26,7 @@ func setup(services: AppServices) -> void:
 	handle_input_locally = false
 	gui_disable_input = true
 	msaa_3d = Viewport.MSAA_4X
+	transparent_bg = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	for tab: StringName in StudioPieces.TABS:
 		for piece: StringName in StudioPieces.in_tab(tab):
@@ -33,6 +36,7 @@ func setup(services: AppServices) -> void:
 	_scene = StudioBoardScene.new()
 	_scene.setup(services, &"none")
 	add_child(_scene)
+	_scene.clear_background()
 	_scene.show_stage(_sheet_stage())
 	_projection.board_size = _sheet_size()
 
@@ -55,7 +59,7 @@ func draw_at(width_px: float) -> void:
 	size = Vector2i(_projection.board_rect().size.ceil())
 	_scene.aim(_projection, Rect2(Vector2.ZERO, Vector2(size)))
 	for i: int in range(_order.size()):
-		var crop: Array = CROP.get(_order[i], [1.0, 0.0])
+		var crop: Array = CROP.get(_order[i], CROP_TILE)
 		var area := Vector2(1.0, PICTURE_RATIO) * float(crop[0]) * px
 		var center: Vector2 = _projection.point(Vector3(float(_cell_of(i).x), 0.0, float(_cell_of(i).y))) - Vector2(0.0, float(crop[1]) * px)
 		var atlas: AtlasTexture = _pictures[_order[i]]

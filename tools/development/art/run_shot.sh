@@ -11,11 +11,12 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; REPO="$(cd "$HERE/../../.." && pwd)"
 [ $# -ge 1 ] || { sed -n '2,11p' "$0"; exit 2; }
 NAME="$1"; shift
-SIZE="1280x720"; OUT="$REPO/build/art"; ARGS=()
+SIZE="1280x720"; OUT="$REPO/build/art"; SCRIPT="res://tools/development/art/shot.gd"; ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --size) SIZE="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
+    --script) SCRIPT="$2"; shift 2 ;;      # 다른 찍기 대본(예: 꾸미기 목록 그림 굽기 bake_cosmetic_pictures.gd)
     *) ARGS+=("$1"); shift ;;
   esac
 done
@@ -28,7 +29,7 @@ sleep 0.4
 ( export HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config"
   cd "$REPO" && /usr/bin/perl "$REPO/tools/ci/to" "${SHOT_TIMEOUT:-90}" "$GODOT_BIN" --path "$REPO" --display-driver embedded --embedded \
     --remote-debug "tcp://127.0.0.1:$PORT" --rendering-driver opengl3 --rendering-method gl_compatibility --resolution "$SIZE" --audio-driver Dummy \
-    --script res://tools/development/art/shot.gd -- --shot-out="$OUT" --shot-name="$NAME" ${ARGS[@]+"${ARGS[@]}"} > "$OUT/$NAME.log" 2>&1 < /dev/null )
+    --script "$SCRIPT" -- --shot-out="$OUT" --shot-name="$NAME" ${ARGS[@]+"${ARGS[@]}"} > "$OUT/$NAME.log" 2>&1 < /dev/null )
 CODE=$?
 rm -rf "$H"
 grep -E '^SHOT|SCRIPT ERROR|Parse Error|^ERROR' "$OUT/$NAME.log" | head -20

@@ -183,28 +183,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -11)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 9)
 
 [node name="CamEndingDock" type="Marker3D" parent="."]
-transform = Transform3D(-0.93969, 0, 0.34202, 0, 1, 0, -0.34202, 0, -0.93969, 3, 3, 18)
+transform = Transform3D(0.99457, -0.00959, -0.10364, 0, 0.99575, -0.09212, 0.10408, 0.09162, 0.99034, 5.6, 0.7, 17.2)
 
 [node name="BokoShipSpot" type="Marker3D" parent="."]
-transform = Transform3D(0.70711, 0, 0.70711, 0, 1, 0, -0.70711, 0, 0.70711, 8, 0, 11)
+transform = Transform3D(0.9971, 0, -0.07605, 0, 1, 0, 0.07605, 0, 0.9971, 7.7, 0, 11.8)
 
 [node name="NovaDockSpot" type="Marker3D" parent="."]
-transform = Transform3D(0.86603, 0, 0.5, 0, 1, 0, -0.5, 0, 0.86603, 6, 0, 9)
+transform = Transform3D(0.97314, 0, -0.23021, 0, 1, 0, 0.23021, 0, 0.97314, 6.2, 0, 12.3)
 
 [node name="CamEndingNest" type="Marker3D" parent="."]
-transform = Transform3D(-0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, -0.93969, 8, 4, 20)
+transform = Transform3D(0.99965, 0.00062, -0.0263, 0, 0.99972, 0.02367, 0.02631, -0.02366, 0.99937, 9.7, 0.95, 17.8)
 
 [node name="TanglyNestSpot" type="Marker3D" parent="."]
-transform = Transform3D(-0.5, 0, 0.86603, 0, 1, 0, -0.86603, 0, -0.5, 12, 1.5, 14)
+transform = Transform3D(-0.91616, 0, 0.40082, 0, 1, 0, -0.40082, 0, -0.91616, 10.75, 0.35, 14.8)
 
 [node name="BokoNestSpot" type="Marker3D" parent="."]
-transform = Transform3D(0.5, 0, -0.86603, 0, 1, 0, 0.86603, 0, 0.5, 10, 0, 13)
+transform = Transform3D(-0.9505, 0, -0.31074, 0, 1, 0, 0.31074, 0, -0.9505, 8.75, 0, 14.2)
 
 [node name="CamEndingSky" type="Marker3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 18, 30)
+transform = Transform3D(-0.99996, 0.00103, -0.00903, 0, 0.99361, 0.11291, 0.00909, 0.1129, -0.99356, 0, 9, -4)
 
 [node name="CamEndingFar" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, -24)
+transform = Transform3D(-0.00877, -0.046, -0.9989, 0, 0.99894, -0.046, 0.99996, -0.0004, -0.00876, -5.6, 1, -11.6)
 
 [node name="Bell01" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.3, -17.75)
@@ -229,3 +229,82 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 1.3, 14.25)
 
 [node name="Bell08" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1.3, -3)
+
+[node name="StarshipSky" type="Marker3D" parent="."]
+transform = Transform3D(0.35112, 0, 0.93633, 0, 1, 0, -0.93633, 0, 0.35112, 8, 5.4, -2.5)
+
+[node name="WindRoadRibbon" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17)
+
+[node name="GatherIslands" type="Node3D" parent="."]
+
+[node name="GatherChunks" type="Marker3D" parent="GatherIslands"]
+
+[node name="Ga1" type="Marker3D" parent="GatherIslands/GatherChunks"]
+transform = Transform3D(2.24, 0, -1.68, 0, 2.8, 0, 1.68, 0, 2.24, -27, -0.8, 40)
+
+[node name="Ga2" type="Marker3D" parent="GatherIslands/GatherChunks"]
+transform = Transform3D(2.71336, 0, -0.69114, 0, 2.8, 0, 0.69114, 0, 2.71336, -13.5, 0, 53)
+
+[node name="Ga3" type="Marker3D" parent="GatherIslands/GatherChunks"]
+transform = Transform3D(2.70075, 0, 0.73888, 0, 2.8, 0, -0.73888, 0, 2.70075, 14.5, 0, 53)
+
+[node name="Ga4" type="Marker3D" parent="GatherIslands/GatherChunks"]
+transform = Transform3D(2.21316, 0, 1.7152, 0, 2.8, 0, -1.7152, 0, 2.21316, 28, -0.8, 40)
+
+[node name="GatherTower" type="Marker3D" parent="GatherIslands"]
+transform = Transform3D(0.79262, 0, -0.60971, 0, 1, 0, 0.60971, 0, 0.79262, -27, -0.8, 39)
+
+[node name="GatherMill" type="Marker3D" parent="GatherIslands"]
+transform = Transform3D(1.25829, 0, -0.32667, 0, 1.3, 0, 0.32667, 0, 1.25829, -13.5, 0, 52)
+
+[node name="GatherMushroom" type="Marker3D" parent="GatherIslands"]
+transform = Transform3D(1.73385, 0, 0.48348, 0, 1.8, 0, -0.48348, 0, 1.73385, 14.5, 0, 52)
+
+[node name="GatherShip" type="Marker3D" parent="GatherIslands"]
+transform = Transform3D(0.60283, 0, -0.92011, 0, 1.1, 0, 0.92011, 0, 0.60283, 28, -0.8, 39)
+
+[node name="GatherRoads" type="Marker3D" parent="GatherIslands"]
+
+[node name="Gr1" type="Marker3D" parent="GatherIslands/GatherRoads"]
+transform = Transform3D(1.7659, 0, 0.93894, 0, 2, 0, -0.93894, 0, 1.7659, -24, -0.8, 42)
+
+[node name="Gr2" type="Marker3D" parent="GatherIslands/GatherRoads"]
+transform = Transform3D(1.7659, 0, 0.93894, 0, 2, 0, -0.93894, 0, 1.7659, -10.5, 0, 54)
+
+[node name="Gr3" type="Marker3D" parent="GatherIslands/GatherRoads"]
+transform = Transform3D(1.7659, 0, -0.93894, 0, 2, 0, 0.93894, 0, 1.7659, 11.5, 0, 54)
+
+[node name="Gr4" type="Marker3D" parent="GatherIslands/GatherRoads"]
+transform = Transform3D(1.7659, 0, -0.93894, 0, 2, 0, 0.93894, 0, 1.7659, 25, -0.8, 42)
+
+[node name="NovaFarSpot" type="Marker3D" parent="."]
+transform = Transform3D(-0.38462, 0, 0.92308, 0, 1, 0, -0.92308, 0, -0.38462, -1.6, 0, -12.7)
+
+[node name="BokoFarSpot" type="Marker3D" parent="."]
+transform = Transform3D(-0.03843, 0, -0.99926, 0, 1, 0, 0.99926, 0, -0.03843, -1.1, 0, -11.35)
+
+[node name="TanglyFarSpot" type="Marker3D" parent="."]
+transform = Transform3D(0.37863, 0, 0.92555, 0, 1, 0, -0.92555, 0, 0.37863, -1.4, 0.4, -10)
+
+[node name="NewIsland" type="Node3D" parent="."]
+
+[node name="NewChunk" type="Marker3D" parent="NewIsland"]
+transform = Transform3D(-7.5, 0, 0, 0, 7.5, 0, 0, 0, -7.5, 80, 6, -8)
+
+[node name="NewGate" type="Marker3D" parent="NewIsland"]
+transform = Transform3D(-0.07142, 0, 3.99936, 0, 4, 0, -3.99936, 0, -0.07142, 76, 6, -13)
+
+[node name="NewHill" type="Marker3D" parent="NewIsland"]
+transform = Transform3D(3.4, 0, 0, 0, 3.4, 0, 0, 0, 3.4, 84, 6, 0)
+
+[node name="NewClouds" type="Marker3D" parent="NewIsland"]
+
+[node name="Nc1" type="Marker3D" parent="NewIsland/NewClouds"]
+transform = Transform3D(-8, 0, 0, 0, 8, 0, 0, 0, -8, 64, -1.5, -26)
+
+[node name="Nc2" type="Marker3D" parent="NewIsland/NewClouds"]
+transform = Transform3D(0, 0, 10, 0, 10, 0, -10, 0, 0, 60, -5, -6)
+
+[node name="Nc3" type="Marker3D" parent="NewIsland/NewClouds"]
+transform = Transform3D(1.66003, 0, 7.82587, 0, 8, 0, -7.82587, 0, 1.66003, 66, -1, 14)

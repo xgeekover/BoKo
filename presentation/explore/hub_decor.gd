@@ -28,6 +28,8 @@ const DEFAULT_ISLAND_RADIUS: float = 24.0
 const MAX_PER_KIND: int = 480               # 한 모양의 상한(큰 섬에서도 입장이 느려지지 않게)
 const FAR_TREES: Dictionary = {&"grass": [&"tree_pine", &"tree_round"], &"forest": [&"tree_pine", &"forest_mushroom_giant", &"tree_round"],
 		&"metal": [&"rock_large", &"factory_lamp"], &"space": [&"rock_large", &"space_signal_light"]}
+## 섬 위에서 이 높이(m)보다 높으면 공중 — 언덕 꼭대기보다 넉넉히 위
+const AIR_HEIGHT: float = 3.0
 ## 켜진 등(모양 1)이 땅에 떨구는 빛 — 생성기 → 반지름(m)
 const LIGHT_POOLS: Dictionary = {&"factory_lamp": 1.7, &"forest_firefly_lantern": 1.5, &"space_signal_light": 1.4}
 ## 밑동에 풀 · 꽃을 두르는 것 → 포기 수
@@ -577,6 +579,14 @@ static func _foot_box(mesh: Mesh, low: float) -> AABB:
 	return box
 
 
+## 섬 위 하늘에 뜬 것(별항구의 떠오른 별돛배) — 디딘 땅이 없으니 접지 그림자도 없다
+func _in_the_air(spots: Array[Transform3D]) -> bool:
+	for xf: Transform3D in spots:
+		if xf.origin.y < AIR_HEIGHT or Vector2(xf.origin.x, xf.origin.z).length() > _radius:
+			return false
+	return not spots.is_empty()
+
+
 func _add_contact_shadow(it: Dictionary) -> void:
 	var gen: StringName = it["generator"]
 	var cat: StringName = ProceduralAssetLibrary.category_of(gen)
@@ -584,7 +594,7 @@ func _add_contact_shadow(it: Dictionary) -> void:
 	if mesh == null or (cat != &"prop" and cat != &"landmark") or HubProps.NO_SHADOW_GENERATORS.has(gen) or HubProps.FLOATING_GENERATORS.has(gen):
 		return
 	var box: AABB = mesh.get_aabb()
-	if box.size.y < 0.25:
+	if box.size.y < 0.25 or _in_the_air(it["spots"] as Array[Transform3D]):
 		return
 	var tree: bool = gen == &"tree_round" or gen == &"tree_pine" or gen == &"forest_mushroom_giant"
 	var half := Vector2(box.size.x, box.size.z) * (0.5 if not tree else 0.46)

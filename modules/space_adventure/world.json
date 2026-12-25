@@ -163,6 +163,75 @@
               "mission_id": "space_adventure.m03"
             }
           ]
+        },
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "space_adventure.s12"
+            }
+          ]
+        }
+      },
+      {
+        "node": "StarshipSky",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "space_adventure.s12"
+            }
+          ]
+        }
+      },
+      {
+        "node": "WindRoadRibbon",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "space_adventure.s12"
+            }
+          ]
+        }
+      },
+      {
+        "node": "GatherIslands",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "space_adventure.s12"
+            }
+          ]
+        }
+      },
+      {
+        "node": "NewIsland",
+        "visible_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "space_adventure.s12"
+            }
+          ]
+        }
+      },
+      {
+        "node": "FarIslands",
+        "hidden_when": {
+          "mode": "all",
+          "requires": [
+            {
+              "type": "stage_completed",
+              "stage_id": "space_adventure.s12"
+            }
+          ]
         }
       }
     ],
@@ -314,6 +383,84 @@
       {
         "marker": "FarIslands",
         "asset": "core.mesh.island_chunk",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "StarshipSky",
+        "asset": "core.mesh.space_starship",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "WindRoadRibbon",
+        "asset": "core.mesh.wind_ribbon",
+        "variant": "0/14",
+        "collide": false
+      },
+      {
+        "marker": "WindRoadRibbon",
+        "asset": "core.fx.sparkle",
+        "variant": null,
+        "collide": false
+      },
+      {
+        "marker": "GatherChunks",
+        "asset": "core.mesh.island_chunk",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "GatherTower",
+        "asset": "core.mesh.map_tower",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "GatherMill",
+        "asset": "core.mesh.factory_windmill",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "GatherMushroom",
+        "asset": "core.mesh.forest_mushroom_giant",
+        "variant": "0/3.2",
+        "collide": false
+      },
+      {
+        "marker": "GatherShip",
+        "asset": "core.mesh.space_starship",
+        "variant": "1",
+        "collide": false
+      },
+      {
+        "marker": "GatherRoads",
+        "asset": "core.mesh.wind_ribbon",
+        "variant": "0/7",
+        "collide": false
+      },
+      {
+        "marker": "NewChunk",
+        "asset": "core.mesh.island_chunk",
+        "variant": "2",
+        "collide": false
+      },
+      {
+        "marker": "NewGate",
+        "asset": "core.mesh.wind_gate",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "NewHill",
+        "asset": "core.mesh.hill",
+        "variant": "0",
+        "collide": false
+      },
+      {
+        "marker": "NewClouds",
+        "asset": "core.mesh.cloud",
         "variant": "1",
         "collide": false
       }

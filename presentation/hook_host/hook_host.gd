@@ -456,7 +456,7 @@ func facade_show_line(session: HookSession, speaker: StringName, loc_key: String
 	var name_key: String = _speaker_name_key(speaker)
 	_line_log.append(loc_key)
 	if _cutscene_view != null and is_instance_valid(_cutscene_view):
-		_cutscene_view.show_line(name_key, loc_key, args)
+		_cutscene_view.show_line(name_key, loc_key, args, speaker)
 	return true
 
 

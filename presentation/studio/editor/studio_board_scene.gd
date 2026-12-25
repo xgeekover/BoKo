@@ -75,6 +75,11 @@ func is_ghost(entity_id: String) -> bool:
 	return false
 
 
+## 바탕을 비운다(조각 그림표 — 타일마다 물건만 오려 놓는다. 넣는 SubViewport도 transparent_bg여야 한다)
+func clear_background() -> void:
+	(get_node(^"World") as WorldEnvironment).environment.background_mode = Environment.BG_CLEAR_COLOR
+
+
 ## 판 뒤의 하늘 — 2D 틀도 같은 색을 칠한다
 func sky_color() -> Color:
 	return SceneLook.flat_sky(_library.palette)
@@ -90,6 +95,7 @@ func _ghost() -> StandardMaterial3D:
 ## 빛은 퍼즐 화면과 같은 값(SceneLook — 그림자는 끔: 칸이 또렷하게)
 func _build_light() -> void:
 	var world := WorldEnvironment.new()
+	world.name = "World"
 	world.environment = SceneLook.make_environment(_library.palette, sky_color())
 	add_child(world)
 	add_child(SceneLook.make_sun())

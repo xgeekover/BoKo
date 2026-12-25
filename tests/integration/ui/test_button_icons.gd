@@ -379,6 +379,25 @@ func test_pause_menu_icons_are_distinct() -> void:
 	assert_int(int(seen.get("w1_puzzle", 0))).is_equal(7)    # 계속하기 · 다시 실행 · 처음 자리로 · 섬으로 · 배움 노트 · 설정 · 메인 메뉴
 
 
+## (D-193 검토) 「보코」는 어디서나 보코 얼굴 — 허브는 조끼, 월드맵은 학사모였다(한 그림 = 한 뜻, UI_UX_SPEC 7.6절). 학사모(배운 것)는 꾸미기 탭에도 쓰지 않는다
+func test_the_boko_button_has_one_picture_everywhere() -> void:
+	var seen: Dictionary = {}
+	var at_stop: Callable = func(stop: Dictionary) -> void:
+		var b: Button = null
+		var root: Node = ScreenTour.root_of(stop)
+		if root is ExploreHud:
+			b = (root as ExploreHud).get_boko_button()
+		elif root is WorldMapScreen:
+			b = (root as WorldMapScreen).get_character_button()
+		if b != null:
+			seen[StringName(stop["id"])] = b.icon.resource_path
+	await _tour.walk(_sh, at_stop, ["w1"] as Array[String])
+	assert_int(seen.size()).is_greater_equal(2)
+	for id: StringName in seen.keys():
+		assert_str(String(seen[id])).override_failure_message(String(id)).is_equal("res://assets/ui/icons/ui/boko.svg")
+	assert_str(String(CharacterStatusScreen.TAB_ICONS[&"wardrobe"])).is_not_equal(UiBuild.UI_ICON_DIR + "cap.svg")
+
+
 ## @test-id BUG-0114
 ## 섬(모듈)이 가진 모자 · 배지 그림이 실제로 보인다 — 모듈 상대 경로를 풀지 않아 꾸미기 타일 · 배지 칸이 빈 그림이던 것
 func test_module_owned_item_icons_resolve() -> void:

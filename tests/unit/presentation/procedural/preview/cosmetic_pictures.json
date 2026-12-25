@@ -1,0 +1,278 @@
+{
+  "adventure_island.cos_hat_leaf": {
+    "of": [
+      354,
+      0.59,
+      0.236,
+      0.636,
+      0.297,
+      0.628,
+      0.242
+    ],
+    "picture": "res://modules/adventure_island/assets/ui/cos_hat_leaf.png"
+  },
+  "core.cos_acc_cape": {
+    "of": [
+      280,
+      0.689,
+      0.447,
+      0.281,
+      0.668,
+      0.536,
+      0.726
+    ],
+    "picture": "res://assets/ui/cosmetics/acc_cape.png"
+  },
+  "core.cos_acc_flag": {
+    "of": [
+      221,
+      0.242,
+      0.653,
+      0.051,
+      0.67,
+      0.633,
+      0.366
+    ],
+    "picture": "res://assets/ui/cosmetics/acc_flag.png"
+  },
+  "core.cos_acc_kite": {
+    "of": [
+      226,
+      0.905,
+      0.289,
+      0.15,
+      0.719,
+      0.4,
+      0.381
+    ],
+    "picture": "res://assets/ui/cosmetics/acc_kite.png"
+  },
+  "core.cos_acc_lantern": {
+    "of": [
+      300,
+      0.156,
+      0.234,
+      0.265,
+      0.304,
+      0.369,
+      0.369
+    ],
+    "picture": "res://assets/ui/cosmetics/acc_lantern.png"
+  },
+  "core.cos_acc_pinwheel": {
+    "of": [
+      131,
+      0.097,
+      0.347,
+      0.136,
+      0.57,
+      0.502,
+      0.487
+    ],
+    "picture": "res://assets/ui/cosmetics/acc_pinwheel.png"
+  },
+  "core.cos_acc_tangly": {
+    "of": [
+      298,
+      0.284,
+      0.225,
+      0.201,
+      0.697,
+      0.712,
+      0.796
+    ],
+    "picture": "res://assets/ui/cosmetics/acc_tangly.png"
+  },
+  "core.cos_color_berry": {
+    "of": [
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.878,
+      0.353,
+      0.541
+    ],
+    "picture": "res://assets/ui/cosmetics/color_berry.png"
+  },
+  "core.cos_color_coral": {
+    "of": [
+      0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.478,
+      0.349
+    ],
+    "picture": "res://assets/ui/cosmetics/color_coral.png"
+  },
+  "core.cos_color_gold": {
+    "of": [
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.949,
+      0.757,
+      0.306
+    ],
+    "picture": "res://assets/ui/cosmetics/color_gold.png"
+  },
+  "core.cos_color_lavender": {
+    "of": [
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.655,
+      0.694,
+      0.996
+    ],
+    "picture": "res://assets/ui/cosmetics/color_lavender.png"
+  },
+  "core.cos_color_ocean": {
+    "of": [
+      0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.588,
+      0.839
+    ],
+    "picture": "res://assets/ui/cosmetics/color_ocean.png"
+  },
+  "core.cos_hat_captain": {
+    "of": [
+      413,
+      0.472,
+      0.196,
+      0.563,
+      0.572,
+      0.532,
+      0.461
+    ],
+    "picture": "res://assets/ui/cosmetics/hat_captain.png"
+  },
+  "core.cos_hat_crown": {
+    "of": [
+      454,
+      0.429,
+      0.198,
+      0.503,
+      0.665,
+      0.601,
+      0.514
+    ],
+    "picture": "res://assets/ui/cosmetics/hat_crown.png"
+  },
+  "core.cos_hat_explorer": {
+    "of": [
+      416,
+      0.467,
+      0.194,
+      0.574,
+      0.907,
+      0.665,
+      0.197
+    ],
+    "picture": "res://assets/ui/cosmetics/hat_explorer.png"
+  },
+  "core.cos_hat_straw": {
+    "of": [
+      419,
+      0.637,
+      0.172,
+      0.693,
+      0.934,
+      0.765,
+      0.497
+    ],
+    "picture": "res://assets/ui/cosmetics/hat_straw.png"
+  },
+  "core.cos_outfit_bowtie": {
+    "of": [
+      284,
+      0.642,
+      0.388,
+      0.6,
+      0.522,
+      0.59,
+      0.864
+    ],
+    "picture": "res://assets/ui/cosmetics/outfit_bowtie.png"
+  },
+  "core.cos_outfit_glasses": {
+    "of": [
+      280,
+      0.354,
+      0.149,
+      0.092,
+      0.219,
+      0.259,
+      0.418
+    ],
+    "picture": "res://assets/ui/cosmetics/outfit_glasses.png"
+  },
+  "core.cos_outfit_scarf": {
+    "of": [
+      228,
+      0.704,
+      0.487,
+      0.624,
+      0.92,
+      0.702,
+      0.207
+    ],
+    "picture": "res://assets/ui/cosmetics/outfit_scarf.png"
+  },
+  "core.cos_outfit_star_vest": {
+    "of": [
+      298,
+      0.658,
+      0.407,
+      0.611,
+      0.625,
+      0.6,
+      0.806
+    ],
+    "picture": "res://assets/ui/cosmetics/outfit_star_vest.png"
+  },
+  "mystery_forest.cos_hat_mushroom": {
+    "of": [
+      464,
+      0.54,
+      0.279,
+      0.638,
+      0.638,
+      0.702,
+      0.648
+    ],
+    "picture": "res://modules/mystery_forest/assets/ui/cos_hat_mushroom.png"
+  },
+  "robo_factory.cos_hat_gear": {
+    "of": [
+      440,
+      0.548,
+      0.244,
+      0.652,
+      0.601,
+      0.649,
+      0.446
+    ],
+    "picture": "res://modules/robo_factory/assets/ui/cos_hat_gear.png"
+  },
+  "space_adventure.cos_hat_bubble": {
+    "of": [
+      414,
+      0.392,
+      0.343,
+      0.502,
+      0.712,
+      0.749,
+      0.827
+    ],
+    "picture": "res://modules/space_adventure/assets/ui/cos_hat_bubble.png"
+  }
+}

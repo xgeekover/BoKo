@@ -36,8 +36,9 @@ func test_empty_studio_invites_and_creates_into_the_editor() -> void:
 	var list: StudioListScreen = await _r.to_studio()
 	assert_int(list.get_card_ids().size()).is_equal(0)
 	assert_bool(_r.node("Empty").visible).is_true()
-	assert_array(_visible_actions()).is_equal(["New"])
-	assert_array(_primary()).is_equal(["New"])
+	assert_array(_visible_actions()).is_equal([])                                # (D-193 검토 — 옛 기대는 ["New"]) 큰 카드가 곧 단추 — 「새로 만들기」가 두 번 보이지 않는다
+	assert_str(String(list.get_card(StudioCard.NEW_ID).theme_type_variation)).is_equal("PrimaryButton")
+	assert_object(_r.focus()).is_same(list.get_card(StudioCard.NEW_ID))          # Enter 하나로 만든다
 	await _r.click(list.get_card(StudioCard.NEW_ID))                             # 한 번에 만든다
 	assert_str(_r.top()).is_equal("studio_editor")
 	_r.ui().pop()                                                                # 손대지 않고 나옴 → 아무것도 남지 않는다('이름 없는 판'이 쌓이지 않게)
@@ -59,7 +60,12 @@ func test_empty_studio_invites_and_creates_into_the_editor() -> void:
 
 func test_new_button_creates_too() -> void:
 	await _r.open(self)
-	await _r.to_studio()
+	_r.add_stage()
+	var list: StudioListScreen = await _r.to_studio()
+	list.get_card(StudioCard.NEW_ID).grab_focus()                                # 다른 카드가 있으면 새 카드를 골랐을 때 아래 단추가 주 행동
+	await _r.sh.frames(1)
+	assert_array(_visible_actions()).is_equal(["New"])
+	assert_array(_primary()).is_equal(["New"])
 	await _r.press("New")
 	assert_str(_r.top()).is_equal("studio_editor")
 

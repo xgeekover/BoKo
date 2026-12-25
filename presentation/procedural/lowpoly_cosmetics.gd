@@ -5,12 +5,15 @@ extends RefCounted
 ## 규칙(§7.6): 모든 모자는 **앞으로 튀어나온 요소**(챙·바이저·줄기·별)를 하나 이상(방향 단서 D2), 높이 ≤ 0.35 m.
 ## (그림 다듬기 — D-193) 모두 **매끈하게 만든 작은 물건**(SmoothMeshBuilder): 모자는 머리를 감싸고(안쪽 끝이 몸속 — 틈 없음), 옷은 몸 단면
 ##   (BokoParts.body_section)을 따라 감기며, 안경 · 망토는 얼굴 · 등 곡면을 따른다. 하나 ≤ 600 · 모자 + 옷 + 장신구 합 ≤ 1,000 삼각형(PERFORMANCE_PLAN §5.2).
-## 색은 고정 디자인 색. CosmeticDefinition.visual.color가 있으면 리그가 재질 알베도로 곱해 물들인다.
+## 색은 고정 디자인 색. CosmeticDefinition.visual.color는 **흰 바탕 메시만** 물들인다(리그 — has_own_colors): 색을 스스로 지닌 모자 전체에 곱하면
+##   강철 · 청록이 흙빛이 되었다(톱니 헬멧, D-193 검토).
 ## (P5-WB — GAME_DESIGN §9.8) NPC 액세서리 6(오토 톱니 · 도·레·미 안테나 · 반디 잎 날개 · 포리·소리 버섯 갓 · 노바 헬멧 · 셈 둥근 머리 화면 —
 ##   원점 = 붙을 NPC 리그 소켓, 크기는 그 NPC 몸 치수 NpcParts.dims에 맞춤) + 월드 모자 3(톱니 헬멧 · 버섯 모자 · 우주 헬멧 — §7.6 규칙 ① 앞 요소 ·
 ##   ③ 높이 ≤ HAT_MAX_HEIGHT). 우주 헬멧의 반투명 구(α GLASS_ALPHA)는 공유 정점 색 재질 밖의 **두 번째 표면**(GLASS_GENERATORS ·
 ##   glass_builder — ProceduralAssetLibrary가 붙인다, 재질 = make_glass_material). 부품 도우미 slab · rod · spot_on_dome · gear_xy는 숲·우주 생성기도 쓴다.
 
+const OWN_COLOR_SPREAD: float = 0.45           # 밝기를 뺀 색이 이만큼 벌어지면 "여러 색"(구운 명암의 푸른 그늘은 그 아래)
+const OWN_COLOR_SATURATION: float = 0.38       # 이만큼 짙은 꼭짓점이 다섯에 하나 넘으면 "색이 있는 메시"(잎사귀 — 곱하면 시커멓게 된다)
 const HAT_BASE_Y: float = -0.075
 const HAT_MAX_HEIGHT: float = 0.35             # 모자 높이 상한(GAME_DESIGN §3.5 · §7.6 규칙 ③ — 카메라 가림 방지)
 const GLASS_ALPHA: float = 0.35                # 우주 헬멧 구(§7.6 "반투명 구(α 0.35)")
@@ -29,6 +32,27 @@ const SCREEN: Color = Color("#355C70")
 const SCREEN_DOT: Color = Color("#7CF0C0")
 const SEM_HEAD: Color = Color("#A8E6E0")           # 셈 둥근 머리(민트 — 노바 헬멧의 흰빛과 갈리게)
 const GLASS_TINT: Color = Color("#BFEFFF")
+
+
+## 메시가 스스로 색을 지녔나(정점 색 — 밝기는 빼고 견준다: 여러 색이거나 짙은 색). 그런 꾸미기에는 색을 곱하지 않는다
+static func has_own_colors(mesh: Mesh) -> bool:
+	if mesh == null or mesh.get_surface_count() == 0:
+		return false
+	var colors: Variant = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	if not colors is PackedColorArray:
+		return false
+	var lo := Vector3.ONE
+	var hi := Vector3.ZERO
+	var rich: int = 0
+	for c: Color in (colors as PackedColorArray):
+		var top: float = maxf(c.r, maxf(c.g, c.b))
+		if top > 0.12:
+			var tone := Vector3(c.r, c.g, c.b) / top
+			lo = lo.min(tone)
+			hi = hi.max(tone)
+			rich += 1 if 1.0 - minf(tone.x, minf(tone.y, tone.z)) > OWN_COLOR_SATURATION else 0
+	var gap: Vector3 = hi - lo
+	return maxf(gap.x, maxf(gap.y, gap.z)) > OWN_COLOR_SPREAD or rich * 5 > (colors as PackedColorArray).size()
 
 
 ## 탐험 모자(기본 hat): 둥근 모자통 + 띠 + 앞 배지 + 앞으로 길게 나온 챙(노란 화살촉 — 위에서 봐도 앞이 보인다)
@@ -133,14 +157,41 @@ static func body_band(b: SmoothMeshBuilder, rows: Array[Vector2], radial: int) -
 	b.add_loft(levels, radial)
 
 
-## 노란 목도리(outfit — 얼굴판 바로 밑, 소켓 = body): 도톰하게 감긴 띠 + 앞 매듭 + 늘어진 꼬리 둘(끝 = 진한 줄)
+## 목둘레 길(D-193 검토): 몸이 곧 머리라 목이 없다 — 띠를 수평으로 두르면 허리띠로 보였다. 앞은 얼굴판 바로 밑(턱 아래), 얼굴 옆을 지나 어깨 위로 올라가
+## 뒤는 주머니 위 · 깃발 밑. 값 = [앞에서 잰 각(도), Body 기준 높이] — 사이는 부드럽게 잇는다
+const NECKLINE: Array[Vector2] = [Vector2(0.0, 0.108), Vector2(26.0, 0.109), Vector2(48.0, 0.112), Vector2(62.0, 0.172), Vector2(77.0, 0.272), Vector2(93.0, 0.356),
+		Vector2(128.0, 0.408), Vector2(180.0, 0.424)]
+
+
+static func neckline_y(a: float) -> float:
+	var deg: float = rad_to_deg(absf(wrapf(a, -PI, PI)))
+	for k: int in range(1, NECKLINE.size()):
+		if deg <= NECKLINE[k].x:
+			var p: Vector2 = NECKLINE[k - 1]
+			var q: Vector2 = NECKLINE[k]
+			var before: float = NECKLINE[maxi(k - 2, 0)].y
+			var after: float = NECKLINE[mini(k + 1, NECKLINE.size() - 1)].y
+			return cubic_interpolate(p.y, q.y, before, after, (deg - p.x) / (q.x - p.x))
+	return NECKLINE[NECKLINE.size() - 1].y
+
+
+## 목둘레를 도는 줄: thick = 굵기, off = 몸에서 뜬 거리(굵기보다 작으면 몸에 폭 파묻힌다), turns = 앞에서 잰 각(도, 0 → 180 — 반대쪽은 거울). 많이 휘는 얼굴 옆을 촘촘히
+static func neck_loop(b: SmoothMeshBuilder, thick: float, off: float, turns: PackedFloat32Array, radial: int) -> void:
+	var path := PackedVector3Array()
+	for k: int in range(turns.size() * 2 - 2):
+		var a: float = deg_to_rad(turns[k] if k < turns.size() else -turns[turns.size() * 2 - 2 - k])
+		path.append(BokoParts.body_point(neckline_y(a), a, off) - BokoParts.OUTFIT_ANCHOR)
+	b.add_tube(path, PackedFloat32Array([thick]), radial, true, false)
+
+
+## 노란 목도리(outfit — 얼굴판 바로 밑에서 어깨 위로, 소켓 = body): 목둘레를 도톰하게 감은 줄 + 앞 매듭 + 늘어진 꼬리 둘(끝 = 진한 줄)
 static func outfit_scarf() -> LowPolyMeshBuilder:
 	var b := SmoothMeshBuilder.new()
 	b.color = Color("#FFC83D")
-	body_band(b, [Vector2(0.149, -0.004), Vector2(0.143, 0.024), Vector2(0.112, 0.040), Vector2(0.076, 0.028), Vector2(0.066, -0.004)], 16)
-	var at := Vector3(0.105, -0.018, -0.292)
+	neck_loop(b, 0.036, 0.012, PackedFloat32Array([0.0, 28.0, 47.0, 63.0, 78.0, 96.0, 132.0, 180.0]), 5)
+	var at := Vector3(0.105, -0.022, -0.296)
 	b.color = Color("#F2A91E")
-	b.add_ball(Vector3(0.044, 0.038, 0.032), 7, 4, at)
+	b.add_ball(Vector3(0.044, 0.038, 0.032), 6, 3, at)
 	for k: int in range(2):
 		b.color = Color("#FFC83D") if k == 0 else Color("#F7B52C")
 		b.transform = Transform3D(Basis(Vector3.UP, -0.28) * Basis(Vector3.BACK, 0.16 - 0.42 * float(k)) * Basis(Vector3.RIGHT, -0.24),
@@ -622,12 +673,12 @@ const LANTERN_HANG: Vector3 = Vector3(0.0, 0.1, -0.2)
 const GLOW_GENERATORS: Array[StringName] = [&"acc_lantern"]
 
 
-## 나비넥타이(outfit — 소켓 = body): 몸을 감싼 얇은 깃 + 앞 가운데 통통한 날개 2장(가운데로 모인 주름) + 매듭. 얼굴판(아래 끝 Body y 0.15) 밑
+## 나비넥타이(outfit — 소켓 = body): 목둘레를 도는 얇은 깃(neck_loop — 턱 밑에서 어깨 위로) + 앞 가운데 통통한 날개 2장(가운데로 모인 주름) + 매듭. 얼굴판(아래 끝 Body y 0.15) 밑
 static func outfit_bowtie() -> LowPolyMeshBuilder:
 	var b := SmoothMeshBuilder.new()
 	b.color = LowPolyPalette.WHITE_SOFT
-	body_band(b, [Vector2(0.120, -0.004), Vector2(0.100, 0.016), Vector2(0.080, -0.004)], 18)
-	var y: float = -0.024
+	neck_loop(b, 0.015, 0.006, PackedFloat32Array([0.0, 20.0, 38.0, 50.0, 61.0, 72.0, 84.0, 97.0, 114.0, 134.0, 156.0, 180.0]), 3)
+	var y: float = -0.020
 	for side: float in [-1.0, 1.0]:
 		b.transform = Transform3D(Basis(Vector3.UP, -0.22 * side), Vector3(0.012 * side, y, -0.294))
 		b.color = BOW_BLUE

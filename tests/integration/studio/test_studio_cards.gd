@@ -20,7 +20,7 @@ func after_test() -> void:
 ## 새 판을 만들어 풀어 보기 → 성공 → 이름 카드
 func _prove() -> StudioNameCard:
 	await _r.to_studio()
-	await _r.press("New")
+	await _r.press_new()
 	var st: StudioService = _r.studio()
 	var id: String = st.current.studio_id
 	assert_bool(_r.services().game.play_studio_stage(st.playable_stage(StudioService.PROVE), st.current.title_args(), {"studio_id": id, "open": &"editor"}).ok).is_true()
