@@ -578,6 +578,7 @@ func _build_preview_scene() -> void:
 	_viewport_box = SubViewportContainer.new()
 	_viewport_box.name = "Viewport"
 	_viewport_box.stretch = true
+	_viewport_box.material = SceneLook.clear_backdrop_material()      # 유리 모자 · 가장자리가 바탕과 바르게 섞이게
 	_viewport_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_viewport_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	_viewport_box.gui_input.connect(_on_preview_input)
@@ -597,6 +598,7 @@ static func build_preview_viewport(services: AppServices, reduce_motion: bool) -
 	vp.name = "SubViewport"
 	vp.own_world_3d = true
 	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X                            # 작은 그림 하나 — 화질과 상관없이 가장자리를 다듬는다(초상 · 끝 화면과 같은 값)
 	vp.size = Vector2i(PREVIEW_REGULAR)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()

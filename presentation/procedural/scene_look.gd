@@ -20,6 +20,18 @@ const STARS: int = 150
 const SKY_STOPS: Array = [[-90.0, &"deep"], [-34.0, &"deep"], [-12.0, &"haze"], [0.0, &"horizon"], [9.0, &"low"], [26.0, &"mid"], [52.0, &"top"], [90.0, &"zenith"]]
 
 
+static var _clear_backdrop: CanvasItemMaterial = null
+
+
+## 투명 바탕(transparent_bg) 3D 그림을 화면에 얹는 재질: 그 그림의 색은 이미 알파가 곱해져 있다 — 그냥 얹으면 한 번 더 곱해져 유리(우주 헬멧)가 잿빛 공이 되고
+## 다듬은 가장자리가 어두워진다. 엔진의 캔버스 재질 하나를 모두가 함께 쓴다
+static func clear_backdrop_material() -> CanvasItemMaterial:
+	if _clear_backdrop == null:
+		_clear_backdrop = CanvasItemMaterial.new()
+		_clear_backdrop.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	return _clear_backdrop
+
+
 ## 팔레트 → 하늘 색 표
 static func sky_colors(p: LowPolyPalette) -> Dictionary:
 	var night: bool = is_night(p)

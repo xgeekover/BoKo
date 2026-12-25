@@ -450,6 +450,24 @@ func _facing(cs: CharacterStatusScreen) -> float:
 	return (-rig.global_basis.z).normalized().dot(to_eye.normalized())
 
 
+## (그래픽 점검 0.5.0) 미리보기 그림은 화질과 상관없이 가장자리를 다듬고(메뉴의 보코 · 초상과 같은 4×), 알파가 곱해진 색으로 화면에 얹는다 —
+## 전에는 계단이 지고, 우주 헬멧(반투명 구)이 잿빛 공으로 보였다
+func test_preview_edges_are_smooth_and_glass_blends_with_the_backdrop() -> void:
+	_open()
+	_seed()
+	Rig.to_world_map(_s())
+	_ui().push(&"world_map", {})
+	var cs: CharacterStatusScreen = await _push({"tab": "wardrobe"})
+	var vp: SubViewport = cs.get_preview_viewport()
+	assert_bool(vp.transparent_bg).is_true()
+	for q: StringName in QualityPresets.QUALITIES:
+		_s().settings.set_value(&"display", &"quality", String(q))
+		assert_int(vp.msaa_3d).override_failure_message("quality %s" % q).is_equal(Viewport.MSAA_4X)
+	var over := (vp.get_parent() as SubViewportContainer).material as CanvasItemMaterial
+	assert_object(over).override_failure_message("a glass hat turns grey without premultiplied blending").is_not_null()
+	assert_int(over.blend_mode).is_equal(CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA)
+
+
 ## ⑦ 닫으면 미리보기 해제: SubViewport(own_world_3d) · 리그가 트리에서 떨어져 해제된다(인스턴스 무효)
 func test_preview_is_released_when_the_screen_closes() -> void:
 	_open()
