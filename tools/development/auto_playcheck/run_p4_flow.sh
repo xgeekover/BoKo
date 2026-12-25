@@ -58,6 +58,9 @@ COMMIT="$(git -C "$REPO" rev-parse --short=7 HEAD 2>/dev/null || echo unknown)"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 OUT="${OUT:-$REPO/build/evidence/P4/auto_p4_01/$STAMP-$COMMIT${FAULT:+-$FAULT}}"
 HOME_DIR="${HOME_DIR:-$OUT/home}"
+# (0.5.0) 상대 경로로 받아도 절대 경로로 — HOME이 상대 경로면 user://도 상대가 되어 스튜디오 폴더를 만들지 못한다(완성한 무대가 목록에 안 나타나 st_make가 sm_finish에서 멈춘다)
+case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac
+case "$HOME_DIR" in /*) ;; *) HOME_DIR="$PWD/$HOME_DIR" ;; esac
 mkdir -p "$OUT" "$HOME_DIR/Library/Application Support/Godot" "$HOME_DIR/.local/share" "$HOME_DIR/.config"
 if [ "$HEADLESS" = "1" ]; then DISP=(--headless); else DISP=(--windowed --resolution "$SIZE"); fi
 if [ "$NO_WINDOW" = "1" ]; then

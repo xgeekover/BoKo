@@ -21,6 +21,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
+case "$OUT" in /*) ;; *) OUT="$PWD/$OUT" ;; esac      # HOME이 상대 경로면 user://도 상대가 된다
 H="$OUT/home_$NAME"; rm -rf "$H"; mkdir -p "$H/Library/Application Support/Godot" "$H/.local/share" "$H/.config"
 PORT=$((20000 + RANDOM % 20000))
 python3 -I "$HERE/debug_sink.py" "$PORT" "$SIZE" & SINK=$!
