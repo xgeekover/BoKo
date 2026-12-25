@@ -281,3 +281,15 @@ func test_small_portrait_follows_reduce_motion_by_itself_and_rests_while_hidden(
 	assert_int(view.render_target_update_mode).is_equal(SubViewport.UPDATE_DISABLED)
 	holder.show()
 	assert_int(view.render_target_update_mode).is_equal(SubViewport.UPDATE_ONCE)
+
+
+## (D-193) 보코의 초상 = 지금 입은 보코 리그. 자산이 없으면(대역 조립) 대신 그린 얼굴
+func test_boko_portrait_wears_the_current_outfit() -> void:
+	await _open({"offer": null, "mode": &"review", "stage_id": &"adventure_island.s06"})
+	var badge: HintCard.NpcBadge = auto_free(HintCard.NpcBadge.new(88.0))
+	add_child(badge)
+	badge.set_boko(_sh.services)
+	var rig: CharacterRig = badge.portrait().get_rig()
+	assert_object(rig).is_not_null()
+	assert_bool(rig is ProceduralRig and not rig is ProceduralNpcRig).is_true()
+	assert_int(rig.get_socket(&"head").get_child_count()).override_failure_message("no hat").is_greater(0)

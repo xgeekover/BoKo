@@ -24,6 +24,7 @@ const SMALL_WINDOW: float = 0.46
 
 var _services: AppServices = null
 var _npc: NpcDefinition = null
+var _is_boko: bool = false
 var _color: Color = UiTokens.SKY_TOP
 var _emote: StringName = &"neutral"
 var _reduce: bool = false
@@ -47,6 +48,13 @@ static func create(services: AppServices, npc: NpcDefinition, px: float, color: 
 	v._color = color_of(npc, color)
 	v.custom_minimum_size = Vector2(px, px)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return v
+
+
+## 보코의 초상(지금 입은 꾸미기 — 갈아입으면 따라 갈아입는다). 테두리 = 보코 산호색
+static func create_boko(services: AppServices, px: float) -> PortraitView:
+	var v := PortraitView.create(services, null, px, LowPolyPalette.BOKO_BODY)
+	v._is_boko = true
 	return v
 
 
@@ -122,6 +130,8 @@ func _ready() -> void:
 		_reduce = bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 	if _services != null and _services.events != null:
 		_services.events.settings_changed.connect(_on_settings_changed)
+		if _is_boko:
+			_services.events.progress_changed.connect(_on_progress_changed)
 	_build()
 	_wake()
 
@@ -130,6 +140,12 @@ func _ready() -> void:
 func _on_settings_changed(section: StringName) -> void:
 	if section == &"accessibility":
 		set_reduce_motion(bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion")))
+
+
+func _on_progress_changed(kind: StringName, _id: StringName) -> void:
+	if kind == &"cosmetic" and _rig != null:
+		LoadoutResolver.apply(_rig, _services.progression)
+		_wake()
 
 
 func _process(delta: float) -> void:
@@ -174,14 +190,17 @@ func _wake() -> void:
 
 
 func _build() -> void:
-	if _viewport != null or _npc == null or _services == null or _services.assets == null:
+	if _viewport != null or (_npc == null and not _is_boko) or _services == null or _services.assets == null:
 		return
 	var library := ProceduralAssetLibrary.new()
 	var factory: RigFactory = RigFactory.from_assets(_services.assets, library, _services.logger)
-	factory.set_npc_looks(RigFactory.npc_looks_from([_npc]))
-	if not factory.has_builder(factory.resolve_source(String(factory.npc_look(_npc.npc_id).get("rig", "")))):
+	var rig_key: String = String(MenuBoko.RIG_KEY)
+	if not _is_boko:
+		factory.set_npc_looks(RigFactory.npc_looks_from([_npc]))
+		rig_key = String(factory.npc_look(_npc.npc_id).get("rig", ""))
+	if not factory.has_builder(factory.resolve_source(rig_key)):
 		return                           # 모르는 리그 — 대신 그린 얼굴
-	_rig = factory.create_npc(_npc.npc_id)
+	_rig = factory.create(MenuBoko.RIG_KEY, LoadoutResolver.visuals(_services.progression)) if _is_boko else factory.create_npc(_npc.npc_id)
 	_viewport = SubViewport.new()
 	_viewport.name = "Viewport"
 	_viewport.own_world_3d = true

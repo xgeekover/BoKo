@@ -60,6 +60,17 @@ class NpcBadge:
 			add_child(_portrait)
 		queue_redraw()
 
+	## (D-193) 보코의 초상으로 채운다
+	func set_boko(services: AppServices) -> void:
+		if _npc_id == &"boko" or services == null:
+			return
+		set_npc(null, null)
+		_npc_id = &"boko"
+		_portrait = PortraitView.create_boko(services, minf(custom_minimum_size.x, custom_minimum_size.y))
+		_portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_portrait)
+		queue_redraw()
+
 	func portrait() -> PortraitView:
 		return _portrait
 
