@@ -62,6 +62,8 @@ const LAYER_INTERACT: int = 4            # 상호작용 대상 Area3D
 ## 카메라 팔 쓸기·시선 검사(LAYER_WORLD)는 보지 않는다(보이지 않는 막 때문에 카메라가 울타리 앞에서 당겨지지 않게). project.godot 층 이름
 ## "Boundary"(Queen Q-FX3-3)
 const LAYER_BOUNDARY: int = 5
+## 카메라만 막는 것(그래픽 점검 0.5.0): 부딪히지는 않지만 카메라가 그 뒤로 가면 보코를 가리는 큰 소품 — 바람개비 날개가 도는 원판(HubProps.CAMERA_GUARDS)
+const LAYER_CAMERA: int = 6
 
 
 static func bit(layer: int) -> int:

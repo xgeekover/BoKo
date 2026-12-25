@@ -7,6 +7,7 @@ extends RefCounted
 ##   · 접지 그림자: 그림자를 끈 낮음 품질에서만(BLOB_SHADOW_GROUP — 켜고 끄기는 QualityPresets). 늘 있는 소품의 것은 섬에 메시 하나로 모으고
 ##     (ContactShadows), 허브 변화로 숨는 소품(changes)의 것만 그 소품 노드의 자식 — 함께 숨는다
 ##   · 풀과 꽃: 무늬별 LowPolyDecor 목록(어디나 · 길가 · 섬 둘레) + 건물 · 나무 밑동 둘레. 길 · 광장 · 소품 자리를 비운다. PROP_GROUP(품질 밀도). 모양 하나 = MultiMesh 하나
+##   · 마당: 넓은 빈터(공장섬)에 짐 내리는 자리 · 화단 · 배선 줄을 하나씩 — 섬 전체가 메시 하나(부름 1)
 ##   · 곁섬: 걸어서 닿지 않는 둘레 바깥 낮은 곳에 나무 선 작은 섬들. 키 큰 것은 여기에만 둔다(섬 위 것은 허리 아래 — 지나가도 가리지 않는다)
 ##   · 켜진 등 밑 빛 웅덩이 · 분수 물줄기 · 구름 · 깃발 · 풀의 움직임(HubLife)
 ## 부르는 곳 = WorldHubController(배치기 바로 뒤).
@@ -39,6 +40,11 @@ const SKIRTS: Dictionary = {&"house_small": 26, &"map_tower": 14, &"boko_statue"
 const SKIRT_KINDS: Dictionary = {&"grass": [&"tuft", &"daisy", &"tuft", &"bell_pink", &"tuft"], &"forest": [&"fern", &"toadstool", &"hosta", &"fern", &"glowcap"],
 		&"metal": [&"bolt", &"gearlet"], &"space": [&"crystal", &"glowbud", &"pebble"]}
 const PASSABLE: Array[StringName] = [&"forest_vine_arch", &"space_training_ring", &"wind_gate"]
+const YARD_ROOM: float = 0.35               # 마당 둘레에 더 비어 있어야 하는 폭(m)
+const YARD_MAX: int = 9
+const CLOUD_DRIFT: float = 0.045            # 가까운 구름이 오가는 각(라디안)
+const CAMERA_REACH: float = CameraTuning.ZOOM_MAX        # 디딜 수 있는 땅 끝에서 카메라가 나갈 수 있는 거리 — 그 안에는 구름을 두지 않는다
+const CAMERA_BAND: Vector2 = Vector2(-3.0, 12.0)         # 카메라가 오가는 높이(m) — 이보다 낮거나(발아래 구름) 높은 구름은 그대로
 const CLOUD_MIN_SCALE: float = 2.6          # 이보다 작은 먼 구름은 키운다(점처럼 보이지 않게)
 
 var _library: ProceduralAssetLibrary
@@ -48,10 +54,12 @@ var _blocks: Array[Vector3] = []            # 비워 둘 원(x, z, 반지름)
 var _hills: Array[Vector3] = []
 var _passable: Array[Vector3] = []          # _blocks 가운데 길이 지나가도 되는 것(아치 · 고리)
 var _floors: Array[Vector4] = []            # 땅보다 높은 바닥 판(x, z, 반지름, 윗면 y) — 광장 · 데크
+var _grounds: Array[Vector3] = []           # 디딜 수 있는 땅(x, z, 반지름) — 본섬 · 전망섬
 var _off_shore: Array[Vector2] = []         # 섬 밖에 놓인 것(다리 · 전망섬 · 먼 섬) — 곁섬이 피한다
 var _path_points: PackedVector2Array = PackedVector2Array()
 var _path_sides: PackedVector2Array = PackedVector2Array()      # 길 점마다 옆 방향
 var _pads: Array[Vector2] = []
+var _yards: Array[Vector3] = []             # 마당(x, z, 반지름) — 흩뿌림이 비켜 간다
 var _life: HubLife = null
 var _shade: Array = [PackedVector3Array(), PackedColorArray(), PackedInt32Array()]      # 늘 있는 소품의 접지 그림자(정점 · 색 · 번호 — 섬 좌표)
 
@@ -70,6 +78,7 @@ static func build(library: ProceduralAssetLibrary, style: StringName, placed: Ar
 	for it: Dictionary in placed:
 		plaza = d._read(it, plaza)
 	root.add_child(d._make_paths(plaza, stops))
+	d._make_yards(root, plaza, stops)
 	root.add_child(d._make_scatter(plaza, stops, placed))
 	root.add_child(d._make_islets())
 	for it: Dictionary in placed:
@@ -87,10 +96,13 @@ func _read(it: Dictionary, plaza: Vector3) -> Vector3:
 	var spots: Array[Transform3D] = it["spots"]
 	if gen == &"island_hub":
 		_radius = float(it["size"]) if float(it["size"]) > 0.0 else DEFAULT_ISLAND_RADIUS
+		_grounds.append(Vector3(spots[0].origin.x, spots[0].origin.z, _radius))
 		return plaza
 	var foot: float = _footprint(it["mesh"], 0.6) if it["mesh"] != null else 0.0
 	for xf: Transform3D in spots:
 		var scale_xz: float = xf.basis.x.length()
+		if gen == &"island_chunk" and bool(it["collide"]):
+			_grounds.append(Vector3(xf.origin.x, xf.origin.z, foot * scale_xz))
 		var flat := Vector2(xf.origin.x, xf.origin.z)
 		if flat.length() > _radius * 0.95 and gen != &"cloud":
 			_off_shore.append(flat)
@@ -311,6 +323,61 @@ func _floor_y(at: Vector2) -> float:
 	return y
 
 
+# ------------------------------------------------------------------------------------------------ 마당
+## 가장 넓은 빈터부터 마당을 하나씩(LowPolyDecor.YARDS 차례대로) — 길 · 소품 · 언덕 · 광장 · 다른 마당과 겹치지 않는 자리. 앞을 광장 쪽으로(직각으로만) 돌린다.
+## 마당이 없는 무늬 = 아무 일 없음
+func _make_yards(root: Node3D, plaza: Vector3, stops: Array[Dictionary]) -> void:
+	var kinds: Array = LowPolyDecor.YARDS.get(_style, [])
+	if kinds.is_empty():
+		return
+	var taken: Array[Vector3] = _blocks.duplicate()
+	taken.append(plaza)
+	taken.append_array(_hills)
+	for s: Dictionary in stops:
+		taken.append(Vector3(s["at"].x, s["at"].z, 1.1))
+	for q: Vector2 in _path_points:
+		taken.append(Vector3(q.x, q.y, PATH_HALF))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4409
+	var b := LowPolyMeshBuilder.new()
+	var need: float = LowPolyDecor.YARD_RADIUS + YARD_ROOM
+	var reach: int = int(_radius / 1.2)
+	while _yards.size() < YARD_MAX:
+		var best := Vector2.ZERO
+		var most: float = 0.0
+		for gx: int in range(-reach, reach + 1):
+			for gz: int in range(-reach, reach + 1):
+				var q := Vector2(float(gx), float(gz)) * 1.2                     # 철판 격자(2.4 m)의 반 칸마다
+				var room: float = _radius * ISLAND_WALK - q.length()
+				for c: Vector3 in taken:
+					room = minf(room, Vector2(c.x, c.y).distance_to(q) - c.z)
+					if room <= most:
+						break
+				if room > most:
+					most = room
+					best = q
+		if most < need:
+			break
+		var to: Vector2 = Vector2(plaza.x, plaza.y) - best
+		var turn: float = 0.0
+		if absf(to.x) > absf(to.y):
+			turn = -PI * 0.5 if to.x > 0.0 else PI * 0.5
+		elif to.y > 0.0:
+			turn = PI
+		var piece := LowPolyMeshBuilder.new()
+		LowPolyDecor.yard(piece, kinds[_yards.size() % kinds.size()], _library.palette, rng)
+		b.append_transformed(piece, Transform3D(Basis(Vector3.UP, turn), Vector3(best.x, 0.0, best.y)))
+		_yards.append(Vector3(best.x, best.y, LowPolyDecor.YARD_RADIUS))
+		taken.append(_yards[_yards.size() - 1])
+	if b.is_empty():
+		return
+	var node := MeshInstance3D.new()
+	node.name = "Yards"
+	node.mesh = b.bake_light(0.0, 0.8).commit(_library.material())
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(node)
+
+
 # ------------------------------------------------------------------------------------------------ 풀 · 꽃
 func _make_scatter(plaza: Vector3, stops: Array[Dictionary], placed: Array[Dictionary]) -> Node3D:
 	var root := Node3D.new()
@@ -321,6 +388,7 @@ func _make_scatter(plaza: Vector3, stops: Array[Dictionary], placed: Array[Dicti
 		clear.append(Vector3(s["at"].x, s["at"].z, 1.1))
 	for h: Vector3 in _hills:
 		clear.append(h)
+	clear.append_array(_yards)
 	var clumps := FastNoiseLite.new()
 	clumps.seed = 311
 	clumps.frequency = 0.11
@@ -661,38 +729,46 @@ func _commit_disc(parent: Node3D, title: String, disc: Array, blob: bool) -> voi
 	parent.add_child(node)
 
 
-## 갈 수 없는 먼 섬(충돌 없는 island_chunk) 위에 나무를 심는다
+## 갈 수 없는 먼 섬(충돌 없는 island_chunk) 위에 나무를 심는다 — 다른 섬의 명소를 인 섬(looks)은 그 섬의 나무 · 색으로. 재질이 하나라 메시도 하나로 굳는다
 func _add_far_trees(it: Dictionary) -> void:
 	if it["generator"] != &"island_chunk" or bool(it["collide"]):
 		return
-	var kinds: Array = FAR_TREES.get(_style, FAR_TREES[&"grass"])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5209
-	var items: Array[Dictionary] = []
-	for xf: Transform3D in (it["spots"] as Array[Transform3D]):
-		var local: Transform3D = (it["to_holder"] as Transform3D) * xf
+	var parts: Array[Dictionary] = []
+	var spots: Array[Transform3D] = it["spots"]
+	var libraries: Dictionary = {}
+	for n: int in range(spots.size()):
+		var look: StringName = (it["looks"] as Array[StringName])[n] if it.has("looks") else &""
+		var own: bool = look == &"" or look == _style
+		if not libraries.has(look):
+			libraries[look] = _library if own else ProceduralAssetLibrary.new(_library.palette.dressed_as(look))
+		var lib: ProceduralAssetLibrary = libraries[look]
+		var kinds: Array = FAR_TREES.get(_style if own else look, FAR_TREES[&"grass"])
+		var local: Transform3D = (it["to_holder"] as Transform3D) * spots[n]
 		for k: int in range(5):
 			var a: float = TAU * float(k) / 5.0 + rng.randf_range(-0.4, 0.4)
 			var r: float = rng.randf_range(0.5, 1.9)
 			var s: float = rng.randf_range(0.55, 0.9)
 			var stand := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(cos(a) * r, 0.0, sin(a) * r))
 			var gen: StringName = kinds[k % kinds.size()]
-			items.append({"generator": gen, "variant": 1 if gen == &"factory_lamp" or gen == &"space_signal_light" else k % 3, "transform": local * stand})
-	var trees: MeshInstance3D = PropScatter.fuse(_library, items)
+			var lit: bool = gen == &"factory_lamp" or gen == &"space_signal_light"
+			parts.append({"mesh": lib.build_mesh(gen, 1 if lit else k % 3), "spots": [local * stand] as Array[Transform3D]})
+	var trees: MeshInstance3D = PropScatter.fuse(_library, [], parts)
 	trees.name = "FarTrees"
 	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(it["holder"] as Node3D).add_child(trees)
 
 
-## 놓인 것에 작은 움직임: 구름 떼 = 느리게 오가기(작은 구름은 키움) · 먼 섬 = 오르내리기 · 깃발 = 펄럭 · 나무 = 아주 조금 기울기 · 분수 = 물줄기
+## 놓인 것에 작은 움직임: 구름 떼 = 느리게 오가기(작은 구름은 키움) · 바람 리본 = 살랑 · 먼 섬 = 오르내리기 · 깃발 = 펄럭 · 나무 = 아주 조금 기울기 · 분수 = 물줄기
 func _add_motion(it: Dictionary) -> void:
 	var holder := it["holder"] as Node3D
 	var many: bool = (it["spots"] as Array).size() > 1
 	match it["generator"]:
 		&"cloud":
 			if many:
-				_grow_clouds(holder)
-				_life.add(holder, HubLife.DRIFT, 0.045, 0.05)
+				_settle_clouds(it)
+				_life.add(holder, HubLife.DRIFT, CLOUD_DRIFT, 0.05)
 		&"ground_cover":
 			_pull_cover_inside(it)
 		&"island_chunk":
@@ -700,6 +776,8 @@ func _add_motion(it: Dictionary) -> void:
 				_life.add(holder, HubLife.BOB, 0.35, 0.32)
 		&"flag_cloth":
 			_life.add(holder, HubLife.FLAP, 0.20, 2.6)
+		&"wind_ribbon":
+			_life.add(holder, HubLife.LEAN, 0.025, 0.7)                   # 바람에 천천히 흔들리는 빛 띠
 		&"tree_round", &"tree_pine":
 			var crowns: Node3D = holder.get_node_or_null(^"MultiMesh") as Node3D
 			_life.add(crowns, HubLife.LEAN, 0.012, 1.1)
@@ -729,12 +807,42 @@ func _pull_cover_inside(it: Dictionary) -> void:
 				mm.set_instance_transform(i, (it["to_holder"] as Transform3D) * xf)
 
 
-static func _grow_clouds(holder: Node3D) -> void:
-	for n: Node in holder.find_children("*", "MultiMeshInstance3D", true, false):
-		var mm: MultiMesh = (n as MultiMeshInstance3D).multimesh
-		for i: int in range(mm.instance_count):
-			var xf: Transform3D = mm.get_instance_transform(i)
-			var s: float = xf.basis.x.length()
-			if s < CLOUD_MIN_SCALE:
-				xf.basis = Basis(Vector3.UP, float(i) * 1.9) * xf.basis.scaled(Vector3.ONE * (CLOUD_MIN_SCALE + 0.7 * float(i % 3)) / s)
-				mm.set_instance_transform(i, xf)
+## 가까운 구름 떼: 작은 것은 키우고, 카메라가 드나드는 자리 밖으로 물린다(그래픽 점검 0.5.0 — 전망섬에서 다리를 돌아보면 구름이 카메라와 보코 사이에 끼어 화면
+## 아래 절반이 오래 하얬다). 디딜 수 있는 땅마다 끝에서 CAMERA_REACH + 구름 반지름 + 오가는 폭만큼 — 섬 가운데에서 바깥으로만 옮긴다(보이는 방향은 그대로).
+## 다시 놓을 때 구역으로 나누지 않는다 — 떼 하나 = 그리는 부름 하나
+func _settle_clouds(it: Dictionary) -> void:
+	var holder := it["holder"] as Node3D
+	var to_holder: Transform3D = it["to_holder"]
+	var box: AABB = (it["mesh"] as Mesh).get_aabb()
+	var spots: Array[Transform3D] = it["spots"]
+	var items: Array[Dictionary] = []
+	for i: int in range(spots.size()):
+		var xf: Transform3D = spots[i]
+		var s: float = xf.basis.x.length()
+		if s < CLOUD_MIN_SCALE:
+			xf.basis = Basis(Vector3.UP, float(i) * 1.9) * xf.basis.scaled(Vector3.ONE * (CLOUD_MIN_SCALE + 0.7 * float(i % 3)) / s)
+		var body: AABB = xf * box
+		if body.end.y >= CAMERA_BAND.x and body.position.y <= CAMERA_BAND.y:
+			var half: float = maxf(body.size.x, body.size.z) * 0.5
+			var flat := Vector2(body.get_center().x, body.get_center().z)
+			var out: Vector2 = flat.normalized() if flat.length() > 0.1 else Vector2.RIGHT
+			var step: float = 0.0
+			while step < 60.0 and not _is_camera_free(flat + out * step, half + CLOUD_DRIFT * (flat.length() + step)):
+				step += 0.5
+			xf.origin += Vector3(out.x, 0.0, out.y) * step
+		spots[i] = xf
+		items.append({"generator": it["generator"], "variant": it["variant"], "transform": to_holder * xf})
+	var old: Node = holder.get_node_or_null(^"MultiMesh")
+	if old != null:
+		holder.remove_child(old)
+		old.free()
+	var fresh: Node3D = PropScatter.build(_library, items, PropScatter.ONE_CHUNK)
+	fresh.name = "MultiMesh"
+	holder.add_child(fresh)
+
+
+func _is_camera_free(at: Vector2, room: float) -> bool:
+	for g: Vector3 in _grounds:
+		if Vector2(g.x, g.y).distance_to(at) < g.z + CAMERA_REACH + room:
+			return false
+	return true

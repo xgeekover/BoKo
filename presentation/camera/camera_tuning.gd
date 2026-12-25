@@ -85,8 +85,17 @@ const MAX_TURN_DEG: float = 5.5
 const VIEW_HARD_MARGIN: float = 0.022
 
 # --- 대화 투샷·컷신 ---
-const TWO_SHOT_SIDE: float = 3.2         # m — 두 사람 가운데에서 옆으로
-const TWO_SHOT_HEIGHT: float = 1.6       # m
+## (그래픽 점검 0.5.0) 두 사람을 대화 상자 위에 담는다 — 거리 · 기울기는 화면마다 찾는다(camera_controller._shot_xform)
+const TWO_SHOT_NEAR: float = 3.6         # m — 두 사람 가운데에서 이보다 가까이 가지 않는다
+const TWO_SHOT_FAR: float = 9.0
+const TWO_SHOT_BAND: Vector2 = Vector2(0.13, 1.0)       # 상자를 모를 때: 위쪽 막대(HUD) 아래 전부
+const TWO_SHOT_MIN_BAND: float = 0.25    # 띠가 이보다 얇아도 이만큼은 있다고 본다(두 사람이 점이 되지 않게)
+const TWO_SHOT_PAD: float = 0.025        # 띠 안 위아래 여백(화면 높이 비율)
+const TWO_SHOT_ASIDE: Array[float] = [0.9, 2.0]         # m — 두 사람 바깥 옆으로 이만큼도 앞이 비어 있으면 더 좋은 자리
+const TWO_SHOT_BODY: float = 0.5         # m — 몸 반너비(좌우)
+## 옆에서 보코 쪽으로 돌린 각(°) — 차례로 시험해 가리지 않는 첫 방향. 24 = 친구 얼굴이 반쯤 보인다
+const TWO_SHOT_TURNS_DEG: Array[float] = [24.0, 10.0, 40.0, 0.0, 58.0]
+const TWO_SHOT_LIFTS_DEG: Array[float] = [12.0, 30.0]
 const DEFAULT_BLEND_SEC: float = 0.4
 
 # --- 퍼즐 보드(P3-C — UI_UX_SPEC §4.7 · GAME_DESIGN §4.2.2: 보드 남쪽에서 북쪽을 보는 고정 3/4 시점, N = 화면 위, 45° 대각 금지) ---

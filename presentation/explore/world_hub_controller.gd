@@ -27,7 +27,7 @@ extends Node3D
 ##   NPC = world.json npcs[].hub_anchor 마커(그룹 무관 — 이름으로 찾음, 리그 = RigFactory.create_npc — 보드와 같은 겉모습 표) →
 ##   모험 게시판(hub.stage_board_anchor — 상호작용 BOARD_TARGET → 스테이지 선택 `stage_select {world_id}`) · 바람길 정거장(고정 마커 이름
 ##   GATE_MARKER — GATE_TARGET → GameManager.open_world_map, T5) → 품질 적용 → 허브 변화 state_props(UnlockSpec 충족 = 보임,
-##   HubProps.set_subtree_enabled — 충돌 함께) → NPC 머리 위 표시(MissionService.npc_indicator — 기호·색·모양은 여기, WF-04 ! ? …) →
+##   HubProps.set_subtree_enabled — 충돌 함께) → NPC 머리 위 표시(MissionService.npc_indicator — 그림·크기·자리는 NpcView.set_mark, WF-04 ! ? …) →
 ##   HookHost.run_hub_entered(허브 연출 훅) → (다음 프레임) 진입 흐름: ① args "play_cutscene"(다시 보기 — 진행 불변) ② 첫 진입
 ##   (ProgressionService.mark_world_entered가 참일 때만) = hub.intro_cutscene 컷신(trigger world_intro) → 끝나면 길 안내 5 s + 조작 안내 카드
 ##   ③ args "outro_mission"(미션 끝 — GameManager T10) = 그 미션 NPC의 outro_keys 대화.
@@ -75,12 +75,6 @@ const GATE_TARGET: StringName = &"hub_gate"
 const ANCHOR_STAND_OFF: float = 1.2
 const BOARD_SIZE := Vector3(2.0, 1.6, 0.6)
 const GATE_SIZE := Vector3(2.4, 2.0, 2.4)
-const INDICATOR_RISE: float = 0.3
-const INDICATOR_FONT: int = 96
-const INDICATOR_PIXEL: float = 0.004
-## MissionService.npc_indicator 값 → 머리 위 기호·색(WF-04: ! 새 미션 · ? 진행 중 · … 완료 — 모양이 모두 달라 색만으로 구분하지 않음)
-const INDICATOR_GLYPHS: Dictionary = {&"new": "!", &"in_progress": "?", &"done": "…"}
-const INDICATOR_COLORS: Dictionary = {&"new": Color("#FFC83D"), &"in_progress": Color("#5AA9FF"), &"done": Color("#C9D3DE")}
 const GUIDE_SEC: float = 5.0
 const GUIDE_STEP: float = 1.0
 const GUIDE_RIM: Color = Color("#3B4272")          # (D-193) 길 안내 점의 짙은 테 — 남색(금빛 동전으로 읽히지 않게)
@@ -157,7 +151,7 @@ var _hook_host: HookHost = null
 var _ui_host: ExploreHud = null
 var _board: ExploreObjectView = null
 var _gate: ExploreObjectView = null
-var _indicators: Dictionary = {}          # npc_id → Label3D
+var _marks_shown: bool = true             # 컷신 동안 = 거짓(머리 위 표시 숨김)
 var _state_props: Dictionary = {}        # 노드 이름 → bool(보임)
 var _props_report: Dictionary = {}
 var _guide: Node3D = null
@@ -802,14 +796,7 @@ func get_state_props() -> Dictionary:
 
 ## NPC 머리 위 표시 값(MissionService.npc_indicator — &"new"·&"in_progress"·&"done"·&"")
 func get_npc_indicator(npc_id: StringName) -> StringName:
-	var l: Label3D = _indicators.get(npc_id, null) as Label3D
-	if l == null or not l.visible:
-		return &""
-	return StringName(String(l.get_meta(&"boko_indicator", "")))
-
-
-func get_indicator_label(npc_id: StringName) -> Label3D:
-	return _indicators.get(npc_id, null) as Label3D
+	return _indicator_value(npc_id) if _marks_shown else &""
 
 
 func get_busy() -> StringName:
@@ -871,6 +858,8 @@ func play_cutscene(script_id: StringName, trigger: StringName = &"world_intro", 
 	_set_busy(&"cutscene")
 	if _ui_host != null:
 		_ui_host.set_hud_visible(false)
+	if trigger == TRIGGER_WORLD_INTRO:
+		_apply_state_props(true)
 	_set_indicators_visible(false)   # 컷신 동안 머리 위 표시 숨김 — 끝나면 _refresh_indicators가 다시
 	cutscene_started.emit(script_id)
 	_hook_host.run_cutscene(_world, script_id, ctx)
@@ -1135,12 +1124,12 @@ func _place_player_at_arrival() -> void:
 
 
 ## 허브 변화(hub.state_props): 보임 = (visible_when이 없거나 충족) ∧ (hidden_when이 없거나 미충족)(P5 — DATA_MODEL §8.2.2 v0.7.11) —
-## 충돌 함께(HubProps.set_subtree_enabled)
-func _apply_state_props() -> void:
+## 충돌 함께(HubProps.set_subtree_enabled). as_new = 아무것도 하지 않은 섬의 모습(첫 이야기를 다시 볼 때 — 이야기는 바람길이 끊겼다는데 리본이 서 있었다)
+func _apply_state_props(as_new: bool = false) -> void:
 	_state_props = {}
 	if _world == null or _content == null:
 		return
-	var view: ProgressView = _services.save.get_progress_view() if _services != null and _services.save != null else ProgressView.new()
+	var view: ProgressView = _services.save.get_progress_view() if _services != null and _services.save != null and not as_new else ProgressView.new()
 	var reg: WorldRegistry = _services.worlds if _services != null else null
 	var ctx: UnlockContext = UnlockEvaluator.make_context(view, reg)
 	for sp: Variant in _world.state_props:
@@ -1178,45 +1167,22 @@ func _refresh_indicators() -> void:
 		var value: StringName = &""
 		if _services != null and _services.missions != null:
 			value = _services.missions.npc_indicator(npc_id)
-		var label: Label3D = _indicators.get(npc_id, null) as Label3D
-		if label == null:
-			label = _make_indicator()
-			npc.add_child(label)
-			label.position = Vector3.UP * (NpcView.BUBBLE_HEIGHT + INDICATOR_RISE)
-			_indicators[npc_id] = label
-		label.set_meta(&"boko_indicator", String(value))
-		label.visible = INDICATOR_GLYPHS.has(value)
-		if label.visible:
-			label.text = String(INDICATOR_GLYPHS[value])
-			label.modulate = INDICATOR_COLORS[value]
+		npc.set_mark(value)
+	_set_indicators_visible(_busy != &"cutscene")
 
 
+## 머리 위 표시(그림 · 크기 · 자리 = NpcView.set_mark — WF-04: ! 새 미션 · ? 진행 중 · … 이야기만)
 func _set_indicators_visible(on: bool) -> void:
-	for k: Variant in _indicators.keys():
-		var l: Label3D = _indicators[k] as Label3D
-		if l != null:
-			l.visible = on and INDICATOR_GLYPHS.has(StringName(String(l.get_meta(&"boko_indicator", ""))))
+	_marks_shown = on
+	for k: Variant in _npcs.keys():
+		var npc: NpcView = _npcs[k] as NpcView
+		if npc != null:
+			npc.set_mark_hidden(not on or (_busy == &"dialogue" and _dialogue_node != null and _dialogue_node.get_npc_id() == npc.npc_id))
 
 
 func _indicator_value(npc_id: StringName) -> StringName:
-	var l: Label3D = _indicators.get(npc_id, null) as Label3D
-	return StringName(String(l.get_meta(&"boko_indicator", ""))) if l != null else &""
-
-
-func _make_indicator() -> Label3D:
-	var l := Label3D.new()
-	l.name = "Indicator"
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.font_size = INDICATOR_FONT
-	l.pixel_size = INDICATOR_PIXEL
-	l.outline_size = 24
-	l.outline_modulate = _palette_color(&"ink")
-	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	var fonts: Dictionary = ThemeFactory.fonts()
-	var f: Font = fonts.get("title", null) as Font
-	if f != null:
-		l.font = f
-	return l
+	var npc: NpcView = get_npc(npc_id)
+	return npc.get_mark() if npc != null else &""
 
 
 ## args hook_host(SceneManager가 허브마다 만든 것)를 setup 안에서 이 허브 자식 `HookHost`로 — 이미 부모가 있으면 그대로(두 번 붙이지 않음)
@@ -1402,17 +1368,27 @@ func _open_dialogue(npc_id: StringName, keys: PackedStringArray, mission_id: Str
 	box.finished.connect(_on_dialogue_finished.bind(npc_id, mission_id), CONNECT_ONE_SHOT)
 	_dialogue_node = box
 	_set_busy(&"dialogue")
+	_set_indicators_visible(true)             # 말하는 친구의 표시만 숨는다(머리 위가 비어야 얼굴이 보인다)
 	var npc: NpcView = get_npc(npc_id)
 	if npc != null and _player != null and _player.is_inside_tree():
 		npc.face_toward(_player.global_position)
 		if _camera != null:
+			_fit_shot_above(box)
+			box.cover_changed.connect(_fit_shot_above.bind(box))
 			_camera.frame_two_shot(_player, npc, 0.4)
 	return box
+
+
+## 투샷이 쓸 수 있는 화면 = 위쪽 막대 아래 ~ 대화 상자 위(글자 크기 · 창 크기마다 다르다)
+func _fit_shot_above(box: DialogueBox) -> void:
+	if _camera != null and is_instance_valid(box):
+		_camera.set_shot_band(Vector2(CameraTuning.TWO_SHOT_BAND.x, box.get_cover_top()))
 
 
 func _on_dialogue_finished(skipped: bool, npc_id: StringName, mission_id: StringName) -> void:
 	_dialogue_node = null
 	_set_busy(&"")
+	_set_indicators_visible(true)
 	if _camera != null:
 		_camera.set_mode(CameraController.Mode.EXPLORE_FOLLOW)
 	if mission_id != &"" and _services != null and _services.missions != null:
@@ -1450,6 +1426,8 @@ func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
 	_set_busy(&"")
 	var trigger: StringName = _cutscene_trigger
 	_cutscene_trigger = &""
+	if trigger == TRIGGER_WORLD_INTRO:
+		_apply_state_props()
 	var back: Transform3D = _spawn_xform
 	if trigger == TRIGGER_MISSION_INTRO or trigger == TRIGGER_MISSION_OUTRO:
 		back = _cutscene_return                                   # 미션 컷신은 보코를 컷신 전 자리(NPC 앞)로 — 시작 지점 아님
@@ -1478,6 +1456,8 @@ func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
 
 func _set_busy(what: StringName) -> void:
 	_busy = what
+	if _ui_host != null and is_instance_valid(_ui_host):
+		_ui_host.set_talking(what == &"dialogue")
 	if _player != null:
 		_player.set_input_enabled(what == &"")
 
@@ -1592,6 +1572,9 @@ func _apply_rig_motion() -> void:
 	for rig: CharacterRig in rigs:
 		if rig != null:
 			rig.set_reduce_motion(on)
+	for k: Variant in _npcs.keys():
+		if _npcs[k] is NpcView:
+			(_npcs[k] as NpcView).set_reduce_motion(on)
 	if _bells != null:
 		_bells.set_reduce_motion(on)
 	if _life != null:

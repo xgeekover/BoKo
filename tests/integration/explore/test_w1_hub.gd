@@ -86,7 +86,7 @@ func test_world_json_builds_the_hub_props_npcs_board_and_gate() -> void:
 	assert_bool(hub.get_player().global_position.distance_to(Vector3.ZERO) < 0.6).is_true()
 	# NPC 머리 위: 루미 = 새 미션(!) · 바우·솔 = 잠김(표시 없음)
 	assert_str(String(hub.get_npc_indicator(LUMI))).is_equal("new")
-	assert_str(hub.get_indicator_label(LUMI).text).is_equal("!")
+	assert_str(hub.get_npc(LUMI).get_mark_view().texture.resource_path).contains("mark_new")
 	assert_str(String(hub.get_npc_indicator(BAU))).is_equal("")
 	assert_str(String(hub.get_npc_indicator(SOL))).is_equal("")
 

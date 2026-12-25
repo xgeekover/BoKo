@@ -29,7 +29,10 @@ const GATE_HALF_SPAN: float = 1.7              # 기둥 가운데 x
 const GATE_PILLAR_H: float = 3.0
 # --- 바람 리본 ---
 const RIBBON_DEFAULT_HEIGHT: float = 14.0
-const RIBBON_SEGMENTS: int = 36
+const RIBBON_SEGMENTS: int = 32
+const RIBBON_CUTS: Array[float] = [-1.0, -0.42, 0.42, 1.0]      # 가로 자르는 자리(양 끝 = 투명)
+const RIBBON_FOOT: Vector2 = Vector2(0.9, 3.0)                   # 이 높이(m) 사이에서 옅음 → 또렷(문 안에 선 보코를 가리지 않게)
+const BAND_NEAR: Vector2 = Vector2(7.0, 14.0)                    # 빛 띠: 카메라에서 이 거리(m) 사이에서 사라짐 → 또렷
 # --- 긴 다리 ---
 const BRIDGE_DEFAULT_LENGTH: float = 8.0
 const BRIDGE_WIDTH: float = 1.6
@@ -298,36 +301,55 @@ static func wind_gate(p: LowPolyPalette, _variant: int = 0) -> LowPolyMeshBuilde
 	return b
 
 
-## 바람 리본(W2 해금 = s10 완료 허브 변화 `WindRoadRibbon`): 정거장 가운데에서 아치를 지나 뒤(+Z)로 휘며 하늘로 이어지는 띠(앞면 = 밝은 줄무늬,
-## 뒷면 = 하늘빛). 폭은 위로 갈수록 좁아지고 살짝 비틀린다. size = 높이(m, 기본 RIBBON_DEFAULT_HEIGHT). 양면(얇은 띠 — 앞뒤 삼각형 따로)
+## 바람 리본(W2 해금 = s10 완료 허브 변화 `WindRoadRibbon`): 정거장 가운데에서 아치를 지나 뒤(+Z)로 휘며 하늘로 이어지는 **빛 띠**. size = 높이(m, 기본
+## RIBBON_DEFAULT_HEIGHT). 앞뒤가 같은 빛깔(월드 강조색 ↔ 크림빛 물결)이고 가장자리 · 아래 끝 · 꼭대기로 갈수록 옅어진다 — 전에는 뒷면이 하늘색 단색이라
+## 문 뒤에서 보면 그림에 구멍이 난 것 같았다(그래픽 점검 0.5.0). 재질 = make_band_material(그늘 없음 · 카메라 가까이에서는 스며들어 사라짐)
 static func wind_ribbon(p: LowPolyPalette, _variant: int = 0, size: float = 0.0) -> LowPolyMeshBuilder:
 	var height: float = size if size > 0.0 else RIBBON_DEFAULT_HEIGHT
 	var b := LowPolyMeshBuilder.new()
-	var n: int = RIBBON_SEGMENTS
-	var lefts: Array[Vector3] = []
-	var rights: Array[Vector3] = []
+	var glow: Color = p.accent.lerp(LowPolyPalette.WHITE_SOFT, 0.18)
+	var pale: Color = p.accent.lerp(LowPolyPalette.WHITE_SOFT, 0.55)
+	var rows: Array[PackedVector3Array] = []
+	var shades: Array[Color] = []
 	var normals: Array[Vector3] = []
-	for i: int in range(n + 1):
-		var t: float = float(i) / float(n)
+	for i: int in range(RIBBON_SEGMENTS + 1):
+		var t: float = float(i) / float(RIBBON_SEGMENTS)
 		var c: Vector3 = _ribbon_center(t, height)
 		var tangent: Vector3 = (_ribbon_center(minf(t + 0.01, 1.0), height) - _ribbon_center(maxf(t - 0.01, 0.0), height)).normalized()
 		var side: Vector3 = (Vector3.RIGHT - tangent * Vector3.RIGHT.dot(tangent)).normalized()
 		side = side.rotated(tangent, 0.6 * sin(3.0 * PI * t))
-		var w: float = 0.45 * (1.0 - 0.55 * t)
-		lefts.append(c - side * w)
-		rights.append(c + side * w)
+		var rise: float = smoothstep(RIBBON_FOOT.x, RIBBON_FOOT.y, c.y)              # 보코 키 위에서부터 또렷해진다
+		var w: float = lerpf(0.22, 0.56, rise) * (1.0 - 0.50 * t)
+		var row := PackedVector3Array()
+		for u: float in RIBBON_CUTS:
+			row.append(c + side * w * u)
+		rows.append(row)
 		normals.append(tangent.cross(side))
-	var stripe_a: Color = p.accent
-	var stripe_b: Color = p.accent.lerp(LowPolyPalette.WHITE_SOFT, 0.55)
-	var back: Color = p.sky_bottom.lerp(p.sky_top, 0.25)
-	for i: int in range(n):
-		var q: Array = [lefts[i], rights[i], rights[i + 1], lefts[i + 1]]
-		var face: Vector3 = (normals[i] + normals[i + 1]) * 0.5
-		b.color = stripe_a if i % 6 < 3 else stripe_b
-		b.add_quad_facing(q, face)
-		b.color = back
-		b.add_quad_facing(q, -face)
+		shades.append(Color(glow.lerp(pale, 0.5 + 0.5 * sin(TAU * t * 5.0)), 0.92 * rise * (1.0 - smoothstep(0.74, 1.0, t))))
+	for i: int in range(RIBBON_SEGMENTS):
+		for k: int in range(RIBBON_CUTS.size() - 1):
+			var near: float = 1.0 if absf(RIBBON_CUTS[k]) < 1.0 else 0.0                # 가장자리 줄은 투명
+			var far: float = 1.0 if absf(RIBBON_CUTS[k + 1]) < 1.0 else 0.0
+			b.add_quad_shaded([rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]],
+					[Color(shades[i], shades[i].a * near), Color(shades[i], shades[i].a * far),
+					Color(shades[i + 1], shades[i + 1].a * far), Color(shades[i + 1], shades[i + 1].a * near)], normals[i])
 	return b
+
+
+## 빛 띠 재질: 정점 색 · 알파 그대로(그늘 없음 — 안개 속 등불처럼 어느 쪽에서 보아도 밝다) · 양면 · 깊이를 쓰지 않음. **카메라에서 BAND_NEAR.x m 안은
+## 보이지 않고 BAND_NEAR.y m부터 또렷** — 카메라는 보코에게서 늘 10 m 안(CameraTuning.ZOOM_MAX)이라 띠가 보코를 가리지 않는다. 엔진 기본 재질만(새 셰이더 없음)
+static func make_band_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = BAND_NEAR.x
+	m.distance_fade_max_distance = BAND_NEAR.y
+	m.render_priority = 1                     # 땅의 접지 그림자(섬 전체 메시 하나)보다 나중에 — 띠 위에 얼룩지지 않게
+	return m
 
 
 ## 리본 가운데 선(t 0 → 1): 정거장 발판 위 0.4 m에서 시작해 위로 height, 뒤(+Z)로 t²·0.9·height, 옆으로 살랑(1.25번)
