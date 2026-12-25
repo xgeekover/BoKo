@@ -1,20 +1,26 @@
 class_name LowPolyDecor
 extends RefCounted
-## 허브 바닥을 채우는 작은 꾸밈(그림 다듬기 — D-193): 풀 · 꽃 · 수풀 · 고사리 · 볼트 · 수정 …. 자산 키가 아니다 — 모듈은 모르고, HubDecor가 월드의
+## 허브 바닥을 채우는 작은 꾸밈(그림 다듬기 — D-193): 풀 · 꽃 · 조개 · 고사리 · 비비추 · 톱니 · 고깔 · 수정 · 분화구 …. 자산 키가 아니다 — 모듈은 모르고, HubDecor가 월드의
 ## `theme.tile_style`(grass · forest · metal · space)을 보고 고른다. 충돌 없음(보코가 지나간다 — 키 0.5 m 아래). 원점 = 바닥 가운데. 결정적.
 ## 모두 정점 색 + 면 법선(LowPolyMeshBuilder) · 잎은 앞뒤 두 면.
 
-## 무늬 → [[모양, 개수(반지름 24 m 섬 기준), 가장 작은 크기, 가장 큰 크기, 뭉침 0~1], …]
+## 무늬 → [[모양, 개수(반지름 24 m 섬 기준), 가장 작은 크기, 가장 큰 크기, 뭉침 0~1, 자리], …]. 자리 = any(어디나) · path(길가) · rim(섬 둘레 띠)
 const KINDS: Dictionary = {
-	&"grass": [[&"tuft", 150, 0.8, 1.35, 0.6], [&"daisy", 46, 0.85, 1.25, 0.9], [&"bell_pink", 34, 0.85, 1.2, 0.9], [&"sunny", 30, 0.85, 1.2, 0.9],
-			[&"bush", 26, 0.8, 1.3, 0.4], [&"clover", 40, 0.8, 1.4, 0.3], [&"pebble", 34, 0.6, 1.5, 0.2]],
-	&"forest": [[&"tuft", 90, 0.8, 1.3, 0.5], [&"fern", 70, 0.8, 1.4, 0.7], [&"toadstool", 42, 0.7, 1.4, 0.9], [&"glowcap", 34, 0.7, 1.3, 0.9],
-			[&"bell_pink", 30, 0.85, 1.2, 0.9], [&"bush", 26, 0.85, 1.4, 0.4], [&"pebble", 30, 0.6, 1.5, 0.2]],
-	&"metal": [[&"plate", 40, 0.8, 1.3, 0.1], [&"bolt", 60, 0.8, 1.4, 0.5], [&"stripe", 18, 0.9, 1.2, 0.1], [&"grate", 14, 0.9, 1.2, 0.1],
-			[&"tuft", 40, 0.7, 1.0, 0.9], [&"pebble", 24, 0.6, 1.3, 0.3]],
-	&"space": [[&"crystal", 44, 0.6, 1.5, 0.85], [&"crater", 26, 0.7, 2.1, 0.1], [&"stardot", 60, 0.8, 1.5, 0.5], [&"pebble", 46, 0.6, 1.7, 0.4]],
+	&"grass": [[&"tuft", 130, 0.8, 1.35, 0.6, &"any"], [&"daisy", 56, 0.9, 1.35, 0.85, &"any"], [&"daisy", 16, 0.8, 1.1, 0.0, &"path"], [&"bell_pink", 44, 0.9, 1.3, 0.85, &"any"],
+			[&"bell_pink", 16, 0.8, 1.1, 0.0, &"path"], [&"sunny", 40, 0.9, 1.3, 0.85, &"any"], [&"sunny", 12, 0.8, 1.1, 0.0, &"path"], [&"bush", 22, 0.8, 1.3, 0.4, &"any"],
+			[&"bush", 20, 0.9, 1.45, 0.3, &"rim"], [&"beachgrass", 34, 0.8, 1.3, 0.7, &"rim"], [&"shell", 26, 0.8, 1.4, 0.2, &"rim"], [&"starfish", 16, 0.8, 1.3, 0.1, &"rim"],
+			[&"pebble", 22, 0.6, 1.4, 0.2, &"any"], [&"pebble", 22, 0.6, 1.1, 0.0, &"path"], [&"cobble", 90, 0.75, 1.2, 0.0, &"road"]],
+	&"forest": [[&"tuft", 80, 0.8, 1.3, 0.5, &"any"], [&"fern", 64, 0.9, 1.6, 0.7, &"any"], [&"fern", 20, 0.8, 1.2, 0.0, &"path"], [&"toadstool", 32, 0.7, 1.4, 0.9, &"any"],
+			[&"glowcap", 24, 0.8, 1.5, 0.9, &"any"], [&"glowcap", 16, 0.7, 1.1, 0.0, &"path"], [&"bell_pink", 24, 0.85, 1.2, 0.9, &"any"], [&"bush", 20, 0.85, 1.4, 0.4, &"any"],
+			[&"bush", 18, 1.0, 1.5, 0.3, &"rim"], [&"hosta", 34, 0.9, 1.6, 0.5, &"any"], [&"hosta", 14, 0.9, 1.4, 0.0, &"path"], [&"leaves", 30, 0.8, 1.5, 0.5, &"any"], [&"cobble", 70, 0.8, 1.25, 0.0, &"road"]],
+	&"metal": [[&"gearlet", 26, 0.7, 1.4, 0.7, &"any"], [&"bolt", 34, 0.8, 1.4, 0.7, &"any"], [&"hatch", 9, 0.9, 1.2, 0.0, &"any"], [&"stripe", 12, 1.0, 1.3, 0.0, &"any"],
+			[&"cone", 14, 0.9, 1.1, 0.0, &"path"], [&"planter", 18, 0.9, 1.15, 0.0, &"path"], [&"planter", 10, 0.9, 1.2, 0.2, &"rim"], [&"pipe", 20, 0.9, 1.2, 0.2, &"rim"], [&"beacon", 20, 0.9, 1.1, 0.0, &"rim"]],
+	&"space": [[&"crystal", 34, 0.6, 1.5, 0.85, &"any"], [&"crystal", 16, 0.9, 1.8, 0.4, &"rim"], [&"crater", 22, 0.7, 1.8, 0.1, &"any"], [&"bigcrater", 6, 1.9, 2.9, 0.0, &"any"], [&"stardot", 34, 0.8, 1.5, 0.5, &"any"],
+			[&"glowbud", 40, 1.0, 1.7, 0.8, &"any"], [&"glowbud", 16, 1.0, 1.3, 0.0, &"path"], [&"pebble", 40, 0.6, 1.7, 0.4, &"any"], [&"stud", 60, 1.0, 1.0, 0.0, &"edge"]],
 }
-const SHAPES: Dictionary = {&"tuft": 2, &"bush": 2, &"pebble": 2, &"crystal": 2}      # 모양 수(없으면 1)
+const SHAPES: Dictionary = {&"tuft": 2, &"bush": 2, &"pebble": 2, &"crystal": 2, &"cobble": 2}      # 모양 수(없으면 1)
+## 바람에 기우는 모양(HubLife)
+const SWAYS: Array[StringName] = [&"tuft", &"daisy", &"bell_pink", &"sunny", &"fern", &"hosta", &"beachgrass", &"glowbud"]
 const PINK: Color = Color("#FF8FB1")
 const CREAM: Color = Color("#FFF8E7")
 const SUNNY: Color = Color("#FFCE4A")
@@ -38,18 +44,30 @@ static func build(kind: StringName, p: LowPolyPalette, variant: int = 0) -> LowP
 		&"bell_pink": _bloom(b, p, rng, PINK, CREAM, 3)
 		&"sunny": _bloom(b, p, rng, p.flower(), CREAM, 2)
 		&"bush": _bush(b, p, rng, variant)
-		&"clover": _clover(b, p, rng)
 		&"pebble": _pebble(b, p, rng, variant)
 		&"fern": _fern(b, p, rng)
 		&"toadstool": _toadstool(b, rng, Color("#E8587A"), CREAM)
 		&"glowcap": _toadstool(b, rng, p.accent.lerp(Color("#8FF0E0"), 0.55), CREAM)
-		&"plate": _plate(b, p, rng)
 		&"bolt": _bolt(b, p)
 		&"stripe": _stripe(b, p)
-		&"grate": _grate(b, p)
 		&"crystal": _crystal(b, p, rng, variant)
 		&"crater": _crater(b, p, rng)
 		&"stardot": _stardot(b, p)
+		&"beachgrass": _beachgrass(b, p, rng)
+		&"shell": _shell(b)
+		&"starfish": _starfish(b)
+		&"cobble": _cobble(b, p, rng, variant)
+		&"hosta": _hosta(b, p, rng)
+		&"leaves": _leaves(b, p, rng)
+		&"gearlet": _gearlet(b, p)
+		&"hatch": _hatch(b, p)
+		&"cone": _cone(b, p)
+		&"planter": _planter(b, p, rng)
+		&"pipe": _pipe(b, p)
+		&"beacon": _beacon(b, p)
+		&"bigcrater": _bigcrater(b, p, rng)
+		&"glowbud": _glowbud(b, p, rng)
+		&"stud": _stud(b, p)
 	return b
 
 
@@ -74,56 +92,56 @@ static func _tuft(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGen
 	var grown: float = 1.0 if variant == 0 else 1.5
 	for i: int in range(n):
 		var ang: float = TAU * float(i) / float(n) + rng.randf_range(-0.4, 0.4)
-		var root := Vector3(cos(ang), 0.0, sin(ang)) * rng.randf_range(0.01, 0.07)
-		_blade(b, root, ang, rng.randf_range(0.17, 0.27) * grown, rng.randf_range(0.07, 0.15), 0.026, p.grass_deep(), p.grass_sun().lightened(0.10))
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var root: Vector3 = dir * rng.randf_range(0.01, 0.06)
+		var side := Vector3(-dir.z, 0.0, dir.x) * 0.03
+		var tall: float = rng.randf_range(0.17, 0.27) * grown
+		var knee: Vector3 = root + dir * 0.04 + Vector3(0.0, tall * 0.55, 0.0)
+		var tip: Vector3 = root + dir * rng.randf_range(0.09, 0.17) + Vector3(0.0, tall, 0.0)
+		for s: float in [1.0, -1.0]:                                          # 앞뒤 두 면: 밑동 한 장 + 끝 한 장
+			b.color = p.grass_deep()
+			b.add_triangle(root - side * s, root + side * s, knee + side * s * 0.6)
+			b.color = p.grass_sun().lightened(0.10)
+			b.add_triangle(root - side * s * 0.9, knee + side * s * 0.6, tip)
 
 
 static func _bloom(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator, petal: Color, heart: Color, stems: int) -> void:
 	for s: int in range(stems):
-		var at := Vector3(rng.randf_range(-0.16, 0.16), 0.0, rng.randf_range(-0.16, 0.16)) if s > 0 else Vector3.ZERO
+		var at := Vector3(rng.randf_range(-0.17, 0.17), 0.0, rng.randf_range(-0.17, 0.17)) if s > 0 else Vector3.ZERO
 		var h: float = rng.randf_range(0.17, 0.30)
-		_blade(b, at, rng.randf() * TAU, h, 0.02, 0.012, p.foliage(), p.foliage())
-		_blade(b, at, rng.randf() * TAU, h * 0.55, 0.10, 0.028, p.grass_deep(), p.grass_sun())
 		var top: Vector3 = at + Vector3(0.0, h, 0.0)
+		b.color = p.foliage()
+		for side: Vector3 in [Vector3(0.018, 0.0, 0.008), Vector3(-0.018, 0.0, -0.008)]:
+			b.add_triangle(at - side, at + side, top + side * 0.6)
+		var u: float = rng.randf() * TAU
+		b.color = p.grass_sun()
+		LowPolyKit.leaf(b, at, at + Vector3(cos(u) * 0.12, h * 0.62, sin(u) * 0.12), Vector3(-sin(u), 0.0, cos(u)) * 0.03)
 		var tilt := Basis(Vector3(rng.randf_range(-1.0, 1.0), 0.0, rng.randf_range(-1.0, 1.0)).normalized(), 0.35)
-		for k: int in range(5):
+		for k: int in range(5):                                             # 꽃잎 다섯(위에서 보는 면 + 끝만 뒤집어 옆에서도 보인다)
 			var a0: float = TAU * float(k) / 5.0
 			var out := Vector3(cos(a0), 0.18, sin(a0))
-			var side := Vector3(-sin(a0), 0.0, cos(a0)) * 0.036
-			var q0: Vector3 = top + tilt * (out * 0.045 - side)
-			var q1: Vector3 = top + tilt * (out * 0.045 + side)
-			var q2: Vector3 = top + tilt * (out * 0.095)
-			b.color = petal if k % 2 == 0 else petal.darkened(0.05)
-			b.add_triangle(top, q0, q2)
-			b.add_triangle(top, q2, q0)
-			b.add_triangle(top, q2, q1)
-			b.add_triangle(top, q1, q2)
+			var wide := Vector3(-sin(a0), 0.0, cos(a0)) * 0.042
+			b.color = petal if k % 2 == 0 else petal.darkened(0.06)
+			b.add_quad_facing([top, top + tilt * (out * 0.055 - wide), top + tilt * (out * 0.108), top + tilt * (out * 0.055 + wide)], Vector3.UP)
+			b.add_triangle_facing(top, top + tilt * (out * 0.055 - wide), top + tilt * (out * 0.108), Vector3.DOWN)
 		b.color = heart
 		b.transform = Transform3D(tilt, top)
-		b.add_cylinder(0.030, 0.016, 0.028, 5, Vector3.ZERO, false, true)
+		b.add_cylinder(0.034, 0.0, 0.034, 5, Vector3.ZERO, false, false)
 		b.transform = Transform3D.IDENTITY
 
 
 static func _bush(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator, variant: int) -> void:
 	b.color = p.foliage()
 	b.add_blob(Vector3(0.34, 0.27, 0.32), 7, 4, Vector3(0.0, 0.16, 0.0), 0.1, rng)
-	b.add_blob(Vector3(0.23, 0.19, 0.22), 6, 4, Vector3(0.28, 0.11, 0.08), 0.1, rng)
+	b.add_blob(Vector3(0.23, 0.19, 0.22), 6, 3, Vector3(0.28, 0.11, 0.08), 0.1, rng)
 	b.color = p.foliage_light()
-	b.add_blob(Vector3(0.21, 0.17, 0.2), 6, 4, Vector3(-0.22, 0.13, 0.12), 0.1, rng)
+	b.add_blob(Vector3(0.21, 0.17, 0.2), 6, 3, Vector3(-0.22, 0.13, 0.12), 0.1, rng)
 	b.grade_height(0, 0.0, 0.42, LowPolyProps.LEAF_LOW, LowPolyProps.LEAF_HIGH)
-	if variant % 2 == 1:                                         # 열매
-		b.color = Color("#FF6B6B")
+	if variant % 2 == 1:                                         # 열매 · 꽃
 		for k: int in range(5):
 			var a: float = TAU * float(k) / 5.0 + 0.3
-			b.add_sphere(Vector3.ONE * 0.032, 4, 3, Vector3(cos(a) * 0.27, 0.27 + 0.05 * float(k % 2), sin(a) * 0.25))
-
-
-static func _clover(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
-	for k: int in range(7):
-		var a: float = rng.randf() * TAU
-		var r: float = rng.randf_range(0.0, 0.34)
-		b.color = p.grass_sun().lightened(rng.randf_range(0.02, 0.12))
-		b.add_disc(rng.randf_range(0.045, 0.075), 5, Vector3(cos(a) * r, 0.02 + 0.012 * float(k % 3), sin(a) * r))
+			b.color = Color("#FF6B6B") if k % 2 == 0 else PINK.lightened(0.35)
+			b.add_sphere(Vector3.ONE * 0.036, 4, 2, Vector3(cos(a) * 0.27, 0.27 + 0.05 * float(k % 2), sin(a) * 0.25))
 
 
 static func _pebble(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator, variant: int) -> void:
@@ -146,34 +164,16 @@ static func _toadstool(b: LowPolyMeshBuilder, rng: RandomNumberGenerator, cap: C
 		var at := Vector3.ZERO if k == 0 else Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
 		var s: float = [1.0, 0.68, 0.5][k]
 		b.color = stem
-		b.add_cylinder(0.036 * s, 0.028 * s, 0.16 * s, 5, at, false, false)
+		b.add_cylinder(0.036 * s, 0.028 * s, 0.16 * s, 4, at, false, false)
 		b.color = cap
-		b.add_dome(Vector3(0.115, 0.095, 0.115) * s, 7, 2, at + Vector3(0.0, 0.14 * s, 0.0), true)
+		b.add_dome(Vector3(0.115, 0.095, 0.115) * s, 6, 2, at + Vector3(0.0, 0.14 * s, 0.0), true)
 		b.color = stem
-		for d: int in range(3):
+		for d: int in range(3 if k == 0 else 1):
 			var a: float = TAU * float(d) / 3.0 + 0.5
-			b.add_disc(0.018 * s, 4, at + Vector3(cos(a) * 0.055 * s, 0.224 * s, sin(a) * 0.055 * s))
+			b.add_disc(0.022 * s, 4, at + Vector3(cos(a) * 0.055 * s, 0.224 * s, sin(a) * 0.055 * s))
 
 
 # ------------------------------------------------------------------------------------------------ 공장 바닥
-static func _slab(b: LowPolyMeshBuilder, half: Vector2, y: float, edge: Color, top: Color) -> void:
-	var i: Vector2 = half - Vector2(0.03, 0.03)
-	var o: Array[Vector3] = [Vector3(-half.x, 0.004, -half.y), Vector3(half.x, 0.004, -half.y), Vector3(half.x, 0.004, half.y), Vector3(-half.x, 0.004, half.y)]
-	var t: Array[Vector3] = [Vector3(-i.x, y, -i.y), Vector3(i.x, y, -i.y), Vector3(i.x, y, i.y), Vector3(-i.x, y, i.y)]
-	b.color = edge
-	for k: int in range(4):
-		b.add_quad_facing([o[k], o[(k + 1) % 4], t[(k + 1) % 4], t[k]], (o[k] + o[(k + 1) % 4]) * 0.5 + Vector3.UP)
-	b.color = top
-	b.add_quad_facing([t[0], t[1], t[2], t[3]], Vector3.UP)
-
-
-static func _plate(b: LowPolyMeshBuilder, p: LowPolyPalette, _rng: RandomNumberGenerator) -> void:
-	_slab(b, Vector2(0.55, 0.55), 0.035, p.tile_side, p.tile_top.lightened(0.10))
-	b.color = p.tile_side
-	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		b.add_cylinder(0.045, 0.035, 0.022, 6, Vector3(c.x * 0.42, 0.035, c.y * 0.42), false, true)
-
-
 static func _bolt(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
 	b.color = p.tile_side.lightened(0.18)
 	b.add_cylinder(0.075, 0.075, 0.05, 6, Vector3.ZERO, false, true)
@@ -186,14 +186,6 @@ static func _stripe(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
 		b.color = p.accent if k % 2 == 0 else p.tile_side.darkened(0.25)
 		var x: float = -0.6 + 0.24 * float(k)
 		b.add_quad_facing([Vector3(x, 0.014, 0.12), Vector3(x + 0.24, 0.014, 0.12), Vector3(x + 0.36, 0.014, -0.12), Vector3(x + 0.12, 0.014, -0.12)], Vector3.UP)
-
-
-static func _grate(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
-	_slab(b, Vector2(0.45, 0.45), 0.03, p.tile_side.darkened(0.1), p.tile_side.darkened(0.35))
-	b.color = p.tile_side.lightened(0.15)
-	for k: int in range(4):
-		var x: float = -0.3 + 0.2 * float(k)
-		b.add_quad_facing([Vector3(x - 0.035, 0.034, -0.38), Vector3(x + 0.035, 0.034, -0.38), Vector3(x + 0.035, 0.034, 0.38), Vector3(x - 0.035, 0.034, 0.38)], Vector3.UP)
 
 
 # ------------------------------------------------------------------------------------------------ 별항구 바닥
@@ -241,3 +233,231 @@ static func _stardot(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
 		pts.append(Vector3(cos(a) * r, 0.012, sin(a) * r))
 	for k: int in range(8):
 		b.add_triangle_facing(Vector3(0.0, 0.016, 0.0), pts[k], pts[(k + 1) % 8], Vector3.UP)
+
+
+# ------------------------------------------------------------------------------------------------ 바닷가 · 길돌
+static func _beachgrass(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	for i: int in range(6):
+		var ang: float = TAU * float(i) / 6.0 + rng.randf_range(-0.4, 0.4)
+		_blade(b, Vector3.ZERO, ang, rng.randf_range(0.22, 0.36), rng.randf_range(0.10, 0.22), 0.018, p.grass_dry().darkened(0.14), p.grass_dry().lightened(0.22))
+
+
+static func _shell(b: LowPolyMeshBuilder) -> void:
+	for i: int in range(6):                                              # 부채조개: 골마다 두 톤
+		var a0: float = PI * float(i) / 6.0
+		var a1: float = PI * float(i + 1) / 6.0
+		b.color = Color("#FFB7A6") if i % 2 == 0 else Color("#FFF0E2")
+		b.add_triangle_facing(Vector3(0.0, 0.03, 0.0), Vector3(cos(a0) * 0.10, 0.045, sin(a0) * 0.10), Vector3(cos(a1) * 0.10, 0.045, sin(a1) * 0.10), Vector3.UP)
+		b.add_quad_facing([Vector3(cos(a0) * 0.10, 0.045, sin(a0) * 0.10), Vector3(cos(a1) * 0.10, 0.045, sin(a1) * 0.10), Vector3(cos(a1) * 0.11, 0.0, sin(a1) * 0.11), Vector3(cos(a0) * 0.11, 0.0, sin(a0) * 0.11)], Vector3(cos(a0), 0.3, sin(a0)))
+	b.color = Color("#F29C8C")
+	b.add_cylinder(0.035, 0.02, 0.045, 5, Vector3(0.0, 0.0, -0.01), false, true)
+
+
+static func _starfish(b: LowPolyMeshBuilder) -> void:
+	for i: int in range(5):
+		var a: float = TAU * float(i) / 5.0
+		var tip := Vector3(cos(a) * 0.13, 0.008, sin(a) * 0.13)
+		var l := Vector3(cos(a - 0.63) * 0.045, 0.008, sin(a - 0.63) * 0.045)
+		var r := Vector3(cos(a + 0.63) * 0.045, 0.008, sin(a + 0.63) * 0.045)
+		b.color = Color("#FF8A5C")
+		b.add_triangle_facing(Vector3(0.0, 0.04, 0.0), l, tip, Vector3.UP)
+		b.color = Color("#FFA878")
+		b.add_triangle_facing(Vector3(0.0, 0.04, 0.0), tip, r, Vector3.UP)
+
+
+## 길 위 납작한 돌(윗면 2 cm — 길 안내 점보다 낮다)
+static func _cobble(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator, variant: int) -> void:
+	var n: int = 6 + variant
+	var top := PackedVector3Array()
+	var low := PackedVector3Array()
+	for i: int in range(n):
+		var a: float = TAU * float(i) / float(n) + rng.randf_range(-0.16, 0.16)
+		var r: float = rng.randf_range(0.17, 0.23)
+		top.append(Vector3(cos(a) * r, 0.026, sin(a) * r * 0.82))
+		low.append(Vector3(cos(a) * (r + 0.025), 0.012, sin(a) * (r + 0.025) * 0.82))
+	b.color = p.rock().lightened(0.34).lerp(p.path(), 0.30) if variant == 0 else p.path().lightened(0.30)
+	if p.tile_style == &"forest" and variant == 1:                         # 숲길 돌은 이끼가 꼈다
+		b.color = p.rock().lightened(0.20).lerp(p.foliage_light(), 0.42)
+	b.add_fan_facing(top, Vector3.UP)
+	b.color = p.path().darkened(0.24)
+	for i: int in range(n):
+		b.add_quad_facing([top[i], top[(i + 1) % n], low[(i + 1) % n], low[i]], top[i] + top[(i + 1) % n] + Vector3.UP * 0.2)
+
+
+# ------------------------------------------------------------------------------------------------ 숲
+## 떨어진 잎(납작 — 넉 장)
+static func _leaves(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	var tones: Array[Color] = [p.accent.lerp(p.tile_side, 0.25), Color("#E8879B"), p.foliage_light(), p.accent.darkened(0.12)]
+	for k: int in range(5):
+		var a: float = rng.randf() * TAU
+		var c := Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(0.05, 0.36) + Vector3(0.0, 0.014 + 0.003 * float(k), 0.0)
+		var u: float = rng.randf() * TAU
+		var d := Vector3(cos(u), 0.12, sin(u)) * 0.085
+		var w := Vector3(-sin(u), 0.0, cos(u)) * 0.042
+		b.color = tones[k % tones.size()]
+		b.add_quad_facing([c - d, c + w, c + d, c - w], Vector3.UP)
+
+
+# ------------------------------------------------------------------------------------------------ 공장
+static func _gearlet(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	b.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.FORWARD, 0.3), Vector3(0.0, 0.03, 0.0))
+	b.color = LowPolyFactory.BRASS
+	LowPolyCosmetics.gear_xy(b, 0.17, 0.125, 7, 0.05, Vector3.ZERO)
+	b.transform = Transform3D.IDENTITY
+	b.color = p.tile_side.darkened(0.2)
+	b.add_disc(0.05, 6, Vector3(0.0, 0.058, 0.0))
+
+
+## 둥근 맨홀 뚜껑(납작)
+static func _hatch(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	b.color = p.tile_side.darkened(0.15)
+	b.add_cylinder(0.50, 0.47, 0.02, 12, Vector3.ZERO, false, true)
+	b.color = p.tile_side.lightened(0.24)
+	b.add_disc(0.42, 12, Vector3(0.0, 0.024, 0.0))
+	b.color = p.tile_side.darkened(0.05)
+	for k: int in range(3):
+		var z: float = -0.2 + 0.2 * float(k)
+		b.add_quad_facing([Vector3(-0.27, 0.028, z - 0.04), Vector3(0.27, 0.028, z - 0.04), Vector3(0.27, 0.028, z + 0.04), Vector3(-0.27, 0.028, z + 0.04)], Vector3.UP)
+
+
+## 안전 고깔
+static func _cone(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	b.color = p.tile_side.darkened(0.25)
+	b.add_box(Vector3(0.24, 0.03, 0.24), Vector3(0.0, 0.015, 0.0))
+	b.color = p.accent
+	b.add_cylinder(0.09, 0.065, 0.12, 7, Vector3(0.0, 0.03, 0.0), false, false)
+	b.color = LowPolyPalette.WHITE_SOFT
+	b.add_cylinder(0.065, 0.047, 0.08, 7, Vector3(0.0, 0.15, 0.0), false, false)
+	b.color = p.accent
+	b.add_cylinder(0.047, 0.018, 0.12, 7, Vector3(0.0, 0.23, 0.0), false, true)
+
+
+## 화분(철판 상자 + 둥근 나무 두 덩이) — 공장섬에도 푸른 것이 있다
+static func _planter(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	b.color = p.tile_side.lightened(0.20)
+	b.add_box(Vector3(0.62, 0.17, 0.26), Vector3(0.0, 0.085, 0.0))
+	b.color = p.accent
+	for s: float in [-1.0, 1.0]:
+		b.add_quad_facing([Vector3(-0.31, 0.12, s * 0.133), Vector3(0.31, 0.12, s * 0.133), Vector3(0.31, 0.155, s * 0.133), Vector3(-0.31, 0.155, s * 0.133)], Vector3(0.0, 0.0, s))
+	var from: int = b.vertex_count()
+	b.color = Color("#6FBF73")
+	b.add_blob(Vector3(0.16, 0.13, 0.13), 6, 3, Vector3(-0.15, 0.25, 0.0), 0.1, rng)
+	b.color = Color("#8FD07A")
+	b.add_blob(Vector3(0.14, 0.11, 0.12), 6, 3, Vector3(0.14, 0.23, 0.0), 0.1, rng)
+	b.grade_height(from, 0.14, 0.38, LowPolyProps.LEAF_LOW, LowPolyProps.LEAF_HIGH)
+
+
+## 바닥 배관(두 줄 + 이음쇠 — 둘레)
+static func _pipe(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	for k: int in range(2):
+		var z: float = -0.12 + 0.24 * float(k)
+		b.color = [p.accent.darkened(0.06), LowPolyFactory.TEAL.darkened(0.12)][k]
+		b.transform = Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-0.8, 0.10, z))
+		b.add_cylinder(0.07, 0.07, 1.6, 6, Vector3.ZERO, false, false)
+		b.color = p.tile_side.darkened(0.10)
+		for x: float in [0.05, 0.8, 1.55]:
+			b.add_cylinder(0.095, 0.095, 0.10, 6, Vector3(0.0, x - 0.05, 0.0), true, true)
+	b.transform = Transform3D.IDENTITY
+
+
+## 둘레 불빛(낮은 말뚝 등)
+static func _beacon(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	b.color = p.tile_side.darkened(0.18)
+	b.add_cylinder(0.10, 0.08, 0.06, 6, Vector3.ZERO, false, true)
+	b.add_cylinder(0.045, 0.045, 0.16, 6, Vector3(0.0, 0.06, 0.0), false, false)
+	b.color = p.accent.lightened(0.38)
+	b.add_cylinder(0.07, 0.06, 0.09, 6, Vector3(0.0, 0.22, 0.0), true, true)
+	b.color = p.tile_side.darkened(0.18)
+	b.add_cylinder(0.085, 0.03, 0.05, 6, Vector3(0.0, 0.31, 0.0), true, true)
+
+
+# ------------------------------------------------------------------------------------------------ 별항구
+## 큰 분화구(낮은 테 + 어두운 바닥 + 튄 돌빛 줄기 — 거의 납작해 걸어 지나간다)
+static func _bigcrater(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	var n: int = 14
+	var floor_c: Color = p.sky_bottom.lerp(p.tile_top, 0.22)
+	var specs: Array = [[0.72, 0.004, p.tile_top], [0.60, 0.034, p.tile_top.lightened(0.25)], [0.50, 0.010, floor_c.lightened(0.18)], [0.28, 0.008, floor_c]]
+	var wob := PackedFloat32Array()
+	for i: int in range(n):
+		wob.append(rng.randf_range(0.93, 1.07))
+	for k: int in range(3):
+		for i: int in range(n):
+			var j: int = (i + 1) % n
+			var a0: float = TAU * float(i) / float(n)
+			var a1: float = TAU * float(j) / float(n)
+			var d0 := Vector3(cos(a0), 0.0, sin(a0)) * wob[i]
+			var d1 := Vector3(cos(a1), 0.0, sin(a1)) * wob[j]
+			b.color = specs[k + 1][2] if k > 0 else p.tile_top.lightened(0.18)
+			b.add_quad_facing([d0 * float(specs[k][0]) + Vector3.UP * float(specs[k][1]), d1 * float(specs[k][0]) + Vector3.UP * float(specs[k][1]),
+					d1 * float(specs[k + 1][0]) + Vector3.UP * float(specs[k + 1][1]), d0 * float(specs[k + 1][0]) + Vector3.UP * float(specs[k + 1][1])], Vector3.UP)
+	b.color = floor_c.darkened(0.06)
+	b.add_disc(0.28, n, Vector3(0.0, 0.008, 0.0))
+
+
+## 빛나는 별싹(가는 줄기 + 빛 방울 + 두 잎)
+static func _glowbud(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	for k: int in range(3):
+		var at := Vector3.ZERO if k == 0 else Vector3(rng.randf_range(-0.16, 0.16), 0.0, rng.randf_range(-0.16, 0.16))
+		var h: float = rng.randf_range(0.16, 0.32)
+		_blade(b, at, rng.randf() * TAU, h, 0.03, 0.013, p.tile_side, p.tile_side.lightened(0.2))
+		_blade(b, at, rng.randf() * TAU, h * 0.45, 0.10, 0.030, p.sky_bottom.darkened(0.1), p.sky_bottom.lightened(0.25))
+		b.color = [p.accent.lightened(0.30), Color("#FFD9F0"), p.accent.lightened(0.10)][k]
+		b.add_sphere(Vector3(0.042, 0.05, 0.042), 5, 2, at + Vector3(0.0, h + 0.02, 0.0))
+
+
+## 길 가장자리 불빛(납작한 점등)
+static func _stud(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	b.color = p.tile_side
+	b.add_cylinder(0.10, 0.085, 0.02, 6, Vector3(0.0, 0.01, 0.0), false, true)
+	b.color = p.accent.lightened(0.22)
+	b.add_cylinder(0.06, 0.05, 0.012, 6, Vector3(0.0, 0.03, 0.0), false, true)
+
+
+# ------------------------------------------------------------------------------------------------ 따로 얹는 것(HubDecor가 소품에 붙인다 — 흩뿌리지 않는다)
+## 분수 물줄기: 위 그릇 가장자리에서 물 위로 떨어지는 여덟 가닥 + 꼭지 물보라 + 물결 고리. 원점 = 분수 바닥 가운데(LowPolyLandmarks.fountain 치수)
+static func fountain_water(p: LowPolyPalette) -> LowPolyMeshBuilder:
+	var b := LowPolyMeshBuilder.new()
+	var water: Color = LowPolyLandmarks.WATER.lightened(0.30)
+	var foam: Color = LowPolyLandmarks.WATER.lerp(LowPolyPalette.WHITE_SOFT, 0.72)
+	for k: int in range(8):
+		var a: float = TAU * float(k) / 8.0
+		var out := Vector3(cos(a), 0.0, sin(a))
+		var side := Vector3(-out.z, 0.0, out.x)
+		var pts: Array[Vector3] = [out * 0.44 + Vector3(0.0, 1.21, 0.0), out * 0.56 + Vector3(0.0, 1.16, 0.0), out * 0.65 + Vector3(0.0, 0.90, 0.0), out * 0.70 + Vector3(0.0, 0.39, 0.0)]
+		var wide: Array[float] = [0.045, 0.055, 0.045, 0.035]
+		for i: int in range(3):
+			var q: Array = [pts[i] - side * wide[i], pts[i] + side * wide[i], pts[i + 1] + side * wide[i + 1], pts[i + 1] - side * wide[i + 1]]
+			b.color = foam if (i + k) % 2 == 0 else water
+			b.add_quad_facing(q, out + Vector3.UP * 0.2)
+			b.add_quad_facing(q, -out - Vector3.UP * 0.2)
+		b.color = foam
+		b.add_disc(0.085, 6, out * 0.71 + Vector3(0.0, 0.388, 0.0))
+	for k2: int in range(5):                                                   # 꼭지에서 솟는 물보라
+		var a2: float = TAU * float(k2) / 5.0
+		var dir := Vector3(cos(a2), 0.0, sin(a2))
+		b.color = foam
+		LowPolyKit.leaf(b, Vector3(0.0, 1.38, 0.0), dir * 0.20 + Vector3(0.0, 1.52, 0.0), Vector3(-dir.z, 0.0, dir.x) * 0.03)
+	if p.tile_style == &"space":
+		b.tint(p.accent, 0.8, 1.2)
+	return b
+
+
+## 넓은 잎 포기(비비추 — 숲 그늘): 둥글게 퍼진 두 톤 잎 여섯
+static func _hosta(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	var deep: Color = p.foliage_pine().lerp(p.sky_top, 0.18)
+	for i: int in range(7):
+		var ang: float = TAU * float(i) / 7.0 + rng.randf_range(-0.2, 0.2)
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var wide := Vector3(-dir.z, 0.0, dir.x) * rng.randf_range(0.085, 0.115)
+		var far: float = rng.randf_range(0.26, 0.36)
+		var mid: Vector3 = dir * far * 0.55 + Vector3(0.0, rng.randf_range(0.13, 0.19), 0.0)
+		var tip: Vector3 = dir * far + Vector3(0.0, 0.06, 0.0)
+		b.color = deep.lightened(0.06 * float(i % 2))
+		b.add_triangle_facing(Vector3.ZERO, mid - wide, mid, Vector3.UP)
+		b.add_triangle_facing(mid - wide, tip, mid, Vector3.UP)
+		b.color = deep.lerp(p.foliage_light(), 0.55)
+		b.add_triangle_facing(Vector3.ZERO, mid, mid + wide, Vector3.UP)
+		b.add_triangle_facing(mid, tip, mid + wide, Vector3.UP)
+	b.color = PINK.lightened(0.30)
+	for k: int in range(3):
+		b.add_sphere(Vector3(0.028, 0.035, 0.028), 4, 2, Vector3(0.03 * float(k - 1), 0.22 + 0.05 * float(k % 2), 0.02 * float(k % 2)))

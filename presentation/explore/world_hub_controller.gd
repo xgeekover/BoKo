@@ -83,6 +83,7 @@ const INDICATOR_GLYPHS: Dictionary = {&"new": "!", &"in_progress": "?", &"done":
 const INDICATOR_COLORS: Dictionary = {&"new": Color("#FFC83D"), &"in_progress": Color("#5AA9FF"), &"done": Color("#C9D3DE")}
 const GUIDE_SEC: float = 5.0
 const GUIDE_STEP: float = 1.0
+const GUIDE_RIM: Color = Color("#3B4272")          # (D-193) 길 안내 점의 짙은 테 — 남색(금빛 동전으로 읽히지 않게)
 const GUIDE_MAX_DOTS: int = 48
 const LOCAL_OVERLAYS: Dictionary = {&"dialogue": "res://presentation/hud/dialogue_box.tscn",
 		&"cutscene": "res://presentation/hud/cutscene_overlay.tscn"}
@@ -177,6 +178,7 @@ var _wc_then: StringName = &""
 var _ending_node: Control = null
 # P6-EX
 var _bells: HubBells = null
+var _life: HubLife = null                    # (D-193) 구름 · 깃발 · 풀의 작은 움직임
 var _walk_use: Interactable = null       # 클릭 이동이 끝나면 말 걸 대상
 var _click_mark: MeshInstance3D = null
 var _pending_stage: StringName = &""     # 미션 시작 컷신이 끝나면 들어갈 스테이지
@@ -947,15 +949,15 @@ func show_guide(seconds: float) -> bool:
 	_guide = Node3D.new()
 	_guide.name = "GuidePath"
 	add_child(_guide)
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.14
-	mesh.bottom_radius = 0.14
-	mesh.height = 0.03
-	mesh.radial_segments = 10
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = _palette_color(&"glow_star")
+	# 점 = 밝은 원판 + 짙은 테(밝은 돌길 · 광장 위에서도 또렷하게 — D-193). 메시 하나
+	var shape := LowPolyMeshBuilder.new()
+	shape.color = GUIDE_RIM
+	shape.add_cylinder(0.185, 0.165, 0.018, 12, Vector3(0.0, -0.015, 0.0), false, true)
+	shape.color = _palette_color(&"glow_star")
+	shape.add_cylinder(0.14, 0.135, 0.012, 12, Vector3(0.0, 0.003, 0.0), false, true)
+	var mat: StandardMaterial3D = LowPolyPalette.make_vertex_material(Color.WHITE)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = mat
+	var mesh: ArrayMesh = shape.commit(mat)
 	for i: int in range(spots.size()):
 		var dot := MeshInstance3D.new()
 		dot.name = "Dot%d" % (i + 1)
@@ -1048,10 +1050,25 @@ func _path_stops(placer: HubProps) -> Array[Dictionary]:
 		if marker != null:
 			out.append({"at": HubProps._to_ancestor(marker, _content).origin, "radius": 0.3})
 	for it: Dictionary in placer.get_placed():
+		if bool(it.get("later", false)):                      # 나중에야 보이는 것(허브 변화)으로는 길을 내지 않는다 — 빈 풀밭에서 끊긴 길이 된다
+			continue
+		if it["generator"] == &"house_small":                  # 집은 문 앞까지(앞 = −Z)
+			for xf: Transform3D in (it["spots"] as Array[Transform3D]):
+				out.append({"at": xf * Vector3(0.0, 0.0, (it["mesh"] as Mesh).get_aabb().position.z - 0.15), "radius": 0.36})
 		if bool(it["collide"]) and ProceduralAssetLibrary.category_of(it["generator"]) == &"landmark":
 			for xf: Transform3D in (it["spots"] as Array[Transform3D]):
 				out.append({"at": xf.origin, "radius": clampf((it["mesh"] as Mesh).get_aabb().size.x * 0.5, 0.8, 3.0)})
 	return out
+
+
+## 허브 변화로 **나중에 나타나는** 소품(state_props의 visible_when)에 표시 — 길 · 밑동 풀을 미리 만들지 않게(D-193)
+func _mark_later_props(placer: HubProps) -> void:
+	var later: Dictionary = {}
+	for sp: Variant in _world.state_props:
+		if (sp as Dictionary).get("visible_when", null) is Dictionary:
+			later[String((sp as Dictionary).get("node", ""))] = true
+	for it: Dictionary in placer.get_placed():
+		it["later"] = later.has(String((it["holder"] as Node).get_parent().name))
 
 
 ## 배치기(P4-W CR-W4): 허브 씬 인스턴스 직후, 마커 읽기 전에
@@ -1063,7 +1080,12 @@ func _apply_props() -> void:
 		return
 	var placer: HubProps = HubProps.from_assets(_services.assets, HubProps.library_for(_world), _services.logger)
 	_props_report = placer.apply_world(_world, _content)
-	_content.add_child(HubDecor.build(placer.library(), StringName(String(_world.theme.get("tile_style", "grass"))), placer.get_placed(), _path_stops(placer)))
+	_mark_later_props(placer)
+	var decor: Node3D = HubDecor.build(placer.library(), StringName(String(_world.theme.get("tile_style", "grass"))), placer.get_placed(), _path_stops(placer))
+	_content.add_child(decor)
+	_life = decor.get_node_or_null(HubDecor.LIFE_NAME) as HubLife
+	if _life != null:
+		_life.add(get_node_or_null(^"Environment/CloudSea") as Node3D, HubLife.SPIN, 0.0022)
 
 
 ## 게시판(hub.stage_board_anchor)·바람길 정거장(GATE_MARKER) 상호작용 — 모양·충돌은 허브 소품(hub.props)이 이미 그렸다
@@ -1565,6 +1587,8 @@ func _apply_rig_motion() -> void:
 			rig.set_reduce_motion(on)
 	if _bells != null:
 		_bells.set_reduce_motion(on)
+	if _life != null:
+		_life.set_reduce_motion(on)
 
 
 ## 직접 그리는 3D 색(머리 위 표시 윤곽·길 안내 점) — UiTokens.palette(고대비 설정 — CR-AX-4)

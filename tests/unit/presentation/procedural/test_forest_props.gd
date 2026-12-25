@@ -21,10 +21,10 @@ const SPEC: Dictionary = {
 ## §9.8 크기 인수 칸(기본 · 최소 · 최대 m)
 const SIZE_SPEC: Dictionary = {&"forest_mushroom_giant": [2.4, 1.2, 5.0], &"forest_fog_bank": [4.0, 2.0, 12.0],
 		&"forest_log": [3.0, 1.5, 8.0]}
-## 디자인 목표(삼각형 — 검사 상한보다 낮게). 크기 인수 생성기는 최대 크기에서도
+## 디자인 목표(삼각형 — 검사 상한보다 낮게). 크기 인수 생성기는 최대 크기에서도. (D-193) 명소 세공(돌쌓기 · 창틀 · 기와 …)을 더하며 목표를 다시 잡았다 — 검사 상한(budgets.json)은 그대로
 const DESIGN_TARGET: Dictionary = {
-	&"forest_mushroom_giant": 200, &"forest_mushroom_cluster": 150, &"forest_firefly_lantern": 145, &"forest_fog_bank": 720,
-	&"forest_turtle_rock": 380, &"forest_vine_arch": 560, &"forest_signpost": 120, &"forest_log": 130,
+	&"forest_mushroom_giant": 250, &"forest_mushroom_cluster": 150, &"forest_firefly_lantern": 145, &"forest_fog_bank": 1200,
+	&"forest_turtle_rock": 380, &"forest_vine_arch": 580, &"forest_signpost": 130, &"forest_log": 240,
 }
 ## 숲 월드 theme.palette(GAME_DESIGN §9.2 W3 행)
 const W3_THEME: Dictionary = {"sky_top": "#7B6FD6", "sky_bottom": "#F6C6E0", "tile_top": "#5DB88A", "tile_side": "#7A5C8C",

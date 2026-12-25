@@ -89,7 +89,10 @@ static func from_key_table(table: AssetKeyTable, library: ProceduralAssetLibrary
 ## 월드 팔레트(theme.palette)를 단 라이브러리 — 허브 소품 색이 월드를 따른다
 static func library_for(world: WorldDefinition) -> ProceduralAssetLibrary:
 	var pal: Variant = world.theme.get("palette", {}) if world != null else {}
-	return ProceduralAssetLibrary.new(LowPolyPalette.from_theme(pal if pal is Dictionary else {}))
+	var look: LowPolyPalette = LowPolyPalette.from_theme(pal if pal is Dictionary else {})
+	if world != null:
+		look.tile_style = StringName(String(world.theme.get("tile_style", "grass")))      # (D-193) 땅 · 광장 무늬도 월드를 따른다
+	return ProceduralAssetLibrary.new(look)
 
 
 func library() -> ProceduralAssetLibrary:
