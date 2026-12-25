@@ -4,7 +4,7 @@ extends Control
 ## `BlockRegistry.build_palette`(CE §2.6)가 만든 그대로(순서·켜짐·남은 개수·이유). 배우지 않은 블록은 보이지 않는다.
 ## 묶음: 카테고리가 2개 이상이면 묶음마다 얇은 머리(32, 누를 수 없음). 함수를 만들면 "내 함수" 묶음이 맨 위(§5.10 — 부르기 타일).
 ## 타일 = [아이콘][이름] 248×64(Compact 176×64) 발판 — 블록과 같은 카테고리 색. 남은 개수 배지 "×2", 0 또는 꺼짐 = 흐림 + 자물쇠 +
-## 툴팁(이유 키). 길면 ▲▼(64×64) + 휠(자동 스크롤 없음 — 아이가 잃어버리지 않게).
+## 툴팁(이유 키). (0.5.0 검토) Compact 176에서는 배지가 이름 칸을 먹지 않는다 — "×2"는 그림 아래, 자물쇠는 그림 귀퉁이에 겹쳐서(전에는 "Make a functio / n"처럼 낱말이 끊겼다). 길면 ▲▼(64×64) + 휠(자동 스크롤 없음 — 아이가 잃어버리지 않게).
 ## 누르기·끌기·"해 보기"는 handler(BlockEditor)가 해석한다(같은 편집 연산 — §5.2).
 ## (P5-E2 — ARCHITECTURE §7.2 P5 블록 · UI_UX_SPEC §6.10 2단계) set_hint_glow(block_ids): 그 블록의 타일에 accent 테두리(BlockView.Part.glow) +
 ##   1회 통통(움직임 줄이기 = 테두리만). 첫 빛나는 타일이 스크롤 밖이면 보이게 넘긴다(이때만 — 편집마다 다시 만들 때는 빛만 다시 입힌다). 키보드 초점은
@@ -19,6 +19,8 @@ const BUMP_PX: float = 8.0
 const BUMP_SEC: float = 0.3
 ## 다시 보이게 하는 틀 수(막 만든 타일 — 배치 한 틀 + 스크롤 막대 범위 갱신 한 틀)
 const REVEAL_FRAMES: int = 2
+const LOCK_PX: float = 16.0             # Compact 자물쇠 배지(그림 — 둘레 4) · 그림 귀퉁이 밖으로 나가는 길이
+const LOCK_OUT: float = 3.0
 const NEW_KEY: String = "core.editor.new_block.ribbon"      # "새것"(새 블록 카드의 꼬리표와 같은 글)
 
 var handler: Callable = Callable()
@@ -334,16 +336,37 @@ func _tile(it: PaletteItem, registry: BlockRegistry, program: ProgramModel) -> B
 	if it.block_id == &"function_call" and it.is_dynamic:
 		label_key = BlockView.function_label(program, str(it.preset_params.get("function_id", "")))
 		icon = BlockView.preset_icon(label_key)
-	t.add_child(BlockView.icon_stone(icon, 24.0 if _m.compact else _m.icon * 0.8))
-	# 이름 = 맞춤 라벨(§9.1 — 1줄 85 %까지, Compact는 띄어쓰기 2줄까지, 말줄임 없음 — 타일이 팔레트보다 넓어지지 않게)
-	var name_l: BlockView.FitLabel = BlockView.fit_label(label_key, &"MessageLabel", _m.font - (2 if _m.compact else 0), 2 if _m.compact else 1)
+	var stone: BlockView.Part = BlockView.icon_stone(icon, 24.0 if _m.compact else _m.icon * 0.8)
+	var left: Control = stone
+	if _m.compact and it.remaining >= 0:
+		left = VBoxContainer.new()
+		left.name = "IconColumn"
+		left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		left.add_theme_constant_override(&"separation", 0)
+		left.add_child(stone)
+	t.add_child(left)
+	# 이름 = 맞춤 라벨(§9.1 — 1줄 85 %까지, 안 되면 띄어쓰기에서 2줄, 말줄임 없음 — 타일이 팔레트보다 넓어지지 않게)
+	var name_l: BlockView.FitLabel = BlockView.fit_label(label_key, &"MessageLabel", _m.font - (2 if _m.compact else 0), 2)
 	name_l.name = "Name"
 	name_l.set_ink(cs[2], true)                     # (P6-ED CR-AX-4) 블록 윗면 위 글 — 고대비 = 흰 이름판 위 검정
 	t.add_child(name_l)
 	if it.remaining >= 0:
-		t.add_child(BlockView.plain_label("×%d" % it.remaining, cs[2], UiTokens.FONT_CAPTION, true))
+		var count: Label = BlockView.plain_label("×%d" % it.remaining, cs[2], UiTokens.FONT_CAPTION, true)
+		count.name = "Remaining"
+		(left if _m.compact else t).add_child(count)
+		count.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if not it.enabled:
-		t.add_child(BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", 20.0))
+		var lock: BlockView.Part = BlockView.icon_stone(BlockView.ICON_DIR + "lock.svg", LOCK_PX if _m.compact else 20.0)
+		lock.name = "Lock"
+		if _m.compact:
+			lock.set_meta(&"overlay", true)              # 줄에 넣지 않고 그림의 오른쪽 위 귀퉁이에(왼쪽 위 = "새것" 별 · 아래 = ×n)
+			lock.style = &"chip"                           # 테두리 있는 동그라미 — 그림 돌(흰 원)과 갈리게
+			lock.use_tokens(&"paper", &"ink_soft")
+			stone.add_child(lock)
+			lock.size = lock.get_combined_minimum_size()
+			lock.position = Vector2(stone.min_size.x - lock.size.x + LOCK_OUT, -LOCK_OUT)
+		else:
+			t.add_child(lock)
 		t.set_meta(&"tip", it.disabled_reason_key if not it.disabled_reason_key.is_empty() else "core.ui.palette.limit_reached")
 	elif def != null:
 		t.set_meta(&"tip", def.description_key)
