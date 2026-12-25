@@ -18,8 +18,8 @@ func _board_tile_budget() -> int:
 func test_four_tile_styles_are_distinct_flat_top_patterns_within_the_tile_budget() -> void:
 	var lib := ProceduralAssetLibrary.new()
 	var budget: int = _board_tile_budget()
-	var base: int = LowPolyMeshBuilder.count_triangles(LowPolyTerrain.tile(lib.palette.grass(), lib.palette.dirt(),
-			LowPolyPuzzle.TILE_SIZE, LowPolyPuzzle.TILE_DEPTH, 0.04).commit())
+	# (D-193) 무늬를 뺀 몸통 = LowPolyPuzzle.tile_body(전에는 허브 타일 LowPolyTerrain.tile — 몸통 모양이 둥근 귀로 바뀌었다)
+	var base: int = LowPolyPuzzle.tile_body(LowPolyPuzzle.tile_colors(lib.palette, &"grass")).triangle_count()
 	var seen: Array[PackedVector3Array] = []
 	assert_int(LowPolyPuzzle.TILE_STYLES.size()).is_equal(4)
 	for v: int in range(4):

@@ -10,7 +10,7 @@ const PITCH := Vector2i(2, 3)
 const PICTURE_RATIO: float = 56.0 / 64.0
 ## 잘라 내는 자리: 조각 → [폭(m), 위로 옮김(m, 화면 세로)]. 그 밖 = 타일 윗면 하나. 키 큰 것은 조금 멀리서 위쪽까지
 const CROP: Dictionary = {&"start": [1.2, 0.2], &"npc": [1.2, 0.24], &"goal": [1.12, 0.04], &"door": [1.0, 0.24], &"device": [1.0, 0.12],
-		&"wall": [1.0, LowPolyPuzzle.WALL_RISE * StudioProjection.COS]}
+		&"wall": [1.16, LowPolyPuzzle.WALL_RISE * StudioProjection.COS * 0.72]}
 
 var _scene: StudioBoardScene = null
 var _order: Array[StringName] = []
@@ -31,7 +31,7 @@ func setup(services: AppServices) -> void:
 				_order.append(piece)
 				_pictures[piece] = AtlasTexture.new()
 	_scene = StudioBoardScene.new()
-	_scene.setup(services)
+	_scene.setup(services, &"none")
 	add_child(_scene)
 	_scene.show_stage(_sheet_stage())
 	_projection.board_size = _sheet_size()
