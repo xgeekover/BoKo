@@ -123,8 +123,11 @@ func test_instanced_sub_scenes_are_checked_recursively() -> void:
 func test_world_entry_recheck_rejects_executable_scene_before_instancing() -> void:
 	var o: Dictionary = await _release_entry("res://tests/fixtures/modules/scenes_exec", &"exec_world")
 	_assert_rejected_before_instancing(o, ["SECURITY_SCENE_METHOD_TRACK", "SECURITY_SCENE_EXPRESSION"])
-	assert_array(Array(o["probed"])).override_failure_message("the probe loaded (never instanced) only the entry scene") \
-			.is_equal(["res://tests/fixtures/modules/scenes_exec/exec_world/scenes/hub.tscn"])
+	# 같은 관문을 월드맵(섬 모형 — BUG-0143)이 먼저, 들어갈 때 한 번 더 지난다: 본 씬은 그 진입 씬 하나뿐
+	assert_bool((o["probed"] as PackedStringArray).is_empty()).is_false()
+	for path: String in (o["probed"] as PackedStringArray):
+		assert_str(path).override_failure_message("the probe loaded (never instanced) only the entry scene") \
+				.is_equal("res://tests/fixtures/modules/scenes_exec/exec_world/scenes/hub.tscn")
 
 
 ## RA-06(P4-FS — R-α): 허브 입구 "로드 전 관문"은 런타임에서도 **진입 씬 load() 전**이어야 한다 — 예전 순서는 SceneManager S3(진입 씬 request_async)가
@@ -243,3 +246,28 @@ func test_only_declared_hooks_are_created_and_puzzle_mode_calls_none() -> void:
 	var errs: Array[Dictionary] = p.sh.mem_log.unconsumed_errors()
 	await p.close()
 	assert_array(errs).is_empty()
+
+
+## BUG-0143: 월드맵의 섬 모형은 허브 씬에서 자리를 읽는다 — 그 전에 허브 입구와 같은 관문을 지난다. 로드만 해도 코드가 도는 씬(entry_exec)을 가진 섬이
+## 등록된 채 월드맵을 열어도 그 코드가 돌지 않고, 섬은 자리 없이 꾸며져 지도에 선다
+## @test-id BUG-0143
+func test_world_map_models_pass_the_entry_gate_before_reading_a_hub_scene() -> void:
+	var victim: String = "res://tests/fixtures/modules_text/entry_repo/load_victim.gd"
+	var marker: String = "user://boko_fs_ra06_entry.marker"
+	assert_bool(FileAccess.file_exists(marker)).override_failure_message("marker left from an earlier run").is_false()
+	var plat := FakePlatform.new()
+	plat.debug_build = false
+	var probe := GodotModuleProbe.new()
+	var p := P4Shell.new()
+	await p.open(self, {"platform": plat, "module_probe": probe}, ["res://tests/fixtures/modules_text/entry_repo/modules"])
+	assert_bool(await p.to_world_map()).is_true()
+	await p.sh.frames(3)
+	var maps: Array[Node] = get_tree().get_nodes_in_group(WorldMap3D.GROUP)
+	assert_int(maps.size()).is_equal(1)
+	assert_object((maps[0] as WorldMap3D).get_island(&"entry_exec")).override_failure_message("the island still stands on the map").is_not_null()
+	assert_bool(FileAccess.file_exists(marker)).override_failure_message("opening the map ran the module's code").is_false()
+	assert_bool(ResourceLoader.has_cached(victim)).is_false()
+	p.sh.mem_log.consume(BokoLog.Level.WARN, &"module")
+	p.sh.mem_log.consume(BokoLog.Level.ERROR, &"module")
+	await p.close()
+	probe.dispose()

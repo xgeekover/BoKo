@@ -152,7 +152,7 @@ func test_wrapped_choice_rows_keep_the_keyboard_order() -> void:
 		var b: Button = n as Button
 		assert_int(b.focus_mode).override_failure_message("%s does not take focus" % b.name).is_equal(Control.FOCUS_ALL)
 		order.append(b)
-	assert_int(order.size()).is_equal(14)                                    # 창 2 · UI 크기 4 · 품질 3 · 수직 동기화 2 · 최대 FPS 3
+	assert_int(order.size()).is_equal(15)                                    # 창 2 · UI 크기 4 · 품질 4(자동 — D-194) · 수직 동기화 2 · 최대 FPS 3
 	order[0].grab_focus()
 	await _sh.frames(1)
 	var seen: Array[String] = [String(order[0].name)]

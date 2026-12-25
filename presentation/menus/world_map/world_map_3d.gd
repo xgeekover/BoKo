@@ -53,6 +53,8 @@ const HOP_HEIGHT: float = 1.7
 const LOOK_YAW: float = 0.95                 # 옆 섬을 바라보는 · 뛰는 쪽으로 도는 최대 각(라디안 — 얼굴이 보이는 만큼)
 const LOOK_SEC: float = 0.25
 
+static var _gate_passed: Dictionary = {}     # 섬 씬 경로 → 관문을 지났나(_safe_scene)
+
 var _services: AppServices = null
 var _camera: Camera3D = null
 var _material: StandardMaterial3D = LowPolyPalette.make_vertex_material(Color.WHITE)   # 섬 · 깃발이 함께 쓰는 정점 색 재질
@@ -438,8 +440,21 @@ func _diorama(e: WorldMapModel.Entry) -> ArrayMesh:
 	p.tile_style = StringName(String(w.world.theme.get("tile_style", "grass")))
 	p.sky_top = _sky.sky_top                                   # 뿌리 그늘 · 흐림은 이 지도의 하늘빛으로
 	var resolve := func(key: String) -> String: return _services.assets.resolve(key, "") if _services.assets != null else ""
-	var scene: String = _services.world_manager.get_entry_scene_path(e.world_id) if _services.world_manager != null else ""
+	var scene: String = ""
+	if _services.world_manager != null and e.state != &"resting":        # 쉬는 섬(이번 실행에 못 쓰게 된 섬)의 씬은 보지도 않는다
+		scene = _safe_scene(_services.world_manager.get_entry_scene_path(e.world_id))
 	return IslandDiorama.build(p, IslandDiorama.plan(w.world, resolve, scene), salt, _material, HAZE if e.state == &"locked" else Color(0, 0, 0, 0))
+
+
+## 섬 씬에서 자리를 읽어도 되는가 — **허브에 들어갈 때와 같은 관문**(SceneManager.check_hub_entry_before_load: 로드 전에 글로 보고, 지난 것만 로드)을
+## 여기서도 먼저 지난다. 지도는 잠긴 섬의 씬까지 여는 자리라 관문이 없으면 들어가지도 않은 섬의 코드가 돌 수 있다(BUG-0143). 못 지나면 "" =
+## 자리 없이 꾸민다. 답은 실행 동안 기억한다(글자 → 참거짓 — 지도를 열 때마다 다시 보지 않게)
+func _safe_scene(path: String) -> String:
+	if path.is_empty():
+		return ""
+	if not _gate_passed.has(path):
+		_gate_passed[path] = SceneManager.check_hub_entry_before_load(path, _services.module_probe) == null
+	return path if bool(_gate_passed[path]) else ""
 
 
 ## 잠긴 섬을 감싼 구름(메시 하나를 함께 쓴다): 아래 · 양옆은 두껍게, 위로는 옅게 — 높은 명소의 윗모습은 보인다
