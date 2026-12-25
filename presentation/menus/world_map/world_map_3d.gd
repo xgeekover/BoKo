@@ -53,6 +53,9 @@ const HOP_HEIGHT: float = 1.7
 const LOOK_YAW: float = 0.95                 # 옆 섬을 바라보는 · 뛰는 쪽으로 도는 최대 각(라디안 — 얼굴이 보이는 만큼)
 const LOOK_SEC: float = 0.25
 
+const MODELS_MAX: int = 16
+## 만든 섬 모형(글자 열쇠 → 정점 배열 — 자원이 아니라 값이라 끌 때 남지 않는다). 지도를 열 때마다 다시 만들지 않는다
+static var _models: Dictionary = {}
 static var _gate_passed: Dictionary = {}     # 섬 씬 경로 → 관문을 지났나(_safe_scene)
 
 var _services: AppServices = null
@@ -443,7 +446,15 @@ func _diorama(e: WorldMapModel.Entry) -> ArrayMesh:
 	var scene: String = ""
 	if _services.world_manager != null and e.state != &"resting":        # 쉬는 섬(이번 실행에 못 쓰게 된 섬)의 씬은 보지도 않는다
 		scene = _safe_scene(_services.world_manager.get_entry_scene_path(e.world_id))
-	return IslandDiorama.build(p, IslandDiorama.plan(w.world, resolve, scene), salt, _material, HAZE if e.state == &"locked" else Color(0, 0, 0, 0))
+	var locked: bool = e.state == &"locked"
+	var key: String = "%s|%s|%d" % [e.world_id, locked, hash([w.world.theme, w.world.hub_props, w.world.state_props, scene])]
+	if not _models.has(key):
+		var built: ArrayMesh = IslandDiorama.build(p, IslandDiorama.plan(w.world, resolve, scene), salt, _material, HAZE if locked else Color(0, 0, 0, 0))
+		if _models.size() >= MODELS_MAX:
+			_models.clear()
+		_models[key] = built.surface_get_arrays(0)
+		return built
+	return IslandDiorama.hazed(_models[key], Color(0, 0, 0, 0), _material)
 
 
 ## 섬 씬에서 자리를 읽어도 되는가 — **허브에 들어갈 때와 같은 관문**(SceneManager.check_hub_entry_before_load: 로드 전에 글로 보고, 지난 것만 로드)을

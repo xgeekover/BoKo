@@ -21,6 +21,7 @@ extends Control
 
 const TILE_REGULAR := Vector2(200.0, 224.0)
 const TILE_COMPACT := Vector2(160.0, 176.0)
+const GROUP_ROW_MAX: int = 6                   # 미션 묶음 한 줄의 타일 수 상한(1280 폭에 들어가는 수)
 const TILE_WANT: Dictionary = {false: 290.0, true: 232.0}     # 한 칸에 바라는 너비(Compact = true) — 한 줄 칸 수 = 화면 너비 ÷ 이것
 const TILE_PAD: float = 12.0                                  # 타일 안쪽 위아래 여백
 const ROW_TILES_MIN: int = 4
@@ -393,9 +394,9 @@ func _mission_group(mission_id: StringName, cards: Array, w: RegisteredWorld) ->
 	var panel := PanelContainer.new()
 	panel.name = "Mission_" + (String(mission_id).replace(".", "_") if mission_id != &"" else "none")
 	panel.theme_type_variation = &"SlimPanel"
-	panel.set_meta(&"tiles", cards.size())
+	panel.set_meta(&"tiles", mini(cards.size(), GROUP_ROW_MAX))
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_stretch_ratio = float(cards.size())
+	panel.size_flags_stretch_ratio = float(mini(cards.size(), GROUP_ROW_MAX))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S + 4)
 	panel.add_child(col)
@@ -421,12 +422,15 @@ func _mission_group(mission_id: StringName, cards: Array, w: RegisteredWorld) ->
 			badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			status.add_child(badge)
 		col.add_child(head)
-	var flow := BridgeRow.new()
-	flow.name = "Tiles"
-	flow.add_theme_constant_override("separation", UiTokens.GAP_L)
-	flow.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(flow)
+	# 스테이지가 많은 미션(모듈 규칙에 상한이 없다)은 여러 줄로 — 가로 넘기기가 없으므로 한 줄이 길면 화면 밖으로 나간다
+	var flow: BridgeRow = null
 	for c: Variant in cards:
+		if flow == null or flow.get_child_count() >= GROUP_ROW_MAX:
+			flow = BridgeRow.new()
+			flow.name = "Tiles" if col.find_child("Tiles", false, false) == null else "Tiles%d" % col.get_child_count()
+			flow.add_theme_constant_override("separation", UiTokens.GAP_L)
+			flow.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			col.add_child(flow)
 		var card: StageCard = c as StageCard
 		var tile: Button = _make_tile(card)
 		flow.add_child(tile)

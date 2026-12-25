@@ -62,6 +62,12 @@ static func color_of(npc: NpcDefinition, fallback: Color) -> Color:
 ## 움직임 줄이기 — 숨쉬기 · 통통 없이 멈춘 그림(표정은 그대로 바뀐다)
 func set_reduce_motion(on: bool) -> void:
 	_reduce = on
+	if on:
+		_hop = -1.0
+		set_talking(false)
+		if _rig != null:
+			_rig.position.y = 0.0
+			_rig.scale = Vector3.ONE
 	if _viewport != null:
 		_viewport.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 	_wake()
@@ -112,13 +118,23 @@ func is_talking() -> bool:
 
 
 func _ready() -> void:
+	if _services != null and _services.settings != null and _services.settings.is_loaded():
+		_reduce = bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+	if _services != null and _services.events != null:
+		_services.events.settings_changed.connect(_on_settings_changed)
 	_build()
 	_wake()
 
 
+## 움직임 줄이기는 초상이 스스로 따라간다(쓰는 쪽이 알려 주지 않아도 — 힌트 카드 · 말풍선 · 실패 패널)
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"accessibility":
+		set_reduce_motion(bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion")))
+
+
 func _process(delta: float) -> void:
-	if _viewport == null:
-		return
+	if _viewport == null or not is_visible_in_tree():
+		return                           # 숨은 초상은 그리지 않는다(다시 보이면 _wake)
 	if not _drawn and Engine.get_frames_drawn() > _mark:
 		_drawn = true                    # 첫 그림이 끝났다 → 틀에 입힌다
 		queue_redraw()
@@ -147,6 +163,8 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_RESIZED:
 		queue_redraw()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready() and is_visible_in_tree():
+		_wake()
 
 
 func _wake() -> void:

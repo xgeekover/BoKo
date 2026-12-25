@@ -290,7 +290,7 @@ func _place(index: int, raw: Variant, scene_root: Node3D, report: Dictionary) ->
 	var at_root: Array[Transform3D] = []
 	for xf: Transform3D in spots:
 		at_root.append(place * xf)
-	_placed.append({"generator": gen, "variant": shape, "size": size, "collide": collide, "mesh": mesh, "holder": holder, "spots": at_root,
+	_placed.append({"generator": gen, "variant": shape, "size": ProceduralAssetLibrary.clamp_size(gen, size), "collide": collide, "mesh": mesh, "holder": holder, "spots": at_root,
 			"to_holder": place.affine_inverse()})
 	return true
 

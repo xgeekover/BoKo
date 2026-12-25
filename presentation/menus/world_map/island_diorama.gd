@@ -48,6 +48,7 @@ const SCATTER: Dictionary = {
 const PLATED: Array[StringName] = [&"metal", &"space"]
 const SHADOW_DARK: float = 0.24                       # 명소 발밑 그늘(땅 색을 이만큼 어둡게 — 그림자를 끈 품질에서도 땅에 붙어 보인다)
 const HANG_Y: float = 1.5                             # 허브에서 이보다 높은 자리의 소품 = 건물에 붙은 것(바람개비 날개 · 탑의 지도)
+const MAX_CANDIDATES: int = 64                         # 고를 때 재 보는 소품 수 상한(허브 소품 묶음 — 지금 섬은 25 ~ 40)
 const HAZE_AMOUNT: float = 0.40                       # 잠긴 섬: 하늘색으로 이만큼 흐리게
 
 var _p: LowPolyPalette
@@ -268,7 +269,8 @@ func _furnish(items: Array[Dictionary]) -> void:
 	var trees: Array[Dictionary] = []
 	var floats: Array[Dictionary] = []
 	var grounded: Array[Dictionary] = []
-	for it: Dictionary in items if not items.is_empty() else _default_items():
+	var pool: Array[Dictionary] = items if not items.is_empty() else _default_items()
+	for it: Dictionary in pool.slice(0, MAX_CANDIDATES):        # 소품이 수천 개인 월드도 지도를 늦추지 않게
 		var gen: StringName = it["gen"]
 		if gen == &"pond":
 			pond = true

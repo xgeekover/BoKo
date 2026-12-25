@@ -115,6 +115,15 @@ func test_display_choices_apply_at_once() -> void:
 	assert_str(String(screen.call(&"selected_choice", "display", "ui_scale"))).is_equal("auto")
 	screen.call(&"press_choice", "display", "quality", "high")
 	assert_str(String(_value("display", "quality"))).is_equal("high")
+	# (D-194) 화질: 고르면 자동이 꺼지고, 「자동」·「기본값으로」면 다시 자동(기본값을 쓰는 차례가 바뀌면 낮음으로 굳는다)
+	assert_bool(bool(_value("display", "quality_auto"))).is_false()
+	assert_str(String(screen.call(&"selected_choice", "display", "quality"))).is_equal("high")
+	screen.call(&"apply_defaults_now")
+	assert_bool(bool(_value("display", "quality_auto"))).is_true()
+	assert_str(String(screen.call(&"selected_choice", "display", "quality"))).is_equal("auto")
+	screen.call(&"press_choice", "display", "quality", "low")
+	screen.call(&"press_choice", "display", "quality", "auto")
+	assert_bool(bool(_value("display", "quality_auto"))).is_true()
 
 
 func test_accessibility_and_gameplay_choices_store_values() -> void:

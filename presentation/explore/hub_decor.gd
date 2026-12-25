@@ -25,6 +25,7 @@ const SHADOW_COLOR: Color = Color(0.04, 0.09, 0.24)
 const SHADOW_ALPHA: float = 0.30
 const SHADOW_SEGMENTS: int = 14
 const DEFAULT_ISLAND_RADIUS: float = 24.0
+const MAX_PER_KIND: int = 480               # 한 모양의 상한(큰 섬에서도 입장이 느려지지 않게)
 const FAR_TREES: Dictionary = {&"grass": [&"tree_pine", &"tree_round"], &"forest": [&"tree_pine", &"forest_mushroom_giant", &"tree_round"],
 		&"metal": [&"rock_large", &"factory_lamp"], &"space": [&"rock_large", &"space_signal_light"]}
 ## 켜진 등(모양 1)이 땅에 떨구는 빛 — 생성기 → 반지름(m)
@@ -335,7 +336,7 @@ func _make_scatter(plaza: Vector3, stops: Array[Dictionary], placed: Array[Dicti
 func _scatter_kind(bins: Dictionary, spec: Array, index: int, clear: Array[Vector3], clumps: FastNoiseLite, rng: RandomNumberGenerator) -> void:
 	var kind: StringName = spec[0]
 	var zone: StringName = spec[5]
-	var want: int = int(float(spec[1]) * pow(_radius / DEFAULT_ISLAND_RADIUS, 2.0))
+	var want: int = mini(int(float(spec[1]) * pow(_radius / DEFAULT_ISLAND_RADIUS, 2.0)), MAX_PER_KIND)
 	if zone == &"edge":
 		_line_edges(bins, kind)
 		return

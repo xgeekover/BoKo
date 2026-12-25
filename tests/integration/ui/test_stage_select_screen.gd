@@ -146,3 +146,23 @@ func test_finished_mission_tile_offers_a_replay_without_accepting_the_next_missi
 	assert_str(String(s.missions.mission_state(m02))).override_failure_message("replaying m01 accepted m02").is_equal("available")
 	assert_dict(s.save.get_data().missions).is_equal(accepted_before)
 	await Rig.finish_route(s)
+
+
+## 한 미션에 스테이지가 많아도(모듈 규칙에 상한이 없다) 타일이 화면 밖으로 나가지 않는다 — 여러 줄로 나눈다
+func test_long_mission_wraps_into_several_rows() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	Rig.to_world_map(_rig["services"])
+	var screen: StageSelectScreen = _open()
+	var cards: Array = []
+	for i: int in range(14):
+		var c := StageCard.new()
+		c.stage_id = StringName("demo.s%02d" % (i + 1))
+		cards.append(c)
+	var panel: PanelContainer = screen.call(&"_mission_group", &"", cards, null)
+	auto_free(panel)
+	var rows: Array[int] = []
+	for n: Node in panel.find_children("*", "HBoxContainer", true, false):
+		if n is StageSelectScreen.BridgeRow:
+			rows.append(n.get_child_count())
+	assert_array(rows).is_equal([6, 6, 2])
+	assert_int(int(panel.get_meta(&"tiles"))).is_equal(StageSelectScreen.GROUP_ROW_MAX)

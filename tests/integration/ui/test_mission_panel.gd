@@ -249,3 +249,35 @@ func _click(c: Control) -> void:
 		get_viewport().push_input(ev, true)
 		await _sh.frames(1)
 	await _sh.frames(3)
+
+
+## (D-193) 작은 얼굴(힌트 카드 · 실패 패널 · 말풍선)의 초상은 움직임 줄이기를 스스로 따라가고, 숨은 동안에는 다시 그리지 않는다
+func test_small_portrait_follows_reduce_motion_by_itself_and_rests_while_hidden() -> void:
+	await _open({"offer": null, "mode": &"review", "stage_id": &"adventure_island.s06"})
+	var s: AppServices = _sh.services
+	var npc: NpcDefinition = s.worlds.get_npc(BAU)
+	var holder: Control = auto_free(Control.new())
+	add_child(holder)
+	var badge := HintCard.NpcBadge.new(56.0)
+	holder.add_child(badge)
+	badge.set_npc(npc, s)
+	var face: PortraitView = badge.portrait()
+	assert_object(face.get_rig()).is_not_null()
+	face.nudge()
+	face._process(0.1)
+	assert_float(face.get_rig().scale.y).is_greater(1.0)                     # 통통
+	s.settings.set_value(&"accessibility", &"reduce_motion", true)           # 쓰는 쪽이 알려 주지 않아도
+	assert_float(face.get_rig().scale.y).is_equal_approx(1.0, 0.0001)
+	face.nudge()
+	face._process(0.1)
+	assert_float(face.get_rig().scale.y).is_equal_approx(1.0, 0.0001)
+	# 숨은 동안: 다시 그리기를 걸지 않는다
+	s.settings.set_value(&"accessibility", &"reduce_motion", false)
+	var view: SubViewport = face.find_child("Viewport", false, false) as SubViewport
+	holder.hide()
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for k: int in range(20):
+		face._process(0.1)
+	assert_int(view.render_target_update_mode).is_equal(SubViewport.UPDATE_DISABLED)
+	holder.show()
+	assert_int(view.render_target_update_mode).is_equal(SubViewport.UPDATE_ONCE)

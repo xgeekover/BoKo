@@ -14,6 +14,7 @@ const LIFTS: Array[float] = [0.0, 0.055, -0.015, 0.040]     # 글자 크기 비�
 const TRACK: float = 0.035                                  # 글자 사이(글자 크기 비율)
 const PAD: float = 0.16                                     # 테두리 · 두께가 넘치는 몫(글자 크기 비율)
 const DEPTH: float = 0.105                                  # 아래쪽 두께
+const GLYPH_KEEP_BELOW: int = 96                             # 이보다 작은 글자 그림은 다른 화면도 쓴다
 const HAT_ROOM: float = 0.20                                # 모자가 서는 위쪽 자리
 
 var letter_px: int = 132: set = set_letter_px
@@ -57,6 +58,21 @@ func _notification(what: int) -> void:
 		_measure()
 	elif what == NOTIFICATION_RESIZED:
 		_place_shine()
+	elif what == NOTIFICATION_EXIT_TREE:
+		_forget_glyphs()
+
+
+## 큰 글자 그림(테두리 굵기마다 한 장, 장마다 수 MB)을 글꼴에서 지운다 — 로고가 화면을 떠나면 다시 쓰이지 않는다
+func _forget_glyphs() -> void:
+	var f: Font = _font()
+	while f is FontVariation:
+		f = (f as FontVariation).base_font
+	var file: FontFile = f as FontFile
+	if file == null:
+		return
+	for used: Vector2i in file.get_size_cache_list(0):
+		if used.x >= GLYPH_KEEP_BELOW:
+			file.remove_size_cache(0, used)
 
 
 func _measure() -> void:

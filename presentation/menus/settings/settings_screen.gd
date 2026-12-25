@@ -54,7 +54,8 @@ const PARENT_BUTTON_SIZE := Vector2(320.0, 72.0)
 ## 「기본값으로」가 돌리는 값(탭 → [절, 키]) — 그 탭에 보이는 것만
 const DEFAULT_KEYS: Dictionary = {
 	&"sound": [["audio", "master"], ["audio", "music"], ["audio", "sfx"], ["audio", "voice"], ["audio", "mute_when_unfocused"]],
-	&"display": [["display", "window_mode"], ["display", "ui_scale_auto"], ["display", "ui_scale"], ["display", "quality_auto"], ["display", "quality"],
+	&"display": [["display", "window_mode"], ["display", "ui_scale_auto"], ["display", "ui_scale"],
+			["display", "quality"], ["display", "quality_auto"],   # 자동을 뒤에 — quality를 쓰면 자동이 꺼진다(SettingsData.ends_auto)
 			["display", "vsync"], ["display", "max_fps"]],
 	&"accessibility": [["accessibility", "reduce_motion"], ["accessibility", "text_size"], ["accessibility", "high_contrast"],
 			["accessibility", "color_patterns"], ["accessibility", "read_aloud"]],   # read_aloud = 보일 때만(_apply_defaults)

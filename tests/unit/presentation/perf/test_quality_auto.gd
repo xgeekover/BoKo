@@ -100,3 +100,26 @@ func _run(guard: QualityGuard, frame_ms: float, seconds: float) -> int:
 	for k: int in range(int(seconds * 1000.0 / frame_ms)):
 		lowered += 1 if guard.feed(frame_ms, true) else 0
 	return lowered
+
+
+func test_radeon_numbers_are_read_from_the_first_group_only() -> void:
+	assert_str(String(QualityAdvisor.recommend("AMD Radeon RX 580 Series (radeonsi, polaris10, LLVM 17.0.6, DRM 3.57)"))).is_equal("medium")
+	assert_str(String(QualityAdvisor.recommend("ANGLE (AMD, AMD Radeon RX 580 Direct3D11 vs_5_0 ps_5_0, D3D11-31.0)"))).is_equal("medium")
+	assert_str(String(QualityAdvisor.recommend("AMD Radeon RX 7600 (radeonsi, navi33)"))).is_equal("high")
+
+
+## 틀마다 0.25초를 넘는 아주 느린 컴퓨터와, 끊김이 섞인 느린 컴퓨터도 내린다
+func test_guard_also_saves_the_slowest_machines() -> void:
+	var services: AppServices = TestServices.build()
+	services.settings.load_or_default()
+	var guard: QualityGuard = auto_free(QualityGuard.new())
+	guard.bind(services)
+	QualityPresets.set_auto_quality(&"high")
+	assert_int(_run(guard, 260.0, 12.0)).is_greater_equal(1)
+	QualityPresets.set_auto_quality(&"high")
+	guard.call(&"_restart", QualityGuard.SETTLE_SEC)
+	var lowered: int = 0
+	for k: int in range(16):
+		lowered += _run(guard, 60.0, 2.4)
+		lowered += 1 if guard.feed(255.0, true) else 0
+	assert_int(lowered).is_greater_equal(1)

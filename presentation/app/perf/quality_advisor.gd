@@ -24,12 +24,23 @@ static func recommend(adapter: String) -> StringName:
 		if name.contains(word):
 			return &"high"
 	if name.contains("radeon rx"):         # RX 5000 ~ 9000 = 높음, 그 앞(RX 400 · 500)은 보통
-		var number: int = name.get_slice("radeon rx", 1).strip_edges().to_int()
+		var number: int = _first_number(name.get_slice("radeon rx", 1))
 		return &"high" if number >= 5000 else &"medium"
 	for word: String in MEDIUM:
 		if name.contains(word):
 			return &"medium"
 	return &"low"
+
+
+## 글 안의 첫 숫자 덩어리("580 series (radeonsi, polaris10, …)" → 580). String.to_int()는 뒤의 숫자까지 이어 붙인다
+static func _first_number(text: String) -> int:
+	var digits: String = ""
+	for i: int in range(text.length()):
+		if text[i] >= "0" and text[i] <= "9":
+			digits += text[i]
+		elif not digits.is_empty():
+			break
+	return digits.to_int()
 
 
 ## 한 단계 아래(없으면 &"")
