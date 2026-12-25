@@ -111,7 +111,7 @@ func _modal_extra(where: String) -> PackedStringArray:
 
 func test_name_card(_timeout := 120000) -> void:
 	await _r.to_studio()
-	await _r.press("New")
+	await _r.press_new()
 	_r.services().game.play_studio_stage(_r.studio().playable_stage(StudioService.PROVE), {}, {})
 	await _r.sh.idle()
 	await _r.solve()

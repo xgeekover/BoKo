@@ -116,7 +116,7 @@ func test_back_accessories_leave_the_pouch_and_flag_clear() -> void:
 
 
 func test_outfits_sit_on_the_belly_band_below_the_face_plate() -> void:
-	for gen: StringName in [&"outfit_bowtie", &"outfit_star_vest"]:
+	for gen: StringName in [&"outfit_bowtie", &"outfit_star_vest", &"outfit_scarf"]:
 		var boko: ProceduralRig = _boko({&"outfit": _visual(String(gen))})
 		var mi: MeshInstance3D = boko.get_cosmetic_node(&"outfit") as MeshInstance3D
 		assert_object(mi).is_not_null()
@@ -131,6 +131,25 @@ func test_outfits_sit_on_the_belly_band_below_the_face_plate() -> void:
 		# 앞(−Z)으로 몸 앞면(반 깊이 0.29) 밖에 보인다
 		assert_float(-box.position.z).override_failure_message("%s hidden inside the body" % gen).is_greater(BokoParts.BODY_SIZE.z * 0.5)
 		boko.free()
+
+
+## (D-193 검토) 목도리 · 나비넥타이는 허리띠가 아니라 목둘레: 앞은 얼굴판 바로 밑(2 cm 안)에 닿고, 옆(귀 쪽)과 뒤는 어깨 · 주머니 위로 올라간다
+func test_scarf_and_bow_tie_go_round_the_neck_not_the_hips() -> void:
+	for gen: StringName in [&"outfit_scarf", &"outfit_bowtie"]:
+		var front_top: float = -INF
+		var side_low: float = INF
+		var back_low: float = INF
+		for q: Vector3 in _lib.build_mesh(gen).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			var y: float = q.y + BokoParts.OUTFIT_ANCHOR.y
+			if q.z < 0.0 and absf(q.x) < 0.12:
+				front_top = maxf(front_top, y)
+			elif absf(q.z) < 0.06 and absf(q.x) > 0.2:
+				side_low = minf(side_low, y)
+			elif q.z > 0.2:
+				back_low = minf(back_low, y)
+		assert_float(front_top).override_failure_message(String(gen)).is_between(FACE_PLATE_BOTTOM_Y - 0.02, FACE_PLATE_BOTTOM_Y)
+		assert_float(side_low).override_failure_message("%s hangs at the hips" % gen).is_greater(BokoParts.BODY_WIDEST * BokoParts.BODY_SIZE.y)
+		assert_float(back_low).override_failure_message("%s covers the pouch" % gen).is_greater(BokoParts.LID_HINGE.y - 0.03)
 
 
 func test_lantern_glow_is_an_unshaded_second_surface_kept_on_tint() -> void:
@@ -151,11 +170,14 @@ func test_lantern_glow_is_an_unshaded_second_surface_kept_on_tint() -> void:
 		if gen != &"acc_lantern":
 			assert_int(_lib.build_mesh(gen).get_surface_count()).override_failure_message(String(gen)).is_equal(1)
 	# 꾸미기 색(visual.color)은 불투명 표면만 — 빛 구는 제 재질 그대로
+	# (D-193 검토 — 옛 기대는 "랜턴에 준 색이 표면 0에") 여러 색을 스스로 지닌 랜턴은 곱하지 않는다. 물들이기 자체는 빛 구를 비켜 간다
 	var v: Dictionary = _visual("acc_lantern")
 	v["color"] = "#3366CC"
 	var boko: ProceduralRig = _boko({&"accessory": v})
 	var mi: MeshInstance3D = boko.get_cosmetic_node(&"accessory") as MeshInstance3D
 	assert_object(mi.get_parent()).is_same(boko.get_socket(&"hand_r"))
+	assert_object(mi.get_surface_override_material(0)).is_null()
+	ProceduralRig._tint_opaque_surfaces(mi, LowPolyPalette.make_vertex_material(Color("#3366CC")))
 	assert_object(mi.get_surface_override_material(0)).is_not_null()
 	assert_object(mi.get_surface_override_material(1)).is_null()
 	boko.free()

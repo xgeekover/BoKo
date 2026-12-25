@@ -37,6 +37,10 @@ extends Control
 ##   다시 하기·Esc와 같은 흐름 길)로 퍼즐 위에서 같은 프로그램을 처음부터 보여 준다(평가·보상 없음, 끝 = "해냈어!" 배너만 — 보상 화면을 다시 열지
 ##   않는다). 거절(실행·연출 중 등)이면 모달 그대로 두고 단추를 흐리게(disabled). 단추 줄 actions·주 행동 규칙 밖(보조 — get_shown()["replay"]).
 
+## **(D-193 검토)** 숫자를 세는 동안 카드가 자라 옆 카드를 다음 줄(잘린 곳)로 밀지 않는다 — 숫자 칸은 처음부터 **끝 값의 폭**(_fix_counts). 레벨 배너는 제목과 섞이지
+##   않고 제목 줄 오른쪽 끝 제자리(TitleLine — 자리가 없으면 제목 아래 한 줄). 1280×720에서 넘치면 먼저 촘촘한 배치(_tighten — 카드를 한 줄에 더 많이, 모자라면 별도 조금 작게),
+##   그래도 넘칠 때만 넘김(넘김 막대가 늘 보인다). 셈이 시작되기 전(처음 몇 틀)에 끝난다.
+
 const STAR_SEC: float = 0.4
 const COUNT_SEC: float = 0.6
 const SKIP_AFTER_SEC: float = 0.5
@@ -47,6 +51,13 @@ const MODAL_W: Dictionary = {"regular": 1200.0, "compact": 1040.0}
 const STAR_PX: Dictionary = {"regular": 128.0, "compact": 84.0}
 const STAR_MID: float = 1.25                 # 가운데 별은 더 크다
 const CARD_SIZE: Dictionary = {"regular": Vector2(260.0, 104.0), "compact": Vector2(200.0, 80.0)}
+const CARD_ICON_PX: float = 56.0
+## 촘촘한 배치(카드가 많아 화면 높이를 넘을 때 — _tighten): 모달 폭 · 카드 폭 · 카드 그림 · 별
+const TIGHT: Dictionary = {"regular": {"modal": 1480.0, "card": 236.0, "icon": 52.0, "star": 80.0},
+		"compact": {"modal": 1168.0, "card": 188.0, "icon": 44.0, "star": 60.0}}
+const TIGHT_GAP: int = 4
+const TIGHT_PAD: float = 8.0                 # 카드 · 별 무대 안쪽 위아래 여백
+const TIGHT_STEPS: int = 2                   # 1 = 카드를 촘촘히(한 줄에 더 많이) · 2 = 별 · 줄 사이도 줄임
 const UNLOCK_CARDS: Dictionary = {"regular": 3, "compact": 2}   # 넘치는 것은 마지막 카드에 "+n"(한 줄에 카드 4~5장 — Compact 높이 안에)
 const BUTTON_H: float = 88.0
 const BUTTON_W: float = 240.0
@@ -97,6 +108,52 @@ class StarStage:
 		return c + d * minf(room.x / maxf(0.001, absf(d.x)), room.y / maxf(0.001, absf(d.y)))
 
 
+## 제목 줄: 제목 + 스테이지 이름은 가운데(글자 가운데끼리 한 줄로), 레벨 배너는 오른쪽 끝 제자리. 좁으면 배너가 아래 줄로
+class TitleLine:
+	extends Container
+	var titles: Control = null
+	var chip: Control = null
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			_place()
+		elif what == NOTIFICATION_RESIZED:
+			update_minimum_size()
+
+	func _natural() -> float:
+		var w: float = 0.0
+		for c: Node in titles.get_children():
+			w += (c as Control).get_combined_minimum_size().x + (float(UiTokens.GAP_M) if w > 0.0 else 0.0)
+		return ceilf(w) + 1.0
+
+	func _beside(w: float) -> bool:
+		return chip != null and _natural() + float(UiTokens.GAP_L) + chip.get_combined_minimum_size().x <= w
+
+	func _get_minimum_size() -> Vector2:
+		if titles == null:
+			return Vector2.ZERO
+		var t: Vector2 = titles.get_combined_minimum_size()
+		if chip == null:
+			return t
+		var c: Vector2 = chip.get_combined_minimum_size()
+		return Vector2(maxf(t.x, c.x), maxf(t.y, c.y) if _beside(size.x) else t.y + float(UiTokens.GAP_S) + c.y)
+
+	func _place() -> void:
+		var t: Vector2 = titles.get_combined_minimum_size()
+		if chip == null:
+			fit_child_in_rect(titles, Rect2(0.0, 0.0, size.x, size.y))
+			return
+		var c: Vector2 = chip.get_combined_minimum_size()
+		if _beside(size.x):
+			var w: float = _natural()
+			var x: float = clampf((size.x - w) * 0.5, 0.0, size.x - c.x - float(UiTokens.GAP_L) - w)
+			fit_child_in_rect(titles, Rect2(x, (size.y - t.y) * 0.5, w, t.y))
+			fit_child_in_rect(chip, Rect2(size.x - c.x, (size.y - c.y) * 0.5, c.x, c.y))
+		else:
+			fit_child_in_rect(titles, Rect2(0.0, 0.0, size.x, t.y))
+			fit_child_in_rect(chip, Rect2((size.x - c.x) * 0.5, t.y + float(UiTokens.GAP_S), c.x, c.y))
+
+
 var _services: AppServices = null
 var _ui: UIManager = null
 var _audio: AudioManager = null
@@ -125,6 +182,9 @@ var _built: bool = false
 var _level_banner: Control = null               # (P6-CS) 레벨 업 배너(오를 때만)
 var _level_announced: bool = false              # 레벨 업 소리·튀어 오름을 냈는가(한 번)
 var _coins_announced: bool = false              # 코인 소리를 냈는가(한 번)
+var _tight: int = 0                             # (D-193 검토) 촘촘한 배치 단계(0 = 보통)
+var _settling: bool = false
+var _notes: Array[Control] = []                 # 최고 기록 · 격려 · 새 섬 · 도전 한 줄들
 var _replay_button: Button = null               # (P6-CS — CR-ED-6) 🎬 보여 주기
 
 
@@ -161,7 +221,10 @@ func _ready() -> void:
 	var view: Vector2 = get_viewport_rect().size
 	_compact = view.x < UiTokens.PUZZLE_REGULAR_MIN.x or view.y < UiTokens.PUZZLE_REGULAR_MIN.y
 	_build()
+	_fix_counts()
+	_slim_banner()
 	_clamp_body.call_deferred()
+	_settle()
 	_play_in()
 	if _primary != null:
 		_primary.grab_focus()
@@ -221,6 +284,136 @@ func handle_back() -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_inside_tree():
 		_clamp_body.call_deferred()
+		if _body != null and not _settling:              # 창이 작아져 넘치면 그때 촘촘하게(열 때와 같은 길)
+			_settle()
+	elif (what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_THEME_CHANGED) and is_inside_tree():
+		_fix_counts()
+		_slim_banner()
+
+
+## 숫자 칸의 폭 = 끝 값의 폭(자릿수마다 가장 넓은 숫자로) — 0에서 세어 올라가는 동안 카드가 움직이지 않는다. 언어 · 글자 크기가 바뀌면 다시
+func _fix_counts() -> void:
+	for c: Dictionary in _counters:
+		var lab: LocText = c["label"]
+		var font: Font = lab.get_theme_font(&"font")
+		var px: int = lab.get_theme_font_size(&"font_size")
+		var widest: String = "0"
+		for d: int in range(10):
+			if font.get_string_size(str(d), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > font.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x:
+				widest = str(d)
+		var full: String = tr(String(c["key"])).format({"n": widest.repeat(str(int(c["value"])).length())})
+		lab.custom_minimum_size.x = ceilf(font.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 2.0
+
+
+## 글 줄바꿈이 끝나 높이를 믿을 수 있을 때(두 틀 — 그 전에는 글 폭이 0이라 길게 잰다) 넘치면 한 단계씩 촘촘하게
+func _settle() -> void:
+	_settling = true
+	await _settle_steps()
+	_settling = false
+
+
+func _settle_steps() -> void:
+	while _tight < TIGHT_STEPS:
+		for k: int in range(2):
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+		if (_body.get_child(0) as Control).get_combined_minimum_size().y <= _body_room():
+			break
+		_tight += 1
+		_tighten(_tight)
+	_clamp_body()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	for box: Node in _body.find_children("Box", "BoxContainer", true, false):   # 폭이 줄며 두 줄이 된 이름 — 엔진이 가운데 맞춤을 한 줄 높이로 남겨 둔다
+		(box as Container).queue_sort()
+	_clamp_body()
+
+
+func _tighten(step: int) -> void:
+	var look: Dictionary = TIGHT[_mode()]
+	var content: VBoxContainer = _body.get_child(0) as VBoxContainer
+	if step == 1:
+		_fit_modal_width()
+		_join_notes(content)
+		var cards: HFlowContainer = content.find_child("Cards", true, false) as HFlowContainer
+		cards.add_theme_constant_override(&"h_separation", UiTokens.GAP_S)
+		cards.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
+		for n: Node in cards.get_children():
+			_slim_card(n as PanelContainer, look)
+		return
+	content.add_theme_constant_override(&"separation", TIGHT_GAP)
+	for i: int in range(_stars.size()):
+		var px: float = float(look["star"])
+		_stars[i].custom_minimum_size = Vector2(roundf(px * (STAR_MID if i == 1 else 1.0)), roundf(px * STAR_MID))
+		(_stars[i].get_parent() as VBoxContainer).add_theme_constant_override(&"separation", 0)
+	_slim_box(content.find_child("StarStage", true, false) as PanelContainer, 0.0, -1.0)
+	if _replay_button != null:
+		_replay_button.custom_minimum_size.y = float(UiTokens.TARGET_MIN)
+
+
+## 촘촘한 배치의 모달 폭 — 화면이 작아지면 함께 줄어든다
+func _fit_modal_width() -> void:
+	_modal_card.custom_minimum_size.x = minf(float((TIGHT[_mode()] as Dictionary)["modal"]), get_viewport_rect().size.x - 2.0 * UiTokens.GAP_L)
+
+
+## 카드 하나를 촘촘하게: 그림 · 여백을 줄이고, 이름은 두 줄 안에 들 만큼의 폭으로
+func _slim_card(card: PanelContainer, look: Dictionary) -> void:
+	var icon: float = float(look["icon"])
+	_slim_box(card, float(UiTokens.LIP), float(UiTokens.GAP_S + 4))
+	card.custom_minimum_size = Vector2(float(look["card"]), 0.0)
+	for b: Node in card.find_children("*", "RoundBadge", true, false):
+		(b as Control).custom_minimum_size = Vector2(icon, icon)
+		(b.get_parent() as BoxContainer).add_theme_constant_override(&"separation", UiTokens.GAP_S)
+	var title: Label = card.find_child("Name", true, false) as Label
+	if title != null:
+		var font: Font = title.get_theme_font(&"font")
+		var px: int = title.get_theme_font_size(&"font_size")
+		var words: PackedStringArray = tr(title.text).split(" ", false)
+		var need: float = font.get_string_size(tr(title.text), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		if words.size() > 1 and need > float(look["card"]) - icon - 40.0:      # 두 줄로 나눴을 때의 긴 쪽
+			var best: float = need
+			for k: int in range(1, words.size()):
+				var a: float = font.get_string_size(" ".join(words.slice(0, k)), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+				var c: float = font.get_string_size(" ".join(words.slice(k)), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+				best = minf(best, maxf(a, c))
+			need = best
+		title.custom_minimum_size.x = clampf(ceilf(need) + 10.0, float(look["card"]) - icon - 40.0, float(look["card"]) * 1.4)
+
+
+func _slim_box(card: PanelContainer, lip: float, side: float) -> void:
+	var box: StyleBox = card.get_theme_stylebox(&"panel").duplicate() as StyleBox
+	box.content_margin_top = TIGHT_PAD
+	box.content_margin_bottom = TIGHT_PAD + lip
+	if side >= 0.0:
+		box.content_margin_left = side
+		box.content_margin_right = side
+	card.add_theme_stylebox_override(&"panel", box)
+
+
+## 한 줄씩이던 격려 글들을 한 줄에 나란히(한 줄에 들어가는 것만 — 긴 번역은 제 줄 그대로)
+func _join_notes(content: VBoxContainer) -> void:
+	var room: float = _modal_card.custom_minimum_size.x - 2.0 * UiTokens.GAP_XL - 2.0 * UiTokens.GAP_M
+	var row := HFlowContainer.new()
+	row.name = "Notes"
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_L)
+	for n: Control in _notes:
+		var l := n as Label
+		if l != null:
+			var w: float = l.get_theme_font(&"font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size(&"font_size")).x
+			if w > room:
+				continue
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		elif n.get_combined_minimum_size().x > room:
+			continue
+		if row.get_parent() == null:
+			content.add_child(row)
+			content.move_child(row, n.get_index())
+		n.reparent(row, false)
+	if row.get_parent() == null:
+		row.free()
 
 
 ## 화면 높이 안전망: 몸통(단추 줄 위 전부)이 화면보다 길면(큰 글자·긴 번역) 몸통만 세로로 넘겨 보게 하고 단추 줄은 늘 보인다(실패 패널 §6.8과 같은 꼴).
@@ -228,13 +421,18 @@ func _notification(what: int) -> void:
 func _clamp_body() -> void:
 	if _body == null or not is_inside_tree():
 		return
+	if _tight > 0:
+		_fit_modal_width()
 	var content: Control = _body.get_child(0) as Control
-	var view: Vector2 = get_viewport_rect().size
-	var buttons_h: float = BUTTON_H + 2.0 * UiTokens.GAP_M
-	var avail: float = view.y - 2.0 * UiTokens.GAP_L - buttons_h - 2.0 * float(UiTokens.GAP_L)
+	var avail: float = _body_room()
 	var full: float = content.get_combined_minimum_size().y
 	_body.custom_minimum_size.y = maxf(0.0, full if full <= avail else _cut_above_pressable(content, avail))
 	_body.clip_contents = full > avail                      # 다 보이면 자르지 않는다 — 카드 그림자가 끝에서 끊기지 않게
+
+
+## 몸통이 쓸 수 있는 높이 = 화면 − 바깥 여백 − 카드 안 여백 · 옆면 − 단추 줄
+func _body_room() -> float:
+	return get_viewport_rect().size.y - 4.0 * float(UiTokens.GAP_L) - BUTTON_H - float(UiTokens.GAP_M + UiTokens.LIP) - 2.0
 
 
 ## (Core 0.3.2 BUG-0092) 몸통이 넘칠 때 아래 끝(한도 h)이 누를 것이 든 줄(🎬 다시 보기 등)을 가로지르면 그 줄 위에서 끊는다 — 단추가 몇 px만
@@ -356,12 +554,14 @@ func _build() -> void:
 		col.add_child(how)
 	else:
 		how.free()
-	for line: Control in _note_lines():
+	_notes = _note_lines()
+	for line: Control in _notes:
 		col.add_child(line)
 	col.add_child(_cards_row())
 	var tr_line: Control = _try_line()
 	if tr_line != null:
 		col.add_child(tr_line)
+		_notes.append(tr_line)
 	box.add_child(_buttons_row())
 	add_child(UiBuild.centered(card))
 
@@ -370,11 +570,12 @@ func _mode() -> String:
 	return "compact" if _compact else "regular"
 
 
-## 제목 · 스테이지 이름 · (레벨이 오르면) 레벨 줄. (Core 0.2.1 — CD-5와 같은 꼴, P5-F1) 흐름 줄 — 셋이 카드 안 폭을 넘으면 다음 줄로(가운데 맞춤).
-## 전에는 한 줄 상자라 긴 언어(xx)·큰 글자 + 레벨 줄(월드 완료 결과처럼 보상이 커서 레벨이 오를 때)이면 카드가 화면보다 넓어졌다
+## 제목 · 스테이지 이름 · (레벨이 오르면) 레벨 배너 = TitleLine. (Core 0.2.1 — CD-5와 같은 꼴, P5-F1) 제목과 이름은 흐름 줄 — 카드 안 폭을 넘으면 다음 줄로(가운데 맞춤)
 func _title_row() -> Control:
+	var line := TitleLine.new()
+	line.name = "TitleRow"
 	var row := HFlowContainer.new()
-	row.name = "TitleRow"
+	row.name = "Titles"
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
 	row.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
@@ -384,12 +585,16 @@ func _title_row() -> Control:
 	if _stage != null and not _stage.title_key.is_empty():
 		var st: Label = UiBuild.label(_stage.title_key, &"HeadingLabel" if not _compact else &"MessageLabel")
 		st.name = "StageTitle"
-		st.size_flags_vertical = Control.SIZE_SHRINK_END
 		row.add_child(st)
+	for l: Node in row.get_children():
+		(l as Label).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(row)
+	line.titles = row
 	var level: Control = _level_line()
 	if level != null:
-		row.add_child(level)
-	return row
+		line.add_child(level)
+		line.chip = level
+	return line
 
 
 ## 별 3칸 + 칸마다 기준 문장(채워진 별 = 칠한 별 모양, 빈 별 = 테두리만 — 색만으로 가르지 않는다).
@@ -588,8 +793,7 @@ func _cards_row() -> Control:
 		if i == cap - 1 and unlocked.size() > cap:
 			var more: LocText = UiBuild.loc_text("core.ui.goal.more", {"n": unlocked.size() - cap}, &"CaptionLabel")
 			more.name = "More"
-			more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			(uc.get_node(^"Box") as VBoxContainer).add_child(more)
+			uc.find_child("Head", true, false).add_child(more)            # "새로 열림 +2" — 카드 높이가 늘지 않게 머리 글 옆
 		row.add_child(uc)
 	var items: Array = []
 	var badges: Array = []
@@ -600,8 +804,8 @@ func _cards_row() -> Control:
 				_undrawn.append(id)
 				continue
 			items.append(id)
-			row.add_child(_name_card("Item_" + id.replace(".", "_"), _def_icon(UiBuild.def_icon_path(_services, cd.cosmetic_id, cd.icon),
-					ICON_EDITOR + "sparkle.svg"), "core.ui.reward.item", cd.name_key))
+			row.add_child(_name_card("Item_" + id.replace(".", "_"), _def_icon(UiBuild.cosmetic_picture_path(_services, cd),
+					ICON_EDITOR + "sparkle.svg"), "core.ui.reward.item", cd.name_key, 0.86))
 		for id2: String in _grant.achievements:
 			var ad: AchievementDefinition = _achievement_def(StringName(id2))
 			if ad == null:
@@ -654,7 +858,7 @@ func _count_card(node_name: String, icon: String, key: String, value: int) -> Co
 	var card: PanelContainer = _card(node_name)
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(RoundBadge.with_icon(load(icon) as Texture2D, 56.0, &"sunny", &"line_yellow", 0.72))
+	row.add_child(RoundBadge.with_icon(load(icon) as Texture2D, CARD_ICON_PX, &"sunny", &"line_yellow", 0.72))
 	var lab: LocText = UiBuild.loc_text(key, {"n": 0 if not _reduce else value}, &"HeadingLabel")
 	lab.name = "Value"
 	row.add_child(lab)
@@ -664,14 +868,17 @@ func _count_card(node_name: String, icon: String, key: String, value: int) -> Co
 
 
 ## 이름 카드: 아이콘 + 머리(새로 열림 · 새 꾸미기 · 새 배지) + 이름(모듈·Core 키)
-func _name_card(node_name: String, icon: String, head_key: String, name_key: String) -> Control:
+func _name_card(node_name: String, icon: String, head_key: String, name_key: String, icon_ratio: float = 0.72) -> Control:
 	var card: PanelContainer = _card(node_name)
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
-	row.add_child(RoundBadge.with_icon(load(icon) as Texture2D, 56.0, &"paper_sky", &"line", 0.72))
+	row.add_child(RoundBadge.with_icon(load(icon) as Texture2D, CARD_ICON_PX, &"paper_sky", &"line", icon_ratio))
 	var texts: VBoxContainer = UiBuild.vbox(0)
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.add_child(UiBuild.label(head_key, &"CaptionLabel"))
+	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	head.name = "Head"
+	head.add_child(UiBuild.label(head_key, &"CaptionLabel"))
+	texts.add_child(head)
 	var n: Label = UiBuild.label(name_key, &"BodyLabel")
 	n.name = "Name"
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -742,6 +949,18 @@ func _level_line() -> Control:
 	banner.add_child(row)
 	_level_banner = banner
 	return banner
+
+
+## 레벨 배너는 제목 줄 높이 안에(위아래 여백만 줄인다 — 색 · 테두리는 테마 그대로)
+func _slim_banner() -> void:
+	var banner := _level_banner as PanelContainer
+	if banner == null:
+		return
+	banner.remove_theme_stylebox_override(&"panel")
+	var box: StyleBox = banner.get_theme_stylebox(&"panel").duplicate() as StyleBox
+	box.content_margin_top = float(UiTokens.GAP_S)
+	box.content_margin_bottom = float(UiTokens.GAP_S + UiTokens.LIP)
+	banner.add_theme_stylebox_override(&"panel", box)
 
 
 ## 레벨 업 배너 알림(한 번): 튀어 오름(pop = true — 움직임 줄이기면 페이드) + core.sfx.level_up(짝 그림 = 배너)

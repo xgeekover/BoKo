@@ -7,8 +7,8 @@ extends Control
 ##   WorldRegistry(섬·스테이지 이름·보석 엔티티) + 레벨 진행·레벨 보상 질의(ProgressionService.level_progress · reward_level_of) · 업적 얻은 날
 ##   (ProgressView.get_achievement_unlocked_at) — P6-I0 CR-CS-4·5: 화면이 Core 레벨 표·저장 데이터를 직접 읽지 않는다(옛 N-CS-05·11).
 ##   쓰기는 ProgressionService 공개 API만(buy_cosmetic · equip_cosmetic · unequip_slot — PS-6·PS-7). 흐름 요청 없음(R-19) — 보석 칸은 스테이지 선택 push.
-## 구성(WF-12): 위 막대(← 뒤로 · 보코 · 🪙 코인 · Lv n + XP 막대) · 왼쪽 3D 미리보기(SubViewport own_world_3d — 퍼즐과 같은 방식, ADR-0020 · 천천히 돎 ·
-##   드래그로 돌림 · 움직임 줄이기 = 돌지 않음) · 오른쪽 탭 4(높이 72) + 탭 내용(세로로 넘김).
+## 구성(WF-12): 위 막대(← 뒤로 · 보코 · 🪙 코인 · Lv n + XP 막대) · 왼쪽 3D 미리보기(SubViewport own_world_3d — 퍼즐과 같은 방식, ADR-0020 · **얼굴이
+##   아이 쪽**(살짝 옆 — FRONT_YAW)에서 좌우로 조금 살랑 · 드래그로 돌림(놓고 조금 있으면 앞으로 돌아온다) · 입으면 앞을 본다(등에 다는 것은 등을 먼저 한 번) · 움직임 줄이기 = 앞을 본 채 멈춤) · 오른쪽 탭 4(높이 72) + 탭 내용(세로로 넘김).
 ##   꾸미기: 칸 고르기 4(64) + "벗기" 타일 + 아이템 타일(160×176): 쓰는 중 ✓ / 가짐 / 🪙 가격(살 수 있음) / 🪙 가격 흐림 + "n개 더 모으면 돼" / 🔒 남은 조건 /
 ##   보상 전용(레벨·배지·모험 — 어디서 받는지). 가진 것 누름 = 바로 입기(미리보기 반짝 + core.sfx.equip). 살 수 있는 것 누름 = 화면 안 확인 상자
 ##   "코인 n개로 살까?"[그만두기(기본 초점 — 안전한 쪽)][사기] → 코인 숫자 줄어듦(core.sfx.coin) + 바로 입기. 못 사는 것 누름 = 흔들림(움직임 줄이기 = 깜빡)만 —
@@ -34,7 +34,7 @@ const TABS: Array[StringName] = [&"record", &"wardrobe", &"achievements", &"coll
 const DEFAULT_TAB: StringName = &"wardrobe"
 const TAB_KEYS: Dictionary = {&"record": "core.ui.tab.record", &"wardrobe": "core.ui.tab.wardrobe",
 		&"achievements": "core.ui.tab.achievements", &"collection": "core.ui.tab.collection"}
-const TAB_ICONS: Dictionary = {&"record": "res://assets/ui/icons/ui/star.svg", &"wardrobe": "res://assets/ui/icons/ui/cap.svg",
+const TAB_ICONS: Dictionary = {&"record": "res://assets/ui/icons/ui/star.svg", &"wardrobe": "res://assets/ui/icons/ui/hanger.svg",
 		&"achievements": "res://assets/ui/icons/editor/badge.svg", &"collection": "res://assets/ui/icons/ui/gem.svg"}
 const SLOTS: Array[StringName] = [&"hat", &"outfit", &"body_color", &"accessory"]
 const SLOT_KEYS: Dictionary = {&"hat": "core.ui.wardrobe.hat", &"outfit": "core.ui.wardrobe.outfit",
@@ -59,11 +59,18 @@ const TILE_WIDER: float = 48.0                # 넓은 배치(Regular)의 타일
 const TILE_ICON_PX: float = 88.0               # 동그란 표(RoundBadge) 지름 — 그림은 그 안 0.68
 const BADGE_ICON_PX: float = 92.0
 const ICON_IN_BADGE: float = 0.68
+const PICTURE_IN_BADGE: float = 0.84           # 꾸미기 그림(3D 물건 그대로)은 아이콘보다 크게
 const XP_BAR_TOP := Vector2(180.0, 22.0)
 const XP_BAR_RECORD := Vector2(480.0, 32.0)
 const DIM_ALPHA: float = 0.78                 # 코인이 모자란 타일 "흐림"(투명도만 — 색은 테마)
 const COUNT_SEC: float = 0.6                  # 코인 숫자 줄어듦(보상 카운트업과 같은 길이)
-const SPIN_RAD_PER_SEC: float = 0.35          # 미리보기 천천히 돎
+const FRONT_YAW: float = -PI + 0.38           # 미리보기의 앞(리그 앞 = −Z, 카메라는 +Z) — 꾸미기 타일 쪽으로 살짝 옆이라야 둥근 몸이 보인다
+const BACK_YAW: float = -0.62                 # 등에 다는 것(망토 · 날개)을 입은 순간 보여 주는 쪽
+const SWAY_RAD: float = 0.30                  # 앞을 본 채 좌우로 살랑이는 폭
+const SWAY_SEC: float = 7.0
+const TURN_RATE: float = 3.2                  # 1/s — 앞으로 돌아오는 빠르기(감쇠)
+const BACK_SEC: float = 1.6                   # 등을 보여 주는 시간
+const DRAG_REST_SEC: float = 4.0              # 손을 뗀 뒤 이만큼은 아이가 돌린 그대로
 const DRAG_RAD_PER_PX: float = 0.01
 const RIG_KEY: StringName = &"core.rig.boko"
 const SFX_EQUIP: StringName = &"core.sfx.equip"
@@ -231,6 +238,9 @@ var _pivot: Node3D = null
 var _rig: CharacterRig = null
 var _preview_wait: int = 0                      # (BUG-0089) > 0 = 미리보기를 아직 안 만듦(남은 _process 수) · 0 = 만듦 · -1 = 해제됨(다시 만들지 않음)
 var _dragging: bool = false
+var _sway: float = 0.0
+var _hold: float = 0.0                          # > 0 = 지금 쪽을 그대로 두는 남은 시간(아이가 돌린 뒤 · 등을 보여 주는 동안)
+var _hold_yaw: float = FRONT_YAW
 var _slot_buttons: Dictionary = {}         # slot → Button
 var _tiles: Dictionary = {}                # cosmetic_id(또는 TAKE_OFF) → Button
 var _badges: Dictionary = {}               # achievement_id → Button
@@ -300,7 +310,27 @@ func _process(delta: float) -> void:
 			_build_preview_scene()
 		return
 	if _pivot != null and not _reduce and not _dragging and is_visible_in_tree():
-		_pivot.rotation.y = wrapf(_pivot.rotation.y + SPIN_RAD_PER_SEC * delta, -PI, PI)
+		_turn_preview(delta)
+
+
+## 앞을 본 채 살랑. 아이가 돌렸거나 등을 보여 주는 동안은 그쪽을 잠깐 지킨다
+func _turn_preview(delta: float) -> void:
+	var want: float = _hold_yaw
+	if _hold > 0.0:
+		_hold -= delta
+	else:
+		_sway = fmod(_sway + delta * TAU / SWAY_SEC, TAU)
+		want = FRONT_YAW + sin(_sway) * SWAY_RAD
+	_pivot.rotation.y = lerp_angle(_pivot.rotation.y, want, 1.0 - exp(-TURN_RATE * delta))
+
+
+## 입고 벗은 뒤: 앞을 본다. 등에 다는 것이면 등을 먼저 한 번 보여 주고 돌아온다(움직임 줄이기 = 바로 앞)
+func _face_child(back_first: bool) -> void:
+	_sway = 0.0
+	_hold = BACK_SEC if back_first else 0.0
+	_hold_yaw = BACK_YAW
+	if _reduce and _pivot != null:
+		_pivot.rotation.y = FRONT_YAW
 
 
 # ================================================================================================ 공개(시험·진단)
@@ -590,6 +620,7 @@ static func build_preview_viewport(services: AppServices, reduce_motion: bool) -
 	vp.add_child(cam)
 	var pivot := Node3D.new()
 	pivot.name = "Pivot"
+	pivot.rotation.y = FRONT_YAW                             # 처음부터 얼굴이 아이 쪽
 	vp.add_child(pivot)
 	var rig: CharacterRig = _make_rig(services)
 	if rig != null:
@@ -940,8 +971,8 @@ func _item_tile(def: CosmeticDefinition, item: Dictionary, st: String, coins: in
 	var box: VBoxContainer = b.get_node(^"Box")
 	if st == "locked" or st == "reward_only":
 		b.theme_type_variation = &"LockedButton"
-	box.add_child(RoundBadge.with_icon(_texture(UiBuild.def_icon_path(_services, def.cosmetic_id, def.icon)), TILE_ICON_PX, &"paper" if st == "wearing" else &"paper_sky",
-			&"line_yellow" if st == "wearing" else &"line", ICON_IN_BADGE))
+	box.add_child(RoundBadge.with_icon(_texture(UiBuild.cosmetic_picture_path(_services, def)), TILE_ICON_PX, &"paper" if st == "wearing" else &"paper_sky",
+			&"line_yellow" if st == "wearing" else &"line", PICTURE_IN_BADGE))
 	box.add_child(_tile_text(def.name_key, &"BodyLabel"))
 	var state_row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	state_row.name = "State"
@@ -1067,7 +1098,8 @@ func _equip(cosmetic_id: StringName) -> bool:
 	var r: Result = _services.progression.equip_cosmetic(cosmetic_id)
 	if _blocked(r):
 		return false
-	_after_loadout_change()
+	var def: CosmeticDefinition = _services.progression.get_cosmetic(cosmetic_id)
+	_after_loadout_change(def != null and def.slot == &"accessory" and (def.visual.get("socket") == null or def.visual.get("socket") == "back"))
 	return true
 
 
@@ -1086,12 +1118,13 @@ func _blocked(r: Result) -> bool:
 	return true
 
 
-func _after_loadout_change() -> void:
+func _after_loadout_change(on_back: bool = false) -> void:
 	_ensure_preview()                                   # (BUG-0089) 다음 틀 전에 입었어도 반짝(소리의 화면 짝)이 빠지지 않게
 	if _rig != null:
 		LoadoutResolver.apply(_rig, _services.progression)
 		_sparkle()
 		_keep_preview_shaders()                         # (BUG-0089 ①) 새로 입은 꾸미기(유리 · 발광 표면 등)의 셰이더 키도 남긴다
+	_face_child(on_back)
 	_play_sfx(SFX_EQUIP)
 	_rebuild_content()
 
@@ -1153,7 +1186,7 @@ func open_confirm(cosmetic_id: StringName) -> void:
 	card.add_child(box)
 	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	head.add_child(RoundBadge.with_icon(_texture(UiBuild.def_icon_path(_services, def.cosmetic_id, def.icon)), TILE_ICON_PX, &"sunny", &"line_yellow", ICON_IN_BADGE))
+	head.add_child(RoundBadge.with_icon(_texture(UiBuild.cosmetic_picture_path(_services, def)), TILE_ICON_PX, &"sunny", &"line_yellow", PICTURE_IN_BADGE))
 	var name_l: Label = UiBuild.label(def.name_key, &"HeadingLabel")
 	name_l.name = "Title"
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1561,6 +1594,8 @@ func _on_preview_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
 		_dragging = mb.pressed
+		_hold = DRAG_REST_SEC
+		_hold_yaw = _pivot.rotation.y if _pivot != null else FRONT_YAW
 		return
 	var mm := event as InputEventMouseMotion
 	if mm != null and _dragging and _pivot != null:

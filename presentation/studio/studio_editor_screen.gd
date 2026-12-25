@@ -135,6 +135,11 @@ func teardown() -> void:
 			(pair[0] as Signal).disconnect(pair[1] as Callable)
 
 
+## 화면 계약 선택 메서드 — 판 위 작은 카드(스위치 잇기 · 판 크기)가 떠 있나(UIManager — 토스트 · 쉬어 가기 카드를 미룬다)
+func has_blocking_overlay() -> bool:
+	return board_page != null and board_page.has_card()
+
+
 ## Esc · ←. true = 여기서 처리함, false = UIManager가 목록으로 pop
 func handle_back() -> bool:
 	if _ui != null and _ui.is_backspace_back():

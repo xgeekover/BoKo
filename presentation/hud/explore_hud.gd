@@ -28,6 +28,8 @@ const CONTROLS_SIZE := Vector2(720.0, 88.0)
 const WORLD_MAP_SIZE := Vector2(160.0, 64.0)
 const CHIP_ICON_PX: float = 34.0
 const PROMPT_SIZE := Vector2(260.0, 64.0)
+const PROMPT_HEAD_DROP: float = 0.62          # 말풍선 점에서 머리 가운데까지(m)
+const PROMPT_ASIDE: float = 56.0              # 머리 옆에 놓을 때 띄우는 거리(적어도)
 ## 64 px 아이콘 단추(≡ · ✕)의 아이콘 너비 상한(UX-R07: 64 px 단추 → 40). UI 아이콘 SVG는 96 px로 가져오므로(svg/scale 2.0) 묶지 않으면
 ## 단추가 아이콘 높이로 커져 위 띠 밖(미션 추적 카드 자리)까지 내려온다(P4-I1 — UX-A02, CR-U6)
 const ICON_BUTTON_ICON_PX: int = 40
@@ -46,7 +48,7 @@ const KEY_STORY_REPLAY: String = "core.ui.toast.story_replay"
 const KEY_BELLS: String = "core.ui.hub.bells"                 # (P6-EX) 「방울 {count}」 — count = "n/m"
 const KEY_BOKO: String = "core.ui.character"                  # (P6-EX · P6-I0 Q-EX-2) 👕 단추 글 = 「보코」(WF-04 정본 키 — 월드맵 👕와 한 키)
 const BOKO_SIZE := Vector2(144.0, 64.0)
-const BOKO_ICON: String = "res://assets/ui/icons/cosmetics/outfit_star_vest.svg"
+const BOKO_ICON: String = "res://assets/ui/icons/ui/boko.svg"     # 월드맵의 「보코」와 같은 그림(한 그림 = 한 뜻)
 const CHARACTER_SCREEN: StringName = &"character_status"
 const CHARACTER_TAB: StringName = &"wardrobe"
 const POP_SEC: float = 0.25
@@ -564,8 +566,37 @@ func _place_prompt() -> void:
 		_prompt.visible = false
 		return
 	var screen: Vector2 = cam.unproject_position(p)   # 뷰포트 2D 좌표 = 이 HUD(전체 화면, 캔버스 층 변환 없음)의 좌표
+	var head: Vector2 = cam.unproject_position(p + Vector3.DOWN * PROMPT_HEAD_DROP)
 	_prompt.visible = true
-	_prompt.position = screen - Vector2(_prompt.size.x * 0.5, _prompt.size.y + UiTokens.GAP_S)
+	_prompt.position = prompt_spot(screen, head, _prompt.size, size, _prompt_obstacles())
+
+
+## 말풍선이 덮거나 닿으면 안 되는 것: 위 막대의 칩 · 단추, 길 안내 카드, 조작 안내 카드
+func _prompt_obstacles() -> Array[Rect2]:
+	var out: Array[Rect2] = [Rect2(0.0, 0.0, size.x, BAND_HEIGHT)]
+	for c: Control in [_tracker, _controls]:
+		if c != null and c.is_visible_in_tree():
+			out.append(c.get_global_rect().grow(float(UiTokens.GAP_S)))
+	return out
+
+
+## (D-193 검토) 말풍선 자리: 머리 위 → 머리 오른쪽 → 왼쪽 가운데 막는 것(blocked)과 겹치지 않는 첫 자리(모두 겹치면 가장 덜 겹치는 곳). 화면 밖으로 나가지 않는다.
+## above = 머리 위 점, head = 머리 가운데(화면 좌표)
+static func prompt_spot(above: Vector2, head: Vector2, sz: Vector2, view: Vector2, blocked: Array[Rect2]) -> Vector2:
+	var aside: float = maxf(PROMPT_ASIDE, (head.y - above.y) * 0.8)
+	var best := Vector2.ZERO
+	var least: float = INF
+	for at: Vector2 in [above - Vector2(sz.x * 0.5, sz.y + UiTokens.GAP_S), head + Vector2(aside, -sz.y * 0.5), head - Vector2(aside + sz.x, sz.y * 0.5)]:
+		var spot := Vector2(clampf(at.x, EDGE, maxf(EDGE, view.x - EDGE - sz.x)), clampf(at.y, EDGE, maxf(EDGE, view.y - EDGE - sz.y)))
+		var over: float = spot.distance_to(at) * 4.0                      # 화면 안으로 밀린 만큼도 나쁘다(머리에서 멀어진다)
+		for r: Rect2 in blocked:
+			over += Rect2(spot, sz).intersection(r).get_area()
+		if over < least:
+			least = over
+			best = spot
+		if over <= 0.0:
+			break
+	return best
 
 
 func _on_focus_changed(target_id: StringName) -> void:

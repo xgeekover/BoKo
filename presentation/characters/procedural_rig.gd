@@ -211,6 +211,9 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 	for slot: StringName in _cosmetic_nodes.keys():
 		var old: Node = _cosmetic_nodes[slot]
 		if is_instance_valid(old):
+			if old is MeshInstance3D and (old as MeshInstance3D).mesh != null:      # 물들인 재질을 먼저 놓는다(함께 사라지면 렌더러가 없는 재질을 찾는다)
+				for s: int in range((old as MeshInstance3D).get_surface_override_material_count()):
+					(old as MeshInstance3D).set_surface_override_material(s, null)
 			old.get_parent().remove_child(old)
 			old.free()
 	_cosmetic_nodes.clear()
@@ -247,7 +250,7 @@ func apply_cosmetics(loadout: Dictionary) -> void:
 		mi.name = "Cosmetic_%s" % slot
 		mi.mesh = mesh
 		var tint: Material = null
-		if not v.is_empty() and v.get("color", null) != null:
+		if not v.is_empty() and v.get("color", null) != null and not LowPolyCosmetics.has_own_colors(mesh):
 			tint = LowPolyPalette.make_vertex_material(LowPolyPalette.to_color(v.get("color", null), Color.WHITE))
 			_tint_opaque_surfaces(mi, tint)
 		parent.add_child(mi)
@@ -269,7 +272,8 @@ func get_socket(socket: StringName) -> Node3D:
 	return _sockets.get(socket, null)
 
 
-## (P5-I0 — Queen D-098 CR-WB1) 꾸미기 색 = **불투명 표면만** 물들인다(표면별 덮어쓰기). 반투명 표면(우주 헬멧 유리 구 — ProceduralAssetLibrary
+## (P5-I0 — Queen D-098 CR-WB1) 꾸미기 색 = **흰 바탕 메시의 불투명 표면만** 물들인다(표면별 덮어쓰기 —
+## 색을 스스로 지닌 메시는 LowPolyCosmetics.has_own_colors로 빼 둔다, D-193 검토). 반투명 표면(우주 헬멧 유리 구 — ProceduralAssetLibrary
 ## _add_glass_surface, 재질 투명도 켜짐)은 제 재질 그대로 — 예전 material_override는 모든 표면을 덮어 유리가 불투명해졌다.
 ## (P6-AR) 그늘 없는 발광 표면(랜턴 구 — _add_glow_surface)도 제 재질 그대로(빛 색을 꾸미기 색으로 덮지 않는다)
 static func _tint_opaque_surfaces(mi: MeshInstance3D, tint: Material) -> void:

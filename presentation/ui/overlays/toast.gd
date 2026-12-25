@@ -102,7 +102,10 @@ func place() -> void:
 	size = Vector2(want, HEIGHT_MIN)
 	size.y = maxf(HEIGHT_MIN, _panel.get_combined_minimum_size().y)
 	var root: Control = _avoid.call() as Control if _avoid.is_valid() else null
-	position = CalmPlace.pick(view, size, CalmPlace.obstacles(root, view))
+	var spots := PackedVector2Array()
+	if root != null and root.has_method(&"get_toast_spots"):          # 화면이 정한 빈 곳(월드맵 = 카드 위 하늘)
+		spots = root.call(&"get_toast_spots", size) as PackedVector2Array
+	position = CalmPlace.pick(view, size, CalmPlace.obstacles(root, view), spots)
 
 
 func get_icon() -> TextureRect:
