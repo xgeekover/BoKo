@@ -183,7 +183,8 @@
 | [BUG-0141](BUG-0141.md) | Phase 8 게이트 뒤 검토 R-δ5 | 출시 점검 도구가 오류 줄이나 빠진 기록을 "깨끗함"으로 셀 수 있음 | 중(추정 — Queen D-184) | 검증됨 | Queen · 출시 도구 · 같은 출시 파일 다시 점검 | `docs/phase-reports/PHASE8_REVIEW.md` 8절 |
 | [BUG-0142](BUG-0142.md) | BUG-0141 원인 좇기(Queen) | 이야기 장면(컷신)을 볼 때마다 작은 객체 넷이 앱이 꺼질 때까지 남음 | 하(추정 — Queen D-184) | 검증됨 | Queen(D-188) · Core 0.4.0 · `검증됨` = 게이트 `4osh`(D-190) | `docs/phase-reports/PHASE8_REVIEW.md` 8절 |
 | [BUG-0143](BUG-0143.md) | 그림 다듬기 넓은 시험(Queen) | 월드맵이 섬 파일을 안전 검사 전에 불러옴 | 상(보안 규칙 — 공개된 판에는 없음) | 수정됨 | Queen(D-193) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-193 |
-| [BUG-0144](BUG-0144.md) | 그림 다듬기 화면 검토 | 마지막 섬의 엔딩 이야기 약 33초가 빈 하늘만 보임 | 중(추정) | 분석됨 | Queen(D-195) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-195 |
-| [BUG-0145](BUG-0145.md) | 그림 다듬기 화면 검토 | 보코 화면이 보코의 뒷모습으로 열림 | 중(추정) | 분석됨 | Queen(D-195) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-195 |
+| [BUG-0144](BUG-0144.md) | 그림 다듬기 화면 검토 | 마지막 섬의 엔딩 이야기 약 33초가 빈 하늘만 보임 | 중(추정) | 수정됨 | Queen(D-195) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-195 |
+| [BUG-0145](BUG-0145.md) | 그림 다듬기 화면 검토 | 보코 화면이 보코의 뒷모습으로 열림 | 중(추정) | 수정됨 | Queen(D-195) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-195 |
+| [BUG-0146](BUG-0146.md) | 그림 다듬기(Queen) | 공장섬과 별항구에서 게시판과 친구가 광장을 등짐 | 낮음(추정) | 수정됨 | Queen(D-196) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-196 |
 
 - **R-α RA-08 = 결함 아님(번호 없음 — Queen D-119)**: Core "모두" 업적(`core.ach_bells_all` · `three_stars_all` · `gems_all`)이 설치된 모든 모듈의 기록을 센다 — 「모든 월드」 = **설치된 모든 월드**(Plug & Play · Core는 module_id를 모름 R-8 · 출시 목록은 시험 도구 개념). 정본 GAME_DESIGN 7.7절 · DATA_MODEL 11.3절에 이 뜻을 적었다(P6-ID2).

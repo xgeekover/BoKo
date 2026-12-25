@@ -1636,7 +1636,7 @@ Core 데이터 파일(값은 GAME_DESIGN(B3)이 채운다):
 { "format": "boko.progression", "schema_version": 1,
   "cosmetics": [
     { "cosmetic_id": "core.cos_hat_straw", "slot": "hat", "name_key": "core.cos.hat_straw.name",
-      "icon": "res://assets/ui/icons/cosmetics/hat_straw.svg",
+      "icon": "res://assets/ui/cosmetics/hat_straw.png",
       "visual": { "kind": "procedural", "key": "core.mesh.hat_straw", "color": null, "socket": null },
       "price_coins": 80, "unlock": null, "source": "shop" } ] }
 ```
@@ -1650,7 +1650,7 @@ Core 데이터 파일(값은 GAME_DESIGN(B3)이 채운다):
 ```
 
 - 원소 꼴 = §11.2·§11.3 정의 그대로(모듈 `world.json`의 `cosmetics[]`·`achievements[]`와 같은 읽기 — `CosmeticDefinition.from_dict`·`AchievementDefinition.from_dict`). 최상위 키는 `cosmetics` 또는 `achievements` 하나뿐(모르는 키 = Core 부팅 검사 오류 — 개발 버그).
-- id = `core.cos_<name>` · `core.ach_<name>`(Core 네임스페이스만 — 모듈 id를 넣지 않는다, R-8). 문장 키 = §3.2 `core.cos.<name>.name` · `core.ach.<name>.name`/`.desc`. `icon` = `res://assets/ui/icons/cosmetics/<name>.svg` · `res://assets/ui/icons/achievements/<name>.svg`(Core 데이터라 `res://` 허용 — §1.6, 자체 제작 SVG). 꾸미기 `visual.key` = Core 자산 키(`core.mesh.*` — GAME_DESIGN §9.9). **몸 색**(`slot: body_color`)은 메시가 없다 → `visual.key = "core.rig.boko"` + `color`(그 색). 금빛 보코의 금속성(GAME_DESIGN §7.6)은 표현 규칙 — 새 필드 없음.
+- id = `core.cos_<name>` · `core.ach_<name>`(Core 네임스페이스만 — 모듈 id를 넣지 않는다, R-8). 문장 키 = §3.2 `core.cos.<name>.name` · `core.ach.<name>.name`/`.desc`. `icon` = `res://assets/ui/cosmetics/<name>.png`(v0.7.19 — 입는 3D 물건을 찍은 그림. 전에는 `icons/cosmetics/<name>.svg`) · `res://assets/ui/icons/achievements/<name>.svg`(Core 데이터라 `res://` 허용 — §1.6, 자체 제작 SVG). 꾸미기 `visual.key` = Core 자산 키(`core.mesh.*` — GAME_DESIGN §9.9). **몸 색**(`slot: body_color`)은 메시가 없다 → `visual.key = "core.rig.boko"` + `color`(그 색). 금빛 보코의 금속성(GAME_DESIGN §7.6)은 표현 규칙 — 새 필드 없음.
 - **개수**(GAME_DESIGN §7.6·§7.7 — Q-PB-19): `cosmetics.json` = **Core 19**(기본 2 · 상점 11 · Core 보상 6). 모듈 4개(월드 완료 모자 — 각 모듈 `world.json`)와 합쳐 **23**. `achievements.json` = **Core 21**(§7.7 Core 20 + `core.ach_bells_all`). 모듈 4개(월드 완주)와 합쳐 **25**.
 - **콘텐츠에 따라 정하는 값**: `core.ach_gems_all` `count` = 출시 콘텐츠의 `gem` 엔티티 총수 = **44**(W1 7 · W2 0 · W3 16 · W4 21 — 2026-12-13 실측). `core.ach_three_stars_all` `count` = 출시 스테이지 수 44. 스테이지가 바뀌면(예: W4 s12 다시 만들기) 다시 센다 — 내용 시험이 카탈로그 값과 콘텐츠를 맞춰 본다(TEST_PLAN RW-T19).
 - 업적을 새로 정의해도 저장 꼴은 그대로다. 이미 조건을 채운 옛 저장은 다음 평가 시점(§11.1 규칙 11 — 불러온 직후 포함)에 그 업적을 한 번 받는다.
@@ -2095,7 +2095,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-12-13 | 0.7.16 | **Phase 6 단계 1.5 정본 동기화**(Queen D-114·D-115 — `docs/phase-reports/PHASE6_STEP15_BRIEF.md` 5절 1·3·7, 반영 P6-ID(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`, **문구만 — 모든 `schema_version` 불변(M-1), 새 필드·검증 코드 없음**): §8.2.2 HubCollectible 줍는 거리 = 수평 ≤ 0.8 m · 높이 차 0.3~1.8 m(마커 약 1.3 m — Q-C-2) · 런타임 마커 없음·Node3D 아님 = 그 방울만 빼고 월드 연다(N-EX-02) · 분모 = 정의된 수(Q-EX-4) · 줍기 쓰기 실패 = 되돌림(Q-PR-2) · §10.8 `started_by` += `replay`·`exploration` 다시 보여 주기도 참(CR-ED-5 — 메모리 객체) · §11.2 둥근 안경 = `outfit` + `socket: face`(N-PR-03) · §12 `character.equipped` 기본 꾸미기 입기 = 그 칸 null(N-PR-07) · §12.3 `stats.play_time_sec` 멈출 때도 더함(N-PR-09) | P6-ID |
 | 2026-12-14 | 0.7.17 | **Phase 6 단계 6 정본 동기화 2**(Queen D-116 · D-119 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 5절, 반영 P6-ID2(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID2.md`, **선택 필드 · 문구만 — 모든 `schema_version` 불변(M-1)**): §8.2.2 바람방울 보너스 = 지급 표시로 월드마다 한 번 · 더한 방울로 다시 안 줌 · 뺀 방울로 못 받는 일 없음 · 옛 저장 보충 지급(BUG-0081 — Core 0.3.1) · 줍기 판정은 입력이 켜진 동안만 · 거절은 벗어났다 들어올 때까지 안 물음(N-EX-01) · §11.1 규칙 10 스테이지 밖 업적 XP로는 레벨 보상 없음(N-PR-08 — 지금 영향 없음) · §11.3 「모든 월드」 = 설치된 모든 월드(RA-08 결함 아님) · §12.3 `progress.worlds` 선택 필드 `hub_collectibles_bonus`(BUG-0081) · 관대한 읽기 = 깨진 선택 키만 버리고 WARN · `play_time_sec` 상한 고정(BUG-0085 — Core 0.3.1) | P6-ID2 |
 | 2026-12-18 | 0.7.18 | **Phase 6 단계 6 통합 정본 줄**(Queen D-120 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 8절 5, 반영 P6-I1(Queen 배정) — ID2 메모 5절 "I1 확인 요청" 4 · 5 · 7, F2 메모 5절 요청): §3.3 `messages` 값 안 태그 꼴 · 제어 문자 · 양방향 제어 = `LOC_BAD_VALUE`(BUG-0083 — 새 코드 없음) · §12.3 `hub_collectibles_bonus` = bool · "P6 새 선택 필드 — 쓰는 규칙" 표에 그 행(줍기 · 불러온 직후 보충 — BUG-0081, 0.3.0 저장의 한 번 더 지급 = Q-F2-1) · R-5 — 0.2.2가 이 키도 지우지 않음(F2 왕복 실측) · 관대한 읽기 키마다 처리 · 누적 통계 상한 2,147,483,647(BUG-0085). 필드 추가 없음 · 모든 `schema_version` 불변(M-1) | P6-I1 |
-| 2026-12-25 | 0.7.19 | **그림 다듬기**(Queen D-194): §12.4 `display.quality_auto`(bool, 기본 참) 더함. `schema_version` 1 그대로 |
+| 2026-12-25 | 0.7.19 | **그림 다듬기**(Queen D-194): §12.4 `display.quality_auto`(bool, 기본 참) 더함 · 11절 꾸미기 `icon` = PNG · `visual.color`는 스스로 색을 지닌 메시(정점 색)에는 곱하지 않음. `schema_version` 1 그대로 |
 
 ---
 

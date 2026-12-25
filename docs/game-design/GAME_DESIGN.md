@@ -238,7 +238,7 @@
 | 꾸미기 `slot` | 리그 소켓 | 위치(몸 중심 기준, m) | 규칙 |
 |---|---|---|---|
 | `hat` | `head` | (0, +0.33, 0) | 기본 모자를 **대체**한다. 앞 방향 요소 필수(D2). 높이 ≤ 0.35 m(카메라 가림 방지) |
-| `outfit` | (몸 메시 위 덧씌움) | 몸 하단 띠 y −0.10 ~ +0.05(v0.4.16: 별 조끼의 옆판은 어깨까지 — 얼굴판 앞은 가리지 않음) | 목도리·조끼·나비넥타이. 얼굴판을 가리지 않는다 |
+| `outfit` | (몸 메시 위 덧씌움) | 몸 하단 띠 y −0.10 ~ +0.05(v0.4.16: 별 조끼의 옆판은 어깨까지 — 얼굴판 앞은 가리지 않음. 목도리 · 나비넥타이는 턱 밑에서 어깨 위로 도는 목둘레) | 목도리·조끼·나비넥타이. 얼굴판을 가리지 않는다 |
 | `body_color` | (재질 색 교체) | — | 각 월드 `tile_top`·`sky_bottom`과 색 차이가 충분해야 한다(§9.3 규칙 — 리뷰) |
 | `accessory` | `back`(기본) 또는 `hand_r` | back (0, +0.05, +0.30) / hand_r 오른손 끝 | 등: 망토·바람개비·연 날개(주머니 위로). 손: 랜턴·깃발. 안경 같은 얼굴 장식은 `visual.socket: face`(DATA_MODEL v0.3 §11.2, ARCHITECTURE §9.1 — DM-GD-09 반영) |
 
@@ -626,8 +626,8 @@ stateDiagram-v2
 | `core.cos_hat_straw` | hat | 밀짚 챙모자 / Straw Sunhat | 넓은 원판 챙 + 낮은 원기둥, 앞쪽 챙이 살짝 들림 | shop | 80 / 처음부터 |
 | `core.cos_color_lavender` | body_color | 라벤더 / Lavender | `#A7B1FE`(v0.4.15 — BUG-0064 · Queen Q-O3-1, 옛 `#B69CFF`) | shop | 60 / 처음부터 |
 | `core.cos_color_ocean` | body_color | 바다 파랑 / Ocean Blue | `#0096D6`(v0.4.15 — BUG-0064 · Queen Q-O3-1, 옛 `#4D8BFF`) | shop | 60 / 처음부터 |
-| `core.cos_outfit_scarf` | outfit | 노란 목도리 / Yellow Scarf | 몸 아래 토러스(radial 8) + 뒤로 늘어진 꼬리 상자 2개 | shop | 80 / 처음부터 |
-| `core.cos_outfit_bowtie` | outfit | 나비넥타이 / Bow Tie | 프리즘 2개 + 작은 상자 | shop | 80 / W2 열림 = XP 370 |
+| `core.cos_outfit_scarf` | outfit | 노란 목도리 / Yellow Scarf | 턱 밑에서 어깨 위로 도는 목둘레 + 앞에 늘어진 꼬리(v0.4.16 — 전에는 몸 아래 고리) | shop | 80 / 처음부터 |
+| `core.cos_outfit_bowtie` | outfit | 나비넥타이 / Bow Tie | 목둘레 끈 + 앞 리본(v0.4.16) | shop | 80 / W2 열림 = XP 370 |
 | `core.cos_color_berry` | body_color | 산딸기 / Berry | `#E05A8A` | shop | 60 / W2 열림 = XP 370 |
 | `core.cos_outfit_glasses` | outfit | 둥근 안경 / Round Glasses | 토러스 2개 + 원기둥 다리(얼굴판 위 — `visual.socket: face`, v0.4.11 P6-PR N-PR-03 · DM-GD-09) | shop | 100 / W2 열림 = XP 370 |
 | `core.cos_hat_captain` | hat | 선장 모자 / Captain Hat | 원기둥 + 앞챙 + 별 배지(앞) | shop | 200 / W3 열림 = XP 715 |
@@ -646,6 +646,8 @@ stateDiagram-v2
 | `core.cos_acc_tangly` | accessory | 탱글이 구름친구 / Tangly Buddy(v0.4.12 — Queen D-116 · 단계 6 브리프 5절 2, P6-PR N-PR-04: 로캘 이름 그대로 — 꾸미기 이름 상한 8자) | 로우폴리 구 4개 구름 + 눈, 어깨 위 둥실 | reward | 엔딩(W4 s12) |
 
 > 기본 2종 + 상점 11종 + 보상 10종 = 23종(기본 제외 21종). 요청 범위(10~20)를 약간 넘지만 월드·레벨·엔딩 보상이 모두 꾸미기여야 진행 보상이 "내 보코"로 모인다. 줄여야 하면 레벨 보상 4종을 코인으로 바꾼다(§12 Q-GD-04).
+
+> **색과 목록 그림(v0.4.16)**: 스스로 색을 지닌 꾸미기(정점 색)에는 색을 곱하지 않는다 — 네 섬의 모자가 어둡게 물들던 까닭. 옷장과 보상 카드의 그림은 입는 3D 물건을 게임 코드로 찍은 PNG다(`assets/ui/cosmetics/` 19 + 모듈 4, 다시 굽기 = `bake_cosmetic_pictures.gd`).
 
 > **상점 "W2/W3/W4 열림" = XP 문턱**(v0.4.11 — Queen D-114 Q-PR-1, P6-PR N-PR-01): 잠금 조건은 `xp_at_least` **370 · 715 · 1030**(잠김 문장 `core.unlock.xp_at_least`). 까닭 — ① Core 데이터는 모듈 id를 쓸 수 없다(Core 네임스페이스만 — 월드 완료 조건을 Core 꾸미기에 걸 수 없음) ② 그 월드 모듈이 빠져도 꾸미기가 **영영 잠기지 않는다**. 값 = 각 월드 문이 열리는 조건(W1 s10 · W2 s09 · W3 s09 완료)까지 스테이지 차례대로 ★1 첫 성공만 했을 때 모이는 가장 적은 XP(첫 성공 + 별 1 + 그 사이 끝난 미션 보상 — §7.4 값, 끈기 보너스 제외). 별을 더 받으면 더 일찍 열린다.
 
@@ -1271,7 +1273,7 @@ stateDiagram-v2
 | 2026-12-18 | 0.4.13 | **Phase 6 단계 6 통합 정본 줄**(Queen D-120 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 8절 5, 반영 P6-I1(Queen 배정) — ID2 메모 5절 "I1 확인 요청" 1 · 2 · 7 · 9): 4.1.2절 조작표에 「조작 안내 닫기 · 길 안내 켜기/끄기」 = Esc(`ui_back` 뒤로 규칙) · G(새 InputMap 액션 `guide_toggle`)(BUG-0079 — Q-F1-1, ADR-0026 결정 4 표 · WF-04) · 7.7절 업적 이름 셋 = 0.3.1 로캘 「첫 스테이지 성공」 · 「그리고 탐정」 · 「별 세 개 달인」(BUG-0080 — 이름을 조건에 맞춤, 조건 · 보상 그대로라 DATA_MODEL 11.3절 조건 종류 수 불변) · 11절 2:40 「첫 스테이지 성공」 · 7.2절 ④ 과정 도장 = 로캘 `core.ui.status.stamp_*`와 같은 문장 확인(바꾼 글 없음) | P6-I1 |
 | 2026-12-19 | 0.4.14 | **Phase 6 단계 4 측정 결정**(Queen D-122 Q-6M-1 — 측정 P6-M, `docs/release/perf/2026-12-18_M4-DEV_P6_polish.md` 6절 · `docs/phase-reports/PHASE6_NOTES_M.md` 9절): 7.6절 규칙 ② = 색 차 꼴 — 가장자리 ΔE00 10번째 백분위 ≥ 13 그리고 영역 ΔE00(몸 ↔ 둘레 바닥) ≥ 12(R1 — 76/80, 떨어지는 4칸 = BUG-0064 Phase 7) · 명도만 보는 옛 제안(ΔL\* 중앙값 ≥ 15 · p10 ≥ 5 — 27/80)은 버림 | Queen |
 | 2026-12-19 | 0.4.15 | **Phase 7 단계 1 BUG-0064 그림 몫**(Queen Q-O3-1 — 반영 P7-O3(Queen 배정), 메모 `docs/phase-reports/PHASE7_NOTES_O3.md` 5절): 7.6절 몸 색 표 — 라벤더 `#B69CFF` → `#A7B1FE` · 바다 파랑 `#4D8BFF` → `#0096D6`(이름 · id · 가격 그대로) · 규칙 ② 측정 = 칸마다 같은 카메라로 세 번 · 두 숫자의 중앙값(문턱 13 · 12 그대로) · 결과 = 옛 색 76/80 → 새 색 80/80 두 번(가장 낮은 칸 가장자리 13.9 · 영역 13.5) · 회귀 창 시험 `tests/ui/test_boko_separation_windowed.gd` · 사람 아트 리뷰 대기 | P7-O3(Queen 배정) |
-| 2026-12-25 | 0.4.16 | **그림 다듬기**(사용자 요청 · Queen D-193): 9.1절 A1(캐릭터 · 꾸미기는 매끈하게) · 9.10절 새로(빛 · 하늘 · 섬 · 판) · 3.2절 D4(발밑 화살표를 보코 몸 위에 그리지 않음) |
+| 2026-12-25 | 0.4.16 | **그림 다듬기**(사용자 요청 · Queen D-193): 9.1절 A1(캐릭터 · 꾸미기는 매끈하게) · 9.10절 새로(빛 · 하늘 · 섬 · 판) · 3.2절 D4(발밑 화살표를 보코 몸 위에 그리지 않음) · 3.5 · 7.6절(목둘레 · 색을 곱하지 않음 · 목록 그림) |
 
 ---
 

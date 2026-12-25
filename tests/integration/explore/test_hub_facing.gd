@@ -7,6 +7,7 @@ const MAX_DEG: float = 60.0
 const FACING: Array[String] = ["Npc*", "MissionBoard", "WindRoadGate"]
 
 
+## @test-id BUG-0146
 func test_friends_boards_and_gates_face_the_plaza() -> void:
 	for w: String in WORLDS:
 		var hub: Node3D = (load("res://modules/%s/scenes/hub.tscn" % w) as PackedScene).instantiate() as Node3D
