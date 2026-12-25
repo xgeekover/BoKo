@@ -386,6 +386,9 @@ func test_cards_stay_put_while_counting_and_all_fit_in_the_smallest_window() -> 
 		for c: Node in cards.get_children():
 			assert_bool(body.get_global_rect().grow(1.0).encloses((c as Control).get_global_rect())).override_failure_message(
 					"%s: card %s is cut" % [lang, c.name]).is_true()
+			for l: Node in c.find_children("*", "Label", true, false):      # 글도 카드 안(두 줄이 된 이름이 아래로 밀려나지 않는다)
+				assert_bool((c as Control).get_global_rect().grow(-4.0).encloses((l as Control).get_global_rect())).override_failure_message(
+						"%s: text %s leaves card %s" % [lang, l.name, c.name]).is_true()
 		var t0: int = Time.get_ticks_msec()
 		while screen.is_animating() and Time.get_ticks_msec() - t0 < 5000:
 			await get_tree().process_frame

@@ -26,6 +26,7 @@ func play(cutscene: CutsceneFacade, _context: CutsceneContext) -> void:
 func _scene_two() -> void:
 	_cs.move_camera_to(&"CamEndingNest", 1.5)
 	_cs.move_actor_to(BOKO, &"BokoNestSpot", 2.0)
+	_cs.move_actor_to(NOVA, &"NovaNestSpot", 1.2)                 # 배를 보던 노바도 탱글이 쪽으로 돌아선다
 	_cs.move_actor_to(TANGLY, &"TanglyNestSpot", 2.0)
 	_cs.play_actor_state(TANGLY, &"idle")
 	_cs.show_line(TANGLY, "space_adventure.cutscene.ending.2")

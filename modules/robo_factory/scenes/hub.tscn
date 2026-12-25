@@ -91,16 +91,16 @@ transform = Transform3D(0.78785, 0, -0.13892, 0, 0.8, 0, 0.13892, 0, 0.78785, -1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
 
 [node name="MissionBoard" type="Marker3D" parent="."]
-transform = Transform3D(-0.44721, 0, -0.89443, 0, 1, 0, 0.89443, 0, -0.44721, 5, 0, 2.5)
+transform = Transform3D(-0.44721, 0, 0.89443, 0, 1, 0, -0.89443, 0, -0.44721, 5, 0, 2.5)
 
 [node name="WindmillTower" type="Marker3D" parent="."]
-transform = Transform3D(-0.56653, 0, 0.82404, 0, 1, 0, -0.82404, 0, -0.56653, -8, 0, -0.5)
+transform = Transform3D(-0.56653, 0, -0.82404, 0, 1, 0, 0.82404, 0, -0.56653, -8, 0, -0.5)
 
 [node name="WindmillBladesStill" type="Marker3D" parent="."]
-transform = Transform3D(-0.56653, 0, 0.82404, 0, 1, 0, -0.82404, 0, -0.56653, -7.24188, 5, 0.02121)
+transform = Transform3D(-0.56653, 0, -0.82404, 0, 1, 0, 0.82404, 0, -0.56653, -7.24188, 5, 0.02121)
 
 [node name="WindmillBladesSpin" type="Marker3D" parent="."]
-transform = Transform3D(-0.56653, 0, 0.82404, 0, 1, 0, -0.82404, 0, -0.56653, -7.24188, 5, 0.02121)
+transform = Transform3D(-0.56653, 0, -0.82404, 0, 1, 0, 0.82404, 0, -0.56653, -7.24188, 5, 0.02121)
 
 [node name="FactoryHall" type="Marker3D" parent="."]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -12)
@@ -221,13 +221,13 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -15.5, 0, -6.5)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 0, -2.5)
 
 [node name="NpcDo" type="Marker3D" parent="."]
-transform = Transform3D(-0.79726, 0, 0.60364, 0, 1, 0, -0.60364, 0, -0.79726, -10.6, 0, -9)
+transform = Transform3D(-0.79726, 0, -0.60364, 0, 1, 0, 0.60364, 0, -0.79726, -10.6, 0, -9)
 
 [node name="NpcRe" type="Marker3D" parent="."]
-transform = Transform3D(-0.67572, 0, 0.73715, 0, 1, 0, -0.73715, 0, -0.67572, -12, 0, -6)
+transform = Transform3D(-0.67572, 0, -0.73715, 0, 1, 0, 0.73715, 0, -0.67572, -12, 0, -6)
 
 [node name="NpcMi" type="Marker3D" parent="."]
-transform = Transform3D(-0.61187, 0, 0.79096, 0, 1, 0, -0.79096, 0, -0.61187, -10.6, 0, -3.2)
+transform = Transform3D(-0.61187, 0, -0.79096, 0, 1, 0, 0.79096, 0, -0.61187, -10.6, 0, -3.2)
 
 [node name="WindRoadGate" type="Marker3D" parent="."]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, -20.5)
