@@ -102,6 +102,47 @@ func test_a_shown_toast_follows_the_window_and_the_screen() -> void:
 	await _sh.frames(2)
 
 
+## @test-id BUG-0151
+## 모든 알림 글(번역 표의 core.ui.toast.* 전부 — 빈칸에는 실제로 나오는 긴 이름)이 자리를 두 번 잡은 뒤에도 제 상자와 화면 안에 있다: ko · en · 늘어난 글(xx) × 보통 · 큰 글씨 × 두 창.
+## 전에는 줄이 바뀔 만큼 긴 알림의 상자를 두 번째에 49 px로 셈해 글이 상자와 화면 밖으로 나갔다
+func test_every_toast_line_stays_inside_its_box_and_the_screen(timeout := 300000) -> void:
+	var ui: UIManager = _sh.ui()
+	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
+	var args := {"name": "Kindness Collector", "title": "The Very Long Bridge", "from": "English", "count": 12, "mission": "The broken wind road"}
+	var keys: Array = []
+	for file: String in DirAccess.get_files_at("res://localization/en"):
+		if file.ends_with(".json"):
+			keys.append_array((JSON.parse_string(FileAccess.get_file_as_string("res://localization/en/" + file))["messages"] as Dictionary).keys().filter(
+					func(k: String) -> bool: return k.begins_with("core.ui.toast.")))
+	assert_int(keys.size()).is_greater(15)
+	var problems := PackedStringArray()
+	var wrapped: int = 0
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		await _resize(size)
+		for lang: String in ["ko", "en", "xx"]:
+			_sh.services.localization.set_locale(lang)
+			for text_size: String in ["normal", "large"]:
+				ui.apply_text_size(text_size)
+				await _sh.frames(2)
+				for key: String in keys:
+					ui.show_toast(key, args, 60.0)
+					await _sh.frames(4)                                       # 뜨자마자 한 번, 한 틀 뒤 한 번 더 자리를 잡는다
+					var t: Control = ui.get_toast_node()
+					var box: Rect2 = t.get_global_rect()
+					var l: Label = t.call(&"get_text_label")
+					var where: String = "%s %s %s %s" % [size, lang, text_size, key.get_slice(".", 3)]
+					wrapped += int(l.get_line_count() > 1)
+					if not box.grow(0.5).encloses(l.get_global_rect()):
+						problems.append("%s: the text %s leaves its box %s" % [where, l.get_global_rect(), box])
+					if not Rect2(Vector2.ZERO, t.get_parent_control().size).encloses(box) or box.size.x > 640.5:
+						problems.append("%s: the box %s" % [where, box])
+					t.queue_free()
+					await _sh.frames(2)
+	ui.apply_text_size("normal")
+	assert_int(wrapped).override_failure_message("no toast needed a second line — the test looks at nothing").is_greater(10)
+	assert_array(Array(problems)).override_failure_message("%d:\n%s" % [problems.size(), "\n".join(problems.slice(0, 30))]).is_empty()
+
+
 ## 자리 고르기 셈: 막는 것이 없으면 아래 가운데 · 아래가 단추로 차 있으면 다른 자리(언제나 화면 안)
 func test_the_place_is_the_emptiest_one() -> void:
 	var view := Vector2(1280.0, 720.0)

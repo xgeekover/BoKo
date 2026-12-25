@@ -7,6 +7,7 @@ extends ProceduralRig
 ## 최종 마스코트 GLB로 바꿀 때는 이 파일 대신 다른 CharacterRig 구현을 RigFactory에 등록한다(소비 코드 무변경).
 
 const DEFAULT_HAT: StringName = &"hat_explorer"
+const FACE_GAIN := Color(1.14, 1.03, 1.0)      # 얼굴판에 곱하는 값(선형) — 조금 밝고 따뜻하게. 더 올리면 볕에서 크림색이 새하얗게 날아가고 볼의 분홍이 옅어진다
 
 
 func _default_body_color() -> Color:
@@ -41,7 +42,9 @@ func _build_model() -> void:
 	_body = _node(_model, "Body", Vector3(0.0, BokoParts.BODY_BOTTOM_Y, 0.0))
 	_mesh(_body, "BodyMesh", BokoParts.body(26, 15), _body_material)      # 화면 가까이 보는 리그는 동상보다 촘촘하게
 	var face: Node3D = _node(_body, "Face")
-	_mesh(face, "FacePlate", BokoParts.face(), vmat)
+	# 얼굴판은 조금 더 밝고 따뜻하게: 모자챙 그늘에 든 흰 얼굴이 그늘진 흰 바닥과 갈라져 보이게(GAME_DESIGN 7.6절 규칙 ②). 값만 다른 같은 재질이라 셰이더는 늘지 않는다(test_menu_boko)
+	var face_mat: StandardMaterial3D = LowPolyPalette.make_vertex_material(FACE_GAIN)
+	_mesh(face, "FacePlate", BokoParts.face(), face_mat)
 	var eye_at := Vector3(BokoParts.EYE_X, BokoParts.EYE_Y, BokoParts.plate_front_z(BokoParts.EYE_X, BokoParts.EYE_Y) - 0.001)
 	_eye_l = _mesh(face, "EyeL", BokoParts.eye(-1.0), vmat, eye_at * Vector3(-1.0, 1.0, 1.0))
 	_eye_r = _mesh(face, "EyeR", BokoParts.eye(1.0), vmat, eye_at)

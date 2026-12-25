@@ -694,9 +694,10 @@ static func plaza(p: LowPolyPalette, variant: int = 0, size: float = 0.0) -> Low
 	for i: int in range(n):
 		var j: int = (i + 1) % n
 		b.add_quad_facing([rim[i], rim[j], low[j], low[i]], Vector3(rim[i].x + rim[j].x, 1.0, rim[i].z + rim[j].z))
-	var pave: Array[Color] = [p.path(), p.path().darkened(0.07), p.path().lightened(0.07), p.path().lerp(p.rock().lightened(0.25), 0.30)]
+	var stone: Color = p.path().lightened(0.10)                                 # 광장은 길보다 한 단계 밝게 — 보코의 어떤 몸 색도 바닥에 묻히지 않게(GAME_DESIGN 7.6절 규칙 ②)
+	var pave: Array[Color] = [stone, stone.darkened(0.06), stone.lightened(0.08), stone.lerp(p.rock().lightened(0.35), 0.22)]
 	var edge: Array[Color] = [p.rock().lightened(0.22), p.rock().lightened(0.10)]
-	var mid: Color = p.path().lightened(0.14)
+	var mid: Color = p.path().lightened(0.26)
 	if metal:
 		pave = [p.tile_top.lightened(0.05), p.tile_top.darkened(0.06), p.tile_top.lerp(p.tile_side, 0.22)]
 		edge = [p.accent, p.tile_side.darkened(0.30)]
@@ -714,13 +715,15 @@ static func plaza(p: LowPolyPalette, variant: int = 0, size: float = 0.0) -> Low
 			var a: float = 0.1 + TAU * (float(i) + 0.5) / 16.0
 			b.add_cylinder(0.06, 0.045, 0.016, 5, Vector3(cos(a) * radius * 0.87, y, sin(a) * radius * 0.87), false, true)
 	var cells: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+	if not metal:                                                                # 모랫빛 돌 위에서는 노란 칸을 보코 발 왼쪽 뒤에(파란 칸이 바로 곁이면 라벤더색 몸이 묻힌다)
+		cells = [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	var cell: float = minf(radius * 0.09, 0.45)
-	b.color = LowPolyPalette.WHITE_SOFT
+	b.color = mid.lightened(0.12)                                                # 흰 바탕 · 짙은 네 칸이면 출발 자리의 보코 몸 색(라벤더 · 바다)이 묻힌다 — GAME_DESIGN 7.6절 규칙 ②
 	b.add_fan_facing(_ring(cell * 1.75, 12, y + 0.004, 0.0), Vector3.UP)
 	for k: int in range(cells.size()):
-		b.color = BlockStyles.CATEGORY_FILL[ProceduralFx.BLOCK_CATEGORIES[k]]
-		var c: Vector2 = cells[k] * (cell * 0.55)
-		var h: float = cell * 0.5
+		b.color = (BlockStyles.CATEGORY_FILL[ProceduralFx.BLOCK_CATEGORIES[k]] as Color).lerp(LowPolyPalette.WHITE_SOFT, 0.30)
+		var c: Vector2 = cells[k] * (cell * 0.52)
+		var h: float = cell * 0.40
 		b.add_fan_facing(PackedVector3Array([Vector3(c.x - h, y + 0.008, c.y - h), Vector3(c.x + h, y + 0.008, c.y - h),
 				Vector3(c.x + h, y + 0.008, c.y + h), Vector3(c.x - h, y + 0.008, c.y + h)]), Vector3.UP)
 	return b

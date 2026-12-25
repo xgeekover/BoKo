@@ -91,14 +91,18 @@ func place() -> void:
 		return
 	var view: Vector2 = get_parent_control().size if get_parent_control() != null else get_viewport_rect().size
 	var room: float = minf(WIDTH_MAX, view.x - 2.0 * CalmPlace.EDGE)
-	_text.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var want: float = _panel.get_combined_minimum_size().x
-	if want > room:
-		var others: float = want - _text.get_combined_minimum_size().x
-		_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_text.size.x = room - others                     # 줄바꿈 높이는 글 폭을 정한 뒤에 나온다
-		_text.update_minimum_size()
+	# (BUG-0151) 줄바꿈을 껐다 켜며 라벨에게 묻지 않는다 — 라벨의 최소 크기는 한 박자 늦게 바뀌어, 긴 글의 상자가 49 px로 셈되거나 높이가 한 줄로 남았다
+	_text.update_minimum_size()
+	var others: float = _panel.get_combined_minimum_size().x - _text.get_combined_minimum_size().x      # 여백 · 아이콘 · 단추
+	var want: float = _line_width() + others
+	var folds: bool = want > room
+	var mode: TextServer.AutowrapMode = TextServer.AUTOWRAP_WORD_SMART if folds else TextServer.AUTOWRAP_OFF
+	if _text.autowrap_mode != mode:
+		_text.autowrap_mode = mode
+	if folds:
 		want = room
+		_text.size.x = room - others                     # 줄바꿈 높이는 글 폭을 정한 뒤에 나온다(다음 틀에 한 번 더 — _place_soon)
+	_text.update_minimum_size()
 	size = Vector2(want, HEIGHT_MIN)
 	size.y = maxf(HEIGHT_MIN, _panel.get_combined_minimum_size().y)
 	var root: Control = _avoid.call() as Control if _avoid.is_valid() else null
@@ -106,6 +110,12 @@ func place() -> void:
 	if root != null and root.has_method(&"get_toast_spots"):          # 화면이 정한 빈 곳(월드맵 = 카드 위 하늘)
 		spots = root.call(&"get_toast_spots", size) as PackedVector2Array
 	position = CalmPlace.pick(view, size, CalmPlace.obstacles(root, view), spots)
+
+
+## 글을 한 줄로 썼을 때의 폭(글꼴에 바로 묻는다)
+func _line_width() -> float:
+	var px: int = _text.get_theme_font_size(&"font_size")
+	return ceilf(_text.get_theme_font(&"font").get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 1.0
 
 
 func get_icon() -> TextureRect:

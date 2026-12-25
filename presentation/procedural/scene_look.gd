@@ -12,6 +12,7 @@ const SUN_ENERGY: float = 0.86
 const SUN_DIRECTION: Vector3 = Vector3(0.52, -0.74, -0.42)     # 카메라(남쪽)에서 볼 때 왼쪽 뒤 위에서 — 보이는 면에 명암이 갈린다
 const AMBIENT_ENERGY: float = 0.60
 const AMBIENT_SKY: float = 0.42                                 # 주변광에 하늘색을 섞는 비율
+const NIGHT_AMBIENT: float = 0.5                                # 밤하늘 월드는 그 비율을 이만큼만
 const DOME_RADIUS: float = 170.0
 const DOME_RADIAL: int = 32
 const NIGHT_LUMINANCE: float = 0.34                             # 천정이 이보다 어두우면 밤하늘(별)
@@ -57,8 +58,9 @@ static func root_shade(p: LowPolyPalette) -> Color:
 
 
 static func ambient_color(p: LowPolyPalette) -> Color:
-	var base: Color = Color.WHITE.lerp(p.sky_bottom, 0.35)
-	return base.lerp(Color(p.sky_top.r, p.sky_top.g, p.sky_top.b).lightened(0.45), AMBIENT_SKY)
+	var night: float = NIGHT_AMBIENT if is_night(p) else 1.0      # 밤하늘의 짙은 보라를 그대로 섞으면 그늘 · 얼굴 · 바닥 그림자가 모두 라벤더가 된다(7.6절 규칙 ②)
+	var base: Color = Color.WHITE.lerp(p.sky_bottom, 0.35 * night)
+	return base.lerp(Color(p.sky_top.r, p.sky_top.g, p.sky_top.b).lightened(0.45), AMBIENT_SKY * night)
 
 
 static func make_environment(p: LowPolyPalette, background: Color) -> Environment:
