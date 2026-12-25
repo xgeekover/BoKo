@@ -53,3 +53,4 @@
 
 - 개정(2026-11-28, I1 통합 — 결정 유지): CharacterRig 소켓에 **`face`** 추가(`head`·`back`·`hand_r`·`face` — 안경 같은 얼굴 장식, GAME_DESIGN DM-GD-09). 꾸미기 `visual.socket`(선택)으로 고른다(DATA_MODEL §11.2).
 - 개정(2026-11-28): 퍼즐 3D는 CodingEditorScreen 안 **SubViewport(`own_world_3d=true`)** 에 그린다(D-037, ADR-0020) — 퍼즐 조명·환경은 메뉴·허브와 분리되고, Compatibility에서 그 조명·그림자·발밑 화살표(`no_depth_test`)를 Phase 3 첫 주에 확인한다. 구름 발판 표현 키 `core.visual.timed_platform`(D-031). 리그 코드는 배치 방식과 무관하다.
+- 개정(2026-12-25, ADR-0030 — D-193): 결정 1의 "플랫 셰이딩"은 땅 · 나무 · 건물 · 판에만. 캐릭터와 꾸미기는 매끈한 법선. 빛 · 하늘 · 구운 명암 = ADR-0030.

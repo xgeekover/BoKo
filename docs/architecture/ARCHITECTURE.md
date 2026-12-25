@@ -818,6 +818,7 @@ extends RefCounted
 @abstract func get_user_args() -> PackedStringArray     # 명령줄 "--" 뒤 인수
 @abstract func apply_display(window_mode: StringName, vsync: bool, max_fps: int) -> void
 @abstract func get_user_data_dir_display() -> String    # 보호자 안내용(저장 위치 표시 — 글자만, 링크·파일 관리자 열기 없음)
+func get_refresh_rate() -> float: ...                    # (Core 0.5.0 — D-194) 모니터 주사율(Hz), 모르면 0
 @abstract func get_screen_scale() -> float              # HiDPI 배율(macOS Retina 2.0 등, 그 밖 1.0) — UI 배율 보정 판단용(ADR-0025, U-AR-16). v0.4
 @abstract func get_memory_usage_bytes() -> int          # 성능 표시(원문 §10 CPU/GPU 모니터링 보조)
 @abstract func request_quit(exit_code: int) -> void
