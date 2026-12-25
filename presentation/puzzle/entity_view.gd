@@ -10,7 +10,7 @@ extends Node3D
 ##   RigFactory.set_npc_looks)를 따른다. 표가 없거나 그 NPC가 없으면 예전처럼 NPC_RIG_KEY 기본 모습 ·
 ## 수집형 present → 집으면(collected) 위로 떠오르며 작아져 사라짐. **(P4-FP CR-FH-1 — Queen D-088) 보석**은 둥지(덤불·받침대 — P4-FH RB-14 ·
 ##   GAME_DESIGN R2-013)에 박힌 결정 + 손 말풍선이라, 주우면 **결정과 손 말풍선(들어 올리는 몫 `GemLift`)만** 날아가고 둥지(`piece_gem`)는 칸에 남는다.
-##   생성기(LowPolyPuzzle.piece_gem — FH)는 한 메시라 여기서 정점 색으로 나눈다(결정 = GEM_COLOR 두 색 · 말풍선 = HAND_CUE 세 색 · 나머지 = 둥지) —
+##   생성기(LowPolyPuzzle.piece_gem — FH)는 한 메시라 여기서 생성기가 넣은 차례로 나눈다(gem_parts — 날아가는 몫 · 둥지) —
 ##   나눌 수 없으면(생성기가 바뀜) 예전처럼 통째로(시험 test_fp_gem_collect가 잡는다).
 ## 시간: 상태 바꾸기 트윈은 BoardPresenter가 준 Tween 안에 넣는다(한 명령 = Tween 하나, LIM-T6 안 — BoardPresenter 계획표).
 ## (P3-J — 움직임 줄이기 reduce_motion, UX-R20·UI_UX_SPEC §6.15·§7.7 · R-β B6) 구름 부풂·흩어짐 = 박자 시작에 즉시 바뀜, 상태 튐(1.15배)·
@@ -27,12 +27,17 @@ extends Node3D
 const COLLECTIBLES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"fuel_cell"]
 const LEVER_OFF_DEG: float = -30.0
 const LEVER_ON_DEG: float = 30.0
+## (D-193) 발밑 그늘 반지름(BoardPresenter가 MultiMesh 하나로 그린다)
+const BLOBS: Dictionary = {&"gem": 0.42, &"coin": 0.27, &"key": 0.27, &"package": 0.33, &"fuel_cell": 0.25, &"switch": 0.38, &"door": 0.48,
+		&"obstacle": 0.48, &"device": 0.44}
 const DOOR_OPEN_DEG: float = -100.0
 const GONE_SCALE: float = 0.05
-## (P8-H) 곧 사라질 구름: 구름 메시의 덩어리 수(LowPolyProps.cloud) · 덩어리마다 줄이는 비율 · 덩어리 사이를 벌리는 비율
+## (P8-H) 곧 사라질 구름: 구름 메시의 봉우리 수(LowPolyProps.cloud — LowPolySky.puff_cluster) · 갈라진 뭉치 하나의 폭(구름 폭에 대해 — 셋이 떨어지려면 < 1/3)
 const CLOUD_BLOBS: int = 4
-const CLOUD_THIN_SHRINK: float = 0.54
-const CLOUD_THIN_SPREAD: float = 1.05
+const CLOUD_THIN_PUFF: float = 0.295
+## (D-193) 구름 발판의 크기와 자리: 칸을 거의 채우고 봉우리가 살짝 솟는다(보코 발이 폭신하게 묻힌다)
+const CLOUD_SCALE: Vector3 = Vector3(0.53, 0.46, 1.0)
+const CLOUD_AT: Vector3 = Vector3(0.0, -0.15, 0.0)
 ## (P5-I0 CR-C4-7) 장치·컨베이어 등 모양: 종류 → {on: [자리, 크기], off: [자리, 크기], ring: 빛 고리 바깥 반지름}. 자리·크기 = 등 노드(_lamp)
 const LAMP_SHAPES: Dictionary = {
 	&"device": {"on": [Vector3(0.0, 0.56, 0.0), Vector3(1.4, 1.4, 1.4)], "off": [Vector3(0.0, 0.55, 0.0), Vector3(1.0, 0.35, 1.0)],
@@ -90,8 +95,10 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 	_body = Node3D.new()
 	_body.name = "Body"
 	add_child(_body)
-	_lamp_on = _flat_material(LowPolyPuzzle.DEVICE_LAMP, true)
-	_lamp_off = _flat_material(LowPolyPuzzle.DEVICE_LAMP.darkened(0.6), false)
+	_lamp_on = _flat_material(Color.WHITE, true)
+	_lamp_on.vertex_color_use_as_albedo = true                      # 빛깔은 등 메시의 정점 색(밑 주황 → 꼭대기 흰빛)
+	_lamp_on.vertex_color_is_srgb = true
+	_lamp_off = _flat_material(LowPolyPuzzle.DEVICE_LAMP_OFF, false)
 	var primary: StringName = primary_generator(entity_type, params)
 	match entity_type:
 		&"gem":
@@ -147,8 +154,8 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 			_body.add_child(_lamp_ring)
 		&"timed_platform":
 			_cloud = _mesh(_body, library, primary)
-			_cloud.scale = Vector3(0.42, 0.28, 0.42)
-			_cloud.position = Vector3(0.0, -0.34, 0.0)
+			_cloud.scale = CLOUD_SCALE
+			_cloud.position = CLOUD_AT
 			_cloud_thick = _cloud.mesh as ArrayMesh
 			_cloud_thin = thin_cloud_mesh(_cloud_thick)
 		_:
@@ -242,8 +249,8 @@ func _show_cloud(thin: bool) -> void:
 	_cloud.mesh = _cloud_thin if thin else _cloud_thick
 
 
-## (P8-H) 갈라진 구름 = 구름 메시의 덩어리마다 자기 가운데로 줄이고 서로 조금 벌린 것(같은 재질 · 같은 정점 수). 덩어리로 나눌 수 없으면(생성기가 바뀜)
-## 통째로 줄인다. 같은 메시(라이브러리 캐시)는 한 번만 만든다(메시 메타 — gem_parts와 같은 꼴)
+## (P8-H) 갈라진 구름 = 구름 메시의 봉우리(CLOUD_BLOBS개, x를 따라 늘어선다)를 줄여 **서로 떨어진 뭉치 셋**으로 모은 것(가운데 둘은 한 뭉치 — 같은 재질 ·
+## 같은 정점 수). 봉우리로 나눌 수 없으면(생성기가 바뀜) 통째로 줄인다. 같은 메시(라이브러리 캐시)는 한 번만 만든다(메시 메타 — gem_parts와 같은 꼴)
 static func thin_cloud_mesh(mesh: ArrayMesh) -> ArrayMesh:
 	if mesh == null or mesh.get_surface_count() != 1:
 		return mesh
@@ -254,13 +261,21 @@ static func thin_cloud_mesh(mesh: ArrayMesh) -> ArrayMesh:
 	var split: bool = arrays[Mesh.ARRAY_INDEX] == null and pos.size() % (CLOUD_BLOBS * 3) == 0
 	var blobs: int = CLOUD_BLOBS if split else 1
 	var n: int = int(float(pos.size()) / float(blobs))
+	var box: AABB = mesh.get_aabb()
+	var puff: float = box.size.x * 0.5 * CLOUD_THIN_PUFF                               # 뭉치 하나의 반폭
 	for b: int in range(blobs):
 		var center := Vector3.ZERO
+		var half: float = 0.01
 		for i: int in range(n):
 			center += pos[b * n + i]
 		center /= float(maxi(1, n))
 		for i: int in range(n):
-			pos[b * n + i] = center * CLOUD_THIN_SPREAD + (pos[b * n + i] - center) * CLOUD_THIN_SHRINK
+			half = maxf(half, absf(pos[b * n + i].x - center.x))
+		var shrink := Vector3(minf(1.0, puff / half), 0.66, 0.80)                      # 옆으로만 많이 줄인다 — 셋으로 갈라져도 디딜 만한 크기
+		var group: float = 0.0 if b == 1 or b == 2 or blobs == 1 else (-1.0 if b == 0 else 1.0)
+		var at := Vector3(box.get_center().x + group * box.size.x * 0.5 * (1.0 - CLOUD_THIN_PUFF), center.y, center.z)
+		for i: int in range(n):
+			pos[b * n + i] = at + (pos[b * n + i] - center) * shrink
 	arrays[Mesh.ARRAY_VERTEX] = pos
 	var thin := ArrayMesh.new()
 	thin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -273,6 +288,13 @@ static func thin_cloud_mesh(mesh: ArrayMesh) -> ArrayMesh:
 func set_fog_hidden(on: bool) -> void:
 	fog_hidden = on
 	visible = not on and not (COLLECTIBLES.has(entity_type) and collected and _lift == null)
+
+
+## (D-193) 지금 그릴 발밑 그늘의 반지름(m — 0 = 없음): 안개에 숨었거나 주웠으면 없다. 구름 · 다리는 구멍 위에 떠 있고, NPC는 리그가 제 그늘을 가진다
+func blob_radius() -> float:
+	if not visible:
+		return 0.0
+	return float(BLOBS.get(entity_type, 0.0))
 
 
 ## 상태 바꾸기 애니메이션을 tw 안(평행 모드)에 delay부터 duration 동안 넣는다. 끝 모습 = apply_state(new_state)와 같다
@@ -449,7 +471,7 @@ func _make_lamp_ring(outer: float) -> MeshInstance3D:
 	mi.scale = Vector3(1.0, 0.35, 1.0)
 	var on_shape: Array = lamp_shape(entity_type, true)
 	mi.position = (on_shape[0] as Vector3) + Vector3(0.0, 0.01, 0.0)       # 등 밑동 둘레(몸 윗면 바로 위)
-	mi.material_override = _lamp_on
+	mi.material_override = _flat_material(LowPolyPuzzle.DEVICE_LAMP, true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visible = false
 	return mi
@@ -472,7 +494,7 @@ func _default_state() -> String:
 	return "present"
 
 
-## (CR-FH-1) 보석 = 둥지 메시(이름 = 생성기 `piece_gem`) + GemLift(결정 · 손 말풍선 메시). 나눌 수 없으면 통째 한 메시(예전)
+## (CR-FH-1) 보석 = 둥지 메시(이름 = 생성기 `piece_gem`) + GemLift(결정 + 손 말풍선 — 메시 하나). 나눌 수 없으면 통째 한 메시(예전)
 func _build_gem(library: ProceduralAssetLibrary, generator: StringName) -> void:
 	var parts: Dictionary = gem_parts(library.build_mesh(generator))
 	if parts.is_empty():
@@ -485,16 +507,15 @@ func _build_gem(library: ProceduralAssetLibrary, generator: StringName) -> void:
 	_lift = Node3D.new()
 	_lift.name = "GemLift"
 	_body.add_child(_lift)
-	for key: String in ["crystal", "cue"]:
-		if parts[key] != null:
-			var mi := MeshInstance3D.new()
-			mi.name = "Gem" + key.capitalize()
-			mi.mesh = parts[key]
-			_lift.add_child(mi)
+	var mi := MeshInstance3D.new()
+	mi.name = "GemSign"
+	mi.mesh = parts["lift"]
+	_lift.add_child(mi)
 
 
-## 보석 메시(LowPolyPuzzle.piece_gem — 한 표면, 색인 없는 삼각형, 정점 색)를 정점 색으로 셋으로: {crystal, cue, nest}(ArrayMesh — 같은 재질).
-## 결정 = GEM_COLOR · GEM_COLOR.darkened(0.2) · 손 말풍선 = HAND_CUE_EDGE·BUBBLE·HAND · 그 밖 = 둥지. 결정이나 둥지가 비면 {}(나누지 않음).
+## 보석 메시(LowPolyPuzzle.piece_gem — 한 표면, 색인 없는 삼각형)를 둘로: {lift(결정 + 손 말풍선 — 주우면 날아가는 몫), nest(둥지)}(ArrayMesh — 같은 재질).
+## 생성기가 넣은 차례(앞 = 결정 · 뒤 = 말풍선 · 사이 = 둥지)로 나눈다 — (D-193) 구운 빛이 정점 색을 바꾸므로 색으로는 나누지 않는다. 날아가는 몫은 표지라 굽지 않은
+## 제 색으로 다시 만들고, 메시 하나로 묶는다(draw call 하나). 앞 · 뒤 정점 자리가 그 부품과 다르면(생성기가 바뀜) {}(나누지 않음).
 ## 같은 메시(라이브러리 캐시)는 한 번만 나눈다(메시 메타에 둔다)
 static func gem_parts(mesh: ArrayMesh) -> Dictionary:
 	if mesh == null or mesh.get_surface_count() != 1:
@@ -503,52 +524,28 @@ static func gem_parts(mesh: ArrayMesh) -> Dictionary:
 		return mesh.get_meta(&"gem_parts")
 	var arrays: Array = mesh.surface_get_arrays(0)
 	var idx: Variant = arrays[Mesh.ARRAY_INDEX]
-	if (idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty()) or not (arrays[Mesh.ARRAY_COLOR] is PackedColorArray):
+	if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
 		return {}
 	var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var nor: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var col: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	var crystal_cols: Array[Color] = [LowPolyPuzzle.GEM_COLOR, LowPolyPuzzle.GEM_COLOR.darkened(0.2)]
-	var cue_cols: Array[Color] = [LowPolyPuzzle.HAND_CUE_EDGE, LowPolyPuzzle.HAND_CUE_BUBBLE, LowPolyPuzzle.HAND_CUE_HAND]
-	var tris: Dictionary = {"crystal": [] as Array[int], "cue": [] as Array[int], "nest": [] as Array[int]}   # 부분 → 삼각형 번호
-	for t: int in range(int(pos.size() / 3.0)):
-		var c: Color = col[t * 3]
-		var key: String = "crystal" if _color_in(c, crystal_cols) else ("cue" if _color_in(c, cue_cols) else "nest")
-		(tris[key] as Array[int]).append(t)
-	if (tris["crystal"] as Array[int]).is_empty() or (tris["nest"] as Array[int]).is_empty():
+	var top: LowPolyMeshBuilder = LowPolyPuzzle.gem_crystal()
+	var from: int = top.vertex_count()
+	top.append_builder(LowPolyPuzzle.gem_cue())
+	var to: int = pos.size() - (top.vertex_count() - from)
+	var lift: ArrayMesh = top.commit(mesh.surface_get_material(0))
+	var ends: PackedVector3Array = lift.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if to <= from or pos.slice(0, from) != ends.slice(0, from) or pos.slice(to) != ends.slice(from):
 		return {}
-	var parts: Dictionary = {}
-	for key2: String in ["crystal", "cue", "nest"]:
-		var list: Array[int] = tris[key2]
-		if list.is_empty():
-			parts[key2] = null
-			continue
-		var p2 := PackedVector3Array()
-		var n2 := PackedVector3Array()
-		var c2 := PackedColorArray()
-		for t2: int in list:
-			for k: int in range(3):
-				p2.append(pos[t2 * 3 + k])
-				n2.append(nor[t2 * 3 + k])
-				c2.append(col[t2 * 3 + k])
-		var a: Array = []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = p2
-		a[Mesh.ARRAY_NORMAL] = n2
-		a[Mesh.ARRAY_COLOR] = c2
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		m.surface_set_material(0, mesh.surface_get_material(0))
-		parts[key2] = m
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = pos.slice(from, to)
+	a[Mesh.ARRAY_NORMAL] = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).slice(from, to)
+	a[Mesh.ARRAY_COLOR] = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).slice(from, to)
+	var nest := ArrayMesh.new()
+	nest.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	nest.surface_set_material(0, mesh.surface_get_material(0))
+	var parts: Dictionary = {"lift": lift, "nest": nest}
 	mesh.set_meta(&"gem_parts", parts)
 	return parts
-
-
-static func _color_in(c: Color, colors: Array[Color]) -> bool:
-	for s2: Color in colors:
-		if absf(c.r - s2.r) < 0.004 and absf(c.g - s2.g) < 0.004 and absf(c.b - s2.b) < 0.004:
-			return true
-	return false
 
 
 func _mesh(parent: Node3D, library: ProceduralAssetLibrary, generator: StringName) -> MeshInstance3D:

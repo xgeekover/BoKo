@@ -61,7 +61,9 @@ func build_markers(library: ProceduralAssetLibrary, accent: Color) -> void:
 	_arrow_material.no_depth_test = true
 	_arrow_material.render_priority = ARROW_PRIORITY
 	_arrow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_arrow_material.albedo_color = Color(accent.r, accent.g, accent.b, ARROW_ALPHA)
+	_arrow_material.albedo_color = Color(accent.lerp(Color.WHITE, 0.22), ARROW_ALPHA)
+	_arrow_material.vertex_color_use_as_albedo = true               # (D-193) 짙은 테(piece_arrow의 정점 색) — 밝은 타일 위에서도 읽힌다
+	_arrow_material.vertex_color_is_srgb = true
 	_arrow = MeshInstance3D.new()
 	_arrow.name = "FacingArrow"
 	_arrow.mesh = library.build_mesh(&"piece_arrow")

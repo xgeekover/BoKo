@@ -4,7 +4,7 @@ extends Node3D
 ## 움직이지 않는다: 이 노드와 그 아래는 처리를 끄고(코인 돌기 · 보코 숨쉬기 · 두리번 없음), 그림은 판이 바뀔 때만 부르는 쪽이 한 번 그린다.
 ## 접힌 다리는 게임에서 그리지 않는다(뜻한 연출) → 여기서는 펴진 모습을 반투명으로 그린다(STUDIO.md 1절).
 
-const GHOST_ALPHA: float = 0.42
+const GHOST_ALPHA: float = 0.55
 
 var _library: ProceduralAssetLibrary = null
 var _factory: RigFactory = null
@@ -14,13 +14,15 @@ var _camera: Camera3D = null
 var _ghost_material: StandardMaterial3D = null
 
 
-func setup(services: AppServices) -> void:
+## scenery = 판 둘레(BoardPresenter.scenery): 고치는 판 = 섬 뿌리만 · 조각 그림표 = 없음
+func setup(services: AppServices, scenery: StringName = &"plain") -> void:
 	process_mode = Node.PROCESS_MODE_DISABLED
 	_library = ProceduralAssetLibrary.new(LowPolyPalette.from_theme({}))     # 스튜디오 퍼즐(PuzzleStage — 섬 없음)과 같은 기본 팔레트
 	_factory = RigFactory.from_assets(services.assets, _library, services.logger)
 	_rig = _factory.create(PuzzleStage.BOKO_RIG_KEY)
 	LoadoutResolver.apply(_rig, services.progression)
 	_presenter = BoardPresenter.new()
+	_presenter.scenery = scenery
 	_presenter.set_reduce_motion(true)
 	add_child(_presenter)
 	_build_light()
@@ -75,7 +77,7 @@ func is_ghost(entity_id: String) -> bool:
 
 ## 판 뒤의 하늘 — 2D 틀도 같은 색을 칠한다
 func sky_color() -> Color:
-	return _library.palette.sky_top.lerp(_library.palette.sky_bottom, 0.5)
+	return SceneLook.flat_sky(_library.palette)
 
 
 func _ghost() -> StandardMaterial3D:
@@ -85,21 +87,9 @@ func _ghost() -> StandardMaterial3D:
 	return _ghost_material
 
 
-## 빛은 퍼즐 화면과 같은 값(그림자는 끔 — 칸이 또렷하게)
+## 빛은 퍼즐 화면과 같은 값(SceneLook — 그림자는 끔: 칸이 또렷하게)
 func _build_light() -> void:
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = sky_color()
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color.WHITE.lerp(_library.palette.sky_bottom, 0.35)
-	e.ambient_light_energy = PuzzleStage.AMBIENT_ENERGY
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var world := WorldEnvironment.new()
-	world.environment = e
+	world.environment = SceneLook.make_environment(_library.palette, sky_color())
 	add_child(world)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = PuzzleStage.SUN_COLOR
-	sun.light_energy = PuzzleStage.SUN_ENERGY
-	sun.basis = Basis.looking_at(PuzzleStage.SUN_DIRECTION, Vector3.UP)
-	sun.shadow_enabled = false
-	add_child(sun)
+	add_child(SceneLook.make_sun())

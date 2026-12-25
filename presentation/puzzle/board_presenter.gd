@@ -32,6 +32,10 @@ extends Node3D
 ## (P8-H — UI_UX_SPEC §6.15) 표현 박자 _tick = 즉시 배치면 스냅숏 tick, 명령 하나마다 +1(시뮬레이션과 같은 규칙 — SIM-G1, 모든 명령). 구름 발판의
 ##   "곧 사라짐" = 지금 박자에 있고 다음 박자에 없음(TimedPlatformRule.is_solid만 — 규칙을 다시 만들지 않는다). 그 명령 동안 구름이 갈라져 엷어진다
 ##   (EntityView.tween_vanish_soon — 메시만 바꿈, 재질·draw call 그대로).
+## (D-193 — 그림 다듬기) 판 둘레: Island(BoardIsland — 섬 뿌리 · 둘레 꾸밈, 메시 하나) · Shade(BoardShade — 층 그늘, 메시 하나) · Blobs(물건 발밑 그늘 — MultiMesh 하나).
+##   scenery = &"full"(퍼즐 · 카드 그림) | &"plain"(뿌리만 — 고치기 화면: 칸을 고르는 판이라 둘레를 비운다) | &"none"(조각 그림표). build 앞에 정한다.
+##   Shade · Blobs는 실시간 그림자가 없는 품질에서만 보인다(QualityPresets.BLOB_SHADOW_GROUP — 발밑 원형 그림자와 같은 규칙). 놀이 정보가 아니라 안개와 무관한
+##   모양만 그린다: 안개에 숨은 물건 · 깃발 · 주운 물건의 발밑 그늘은 그리지 않는다(자리가 새지 않게).
 ## (P8-H — BUG-0103) goal_cells(목표 번호) = 그 목표가 가리키는 칸(지금 남은 것만 · 안개에 숨은 것은 뺀다) — 목표 칩을 누르면 보드 위 표시가 쓴다.
 
 signal presentation_finished(generation: int, command_seq: int)
@@ -60,6 +64,11 @@ const SPEED_MIN: float = 0.5
 const SPEED_MAX: float = 3.0
 ## (P5-P) 안개 경계가 따라올 때 칸이 엷어지고 짙어지는 길이(UI_UX_SPEC §6.16 — 움직임 줄이기 = 즉시)
 const FOG_FADE_SEC: float = 0.2
+## (D-193) 깃대 발밑 그늘 [자리, 반지름]
+const FLAG_BLOB: Array = [Vector3(0.28, 0.0, 0.28), 0.20]
+
+## (D-193) 판 둘레를 얼마나 그리나: &"full" | &"plain" | &"none"
+var scenery: StringName = &"full"
 
 var _library: ProceduralAssetLibrary = null
 var _board_view: BoardView = null
@@ -90,6 +99,11 @@ var _tick: int = 0                    # (P8-H) 표현 박자(마지막으로 계
 var _clouds: Array[EntityView] = []   # (P8-H) 구름 발판만(박자마다 "곧 사라짐"을 본다)
 var _cloud_params: Dictionary = {}    # (P8-H) 엔티티 id → 배치 params(period · solid_ticks · phase — 빠진 값은 규칙의 기본값)
 var _goals: Array[Dictionary] = []    # (P8-H) 스테이지 goals.list 원본
+# (D-193) 판 둘레
+var _island: MeshInstance3D = null
+var _shade: MeshInstance3D = null
+var _blobs: MultiMeshInstance3D = null
+var _scenery_key: String = ""         # 지난번 섬을 만든 판(타일 · 높이 · 무늬 · 꾸밈) — 물건만 바뀌면 다시 만들지 않는다
 
 
 func _init() -> void:
@@ -102,6 +116,22 @@ func _init() -> void:
 	add_child(_entities_root)
 	_actor = ActorView.new()
 	add_child(_actor)
+	_island = _scenery_node(&"Island")
+	_shade = _scenery_node(&"Shade")
+	_shade.add_to_group(QualityPresets.BLOB_SHADOW_GROUP)
+	_blobs = MultiMeshInstance3D.new()
+	_blobs.name = "Blobs"
+	_blobs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_blobs.add_to_group(QualityPresets.BLOB_SHADOW_GROUP)
+	add_child(_blobs)
+
+
+func _scenery_node(node_name: StringName) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi
 
 
 ## stage = StageDefinition 원본(board·entities·actor), snapshot = 지금 보드(없으면 스테이지 시작 상태), rig = 보코 리그(주입).
@@ -130,6 +160,7 @@ func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, librar
 		if ev.entity_type == TimedPlatformRule.MECHANIC_ID:
 			_clouds.append(ev)
 			_cloud_params[ev.entity_id] = (p as Dictionary).get("params", {}) if (p as Dictionary).get("params", null) is Dictionary else {}
+	_build_scenery(BoardFog.radius_of(stage) > 0)
 	_actor.set_rig(rig)
 	_actor.build_markers(_library, _library.palette.accent)
 	_kill_fog_tween()                                         # (P5-P) 안개 = 스테이지 원본 presentation.fog_radius(0 = 없음 — 예전 그대로)
@@ -139,6 +170,55 @@ func build(stage: Dictionary, snapshot: BoardSnapshot, rig: CharacterRig, librar
 	if _fog_radius > 0:
 		_board_view.enable_fog(_fog_color())
 	sync_to(snapshot if snapshot != null and not snapshot.actor.is_empty() else start_snapshot(stage))   # 처음 자리 기준 안개도 여기서
+
+
+## (D-193) 섬 뿌리 · 층 그늘 · 발밑 그늘. 섬은 판(타일 · 높이)이 그대로면 다시 만들지 않는다. foggy = 안개 스테이지(둘레를 수수하게)
+func _build_scenery(foggy: bool) -> void:
+	var size: Vector2i = _board_view.get_board_size()
+	var key: PackedStringArray = PackedStringArray([str(size), String(scenery), str(foggy), String(_library.palette.tile_style), str(_library.get_instance_id())])
+	for z: int in range(size.y):
+		for x: int in range(size.x):
+			key.append("%s%d" % [_board_view.get_tile(Vector2i(x, z)), _board_view.get_height(Vector2i(x, z))])
+	var joined: String = "".join(key)
+	if joined != _scenery_key:
+		_scenery_key = joined
+		_island.mesh = BoardIsland.build_mesh(_board_view, _library, scenery == &"full", not foggy) if scenery != &"none" else null
+		_shade.mesh = BoardShade.static_mesh(_board_view, _library.palette)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BoardShade.blob_mesh(_library.palette)
+	mm.instance_count = _entities.size() + _board_view.get_goal_cells().size()
+	_blobs.multimesh = mm
+
+
+## 발밑 그늘을 지금 보이는 물건 · 깃발에 맞춘다(크기 0 = 없음)
+func _refresh_blobs() -> void:
+	var mm: MultiMesh = _blobs.multimesh
+	if mm == null:
+		return
+	var i: int = 0
+	for ev: EntityView in _entities.values():
+		_set_blob(mm, i, ev.position, ev.blob_radius())
+		i += 1
+	for cell: Vector2i in _board_view.get_goal_cells():
+		_set_blob(mm, i, _board_view.cell_top(cell) + (FLAG_BLOB[0] as Vector3), 0.0 if _board_view.is_goal_flag_hidden(cell) else float(FLAG_BLOB[1]))
+		i += 1
+
+
+static func _set_blob(mm: MultiMesh, i: int, at: Vector3, radius: float) -> void:
+	mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(radius, 1.0 if radius > 0.0 else 0.0, radius)), at + Vector3(0.0, BoardShade.LIFT * 1.5, 0.0)))
+
+
+func get_island() -> MeshInstance3D:
+	return _island
+
+
+func get_shade() -> MeshInstance3D:
+	return _shade
+
+
+func get_blobs() -> MultiMeshInstance3D:
+	return _blobs
 
 
 ## 스테이지 시작 상태(액터 start·엔티티 기본 상태, tick 0) — 세계가 아직 없을 때(시험·미리보기)
@@ -448,6 +528,7 @@ func sync_to(snapshot: BoardSnapshot) -> void:
 	for ev: EntityView in _clouds:
 		ev.set_vanish_soon(is_vanish_soon(ev.entity_id, _tick))
 	_update_fog(_cell, true)                                  # (P5-P) 즉시 배치 = 안개도 즉시(처음 자리로 = 시작 칸 기준)
+	_refresh_blobs()
 
 
 func set_speed(multiplier: float) -> void:
@@ -592,6 +673,7 @@ func _new_tween() -> Tween:
 ## 명령 연출 끝: 안개를 그 명령의 끝 칸 기준으로 다시(§6.16 "명령 연출이 끝날 때마다") → 완료 신호
 func _finish_command(generation: int, command_seq: int, tw: Tween, end_cell: Vector2i) -> void:
 	_update_fog(end_cell, false)
+	_refresh_blobs()
 	_finish(generation, command_seq, tw)
 
 
@@ -729,9 +811,11 @@ func set_fog_radius(radius: int) -> void:
 			if ev.fog_hidden:
 				ev.set_fog_hidden(false)
 		_set_fog_list([] as Array[Vector2i])
+		_refresh_blobs()
 		return
 	_board_view.enable_fog(_fog_color())
 	_update_fog(_cell, true)
+	_refresh_blobs()
 
 
 func get_fog_radius() -> int:
@@ -745,6 +829,7 @@ func set_fog_reveal(entity_ids: Array[StringName]) -> void:
 		_fog_reveal[String(id)] = true
 	if _fog_radius > 0:
 		_update_fog(_cell, true)
+		_refresh_blobs()
 
 
 ## 안개 안에서도 그리는 엔티티 id(이름 순)
