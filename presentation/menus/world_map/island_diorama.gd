@@ -42,7 +42,7 @@ const STYLE_ITEMS: Dictionary = {
 const SCATTER: Dictionary = {
 	&"grass": [[&"bush", 4, 1.0], [&"sunny", 5, 1.7], [&"bell_pink", 5, 1.7], [&"daisy", 4, 1.7], [&"tuft", 12, 1.6], [&"pebble", 4, 1.6]],
 	&"forest": [[&"fern", 7, 1.3], [&"toadstool", 7, 1.9], [&"glowcap", 5, 1.9], [&"bush", 3, 1.0], [&"tuft", 9, 1.6], [&"pebble", 3, 1.6]],
-	&"metal": [[&"bolt", 8, 1.7], [&"stripe", 2, 0.85], [&"grate", 1, 0.9], [&"tuft", 4, 1.3], [&"pebble", 4, 1.6]],
+	&"metal": [[&"bolt", 8, 1.7], [&"stripe", 2, 0.85], [&"hatch", 1, 0.9], [&"cone", 2, 1.3], [&"tuft", 4, 1.3], [&"pebble", 4, 1.6]],
 	&"space": [[&"crystal", 8, 1.75], [&"crater", 4, 0.95], [&"stardot", 9, 1.5], [&"pebble", 5, 1.8]],
 }
 const PLATED: Array[StringName] = [&"metal", &"space"]

@@ -134,3 +134,15 @@ func test_the_boko_spot_stays_clear() -> void:
 		for v: Vector3 in pos:
 			inside += int(v.y > 0.35 and Vector2(v.x, v.z).distance_to(spot) < 0.5)
 		assert_int(inside).override_failure_message("%s: %d vertices stand in Boko's spot" % [id, inside]).is_equal(0)
+
+
+## 월드맵 · 첫 화면이 이름으로 부르는 잔 꾸밈이 모두 실제로 있다(없는 이름 = 빈 메시 = 조용히 빠짐)
+func test_every_small_decor_named_by_the_menus_exists() -> void:
+	var kinds: Array[StringName] = []
+	for style: StringName in IslandDiorama.SCATTER:
+		for spec: Array in IslandDiorama.SCATTER[style]:
+			kinds.append(spec[0])
+	for it: Array in MenuIsland.PLANTS:
+		kinds.append(it[0])
+	for kind: StringName in kinds:
+		assert_int(LowPolyDecor.build(kind, LowPolyPalette.new()).triangle_count()).override_failure_message(String(kind)).is_greater(0)

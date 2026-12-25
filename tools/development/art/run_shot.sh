@@ -22,7 +22,7 @@ done
 GODOT_BIN="${GODOT_BIN:-$(command -v godot || echo /opt/homebrew/bin/godot)}"
 H="$OUT/home_$NAME"; rm -rf "$H"; mkdir -p "$H/Library/Application Support/Godot" "$H/.local/share" "$H/.config"
 PORT=$((20000 + RANDOM % 20000))
-python3 -I "$HERE/debug_sink.py" "$PORT" & SINK=$!
+python3 -I "$HERE/debug_sink.py" "$PORT" "$SIZE" & SINK=$!
 trap 'kill $SINK 2>/dev/null' EXIT
 sleep 0.4
 ( export HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config"

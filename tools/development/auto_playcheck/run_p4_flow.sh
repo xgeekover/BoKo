@@ -61,7 +61,7 @@ HOME_DIR="${HOME_DIR:-$OUT/home}"
 mkdir -p "$OUT" "$HOME_DIR/Library/Application Support/Godot" "$HOME_DIR/.local/share" "$HOME_DIR/.config"
 if [ "$HEADLESS" = "1" ]; then DISP=(--headless); else DISP=(--windowed --resolution "$SIZE"); fi
 if [ "$NO_WINDOW" = "1" ]; then
-  PORT=$((20000 + RANDOM % 20000)); python3 -I "$REPO/tools/development/art/debug_sink.py" "$PORT" & SINK=$!
+  PORT=$((20000 + RANDOM % 20000)); python3 -I "$REPO/tools/development/art/debug_sink.py" "$PORT" "$SIZE" & SINK=$!
   trap 'kill $SINK 2>/dev/null' EXIT; sleep 0.4
   DISP=(--display-driver embedded --embedded --remote-debug "tcp://127.0.0.1:$PORT" --rendering-driver opengl3 --rendering-method gl_compatibility
     --resolution "$SIZE" --audio-driver Dummy)

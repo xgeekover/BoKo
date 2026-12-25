@@ -25,8 +25,8 @@ const PLANTS: Array = [
 	[&"daisy", 0, Vector2(-1.62, 0.86), 1.70], [&"sunny", 0, Vector2(-1.02, 1.18), 1.55], [&"bell_pink", 0, Vector2(-2.10, 0.50), 1.70],
 	[&"bell_pink", 0, Vector2(2.72, 0.34), 1.55], [&"daisy", 0, Vector2(2.42, 0.86), 1.50], [&"sunny", 0, Vector2(2.90, -0.10), 1.45], [&"bell_pink", 0, Vector2(-0.98, -0.70), 1.5],
 	[&"tuft", 0, Vector2(-0.70, 1.02), 1.5], [&"tuft", 0, Vector2(-1.92, 1.12), 1.4], [&"tuft", 0, Vector2(1.86, 1.16), 1.4],
-	[&"tuft", 1, Vector2(-0.95, -0.78), 1.3], [&"tuft", 0, Vector2(2.62, 0.62), 1.3], [&"tuft", 0, Vector2(-0.35, -1.15), 1.4], [&"clover", 0, Vector2(-1.72, 0.45), 1.2],
-	[&"clover", 0, Vector2(1.72, 0.86), 1.1], [&"pebble", 1, Vector2(0.98, 1.02), 1.5],
+	[&"tuft", 1, Vector2(-0.95, -0.78), 1.3], [&"tuft", 0, Vector2(2.62, 0.62), 1.3], [&"tuft", 0, Vector2(-0.35, -1.15), 1.4], [&"hosta", 0, Vector2(-1.72, 0.45), 1.2],
+	[&"hosta", 0, Vector2(1.72, 0.86), 1.1], [&"pebble", 1, Vector2(0.98, 1.02), 1.5],
 ]
 ## 코딩 블록(블록 갈래 색 — 움직이기 파랑 · 반복 보라 · 행동 노랑): [가운데, 도는 각, 갈래, 화살표]
 const BLOCKS: Array = [[Vector3(1.42, 0.27, -0.12), 0.30, &"motion", true], [Vector3(2.02, 0.27, 0.14), -0.24, &"loop", false], [Vector3(1.68, 0.81, 0.0), 0.10, &"action", true]]
