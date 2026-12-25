@@ -835,17 +835,18 @@ static func piece_fuel_cell(_p: LowPolyPalette, _variant: int = 0) -> LowPolyMes
 
 # ---------------------------------------------------------------- 보코 방향 표시(GAME_DESIGN §3.2 D4·D5) — 재질은 BoardPresenter가 따로(맨 위)
 
-## 발밑 V자 화살표(앞 = −Z): 짙은 테 + 밝은 두 팔 — 재질 색(월드 accent)에 정점 색을 곱한다. 테가 있어 밝은 타일(별항구) 위에서도 또렷하다(D-193)
+## 앞 방향 화살표(앞 = −Z): 짙은 테 + 밝은 화살촉 — 재질 색(월드 accent)에 정점 색을 곱한다. 테가 있어 밝은 타일(별항구) 위에서도 또렷하다.
+## 자리 = 발밑이 아니라 **다음 칸으로 넘어가는 경계**(D-193): 보코가 등을 보일 때도 모자 위로 보이고, 다음 칸 가운데의 물건은 가리지 않는다
 static func piece_arrow(_p: LowPolyPalette, _variant: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	for layer: int in range(2):
 		b.color = ARROW_EDGE if layer == 0 else Color.WHITE
-		var g: float = 0.021 if layer == 0 else 0.0                                      # 테 두께
+		var g: float = 0.028 if layer == 0 else 0.0                                      # 테 두께
 		var y: float = 0.0 if layer == 0 else 0.003
-		var tip := Vector3(0.0, y, -0.42 - g * 1.4)
-		var neck := Vector3(0.0, y, -0.29 + g * 1.4)
+		var tip := Vector3(0.0, y, -0.90 - g * 1.5)
+		var notch := Vector3(0.0, y, -0.68 + g)
 		for s: float in [1.0, -1.0]:
-			b.add_fan_facing(PackedVector3Array([tip, Vector3((0.31 + g) * s, y, -0.14 - g * 0.2), Vector3((0.22 + g * 0.3) * s, y, -0.05 + g * 1.1), neck]), Vector3.UP)
+			b.add_triangle_facing(tip, Vector3((0.25 + g * 1.4) * s, y, -0.60 + g), notch, Vector3.UP)
 	return b
 
 

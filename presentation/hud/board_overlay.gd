@@ -508,17 +508,18 @@ func banner_key() -> String:
 
 
 ## (P8-J — §6.11-3) 성공 말풍선: line_key = 스테이지 success_key, 말하는 이 = NPC 이름 키 + 몸 색(빈 키 = 보코). 말이 없거나 이 언어에 문장이 없으면 예전 배너
-func show_success(line_key: String, npc_name_key: String = "", npc_color: Color = Color.WHITE) -> void:
+func show_success(line_key: String, npc_name_key: String = "", npc_color: Color = Color.WHITE, npc: NpcDefinition = null) -> void:
 	if line_key.is_empty() or tr(line_key) == line_key:
 		show_banner(SUCCESS_BANNER_KEY)
 		return
 	_hide_warning()
 	_hide_banners()
-	var npc: bool = not npc_name_key.is_empty()
-	_success_face.visible = not npc
-	_success_badge.visible = npc
+	var friend: bool = not npc_name_key.is_empty()
+	_success_face.visible = not friend
+	_success_badge.visible = friend
 	_success_badge.set_color(npc_color)
-	_success_name.set_key(npc_name_key if npc else BOKO_NAME_KEY, {})
+	_success_badge.set_npc(npc, _services)
+	_success_name.set_key(npc_name_key if friend else BOKO_NAME_KEY, {})
 	_success_text.set_key(line_key, {})
 	success_bubble.visible = true
 	_layout()
@@ -626,6 +627,12 @@ func show_together_offer(npc_name_key: String, body_color: Color) -> void:
 		unfold_failure()
 	_together_chip_on = false
 	_layout()
+
+
+## (D-193) 함께 풀기 친구의 3D 초상을 쓸 자리들(힌트 카드 머리 · 실패 패널 · 🤝 칩). null = 몸 색 원
+func set_together_npc(npc: NpcDefinition) -> void:
+	for face: HintCard.NpcBadge in [hint_card.badge(), failure_panel.together_face(), _together_chip_face]:
+		face.set_npc(npc, _services)
 
 
 ## 힌트 카드 머리 = 그 NPC(이름 · 몸 색 얼굴). 빈 키 = 기본 안내 얼굴
@@ -992,7 +999,7 @@ func show_npc_line(entity_id: String, line_key: String) -> void:
 		return
 	var def: NpcDefinition = _services.worlds.get_npc(npc.npc_id) if _services != null and _services.worlds != null and npc.npc_id != &"" else null
 	var look: Variant = def.to_dict().get("appearance", null) if def != null else null
-	npc_bubble.say(line_key, def.name_key if def != null else "", HintCard.body_color_of((look as Dictionary).get("body_color", null) if look is Dictionary else null))
+	npc_bubble.say(line_key, def.name_key if def != null else "", HintCard.body_color_of((look as Dictionary).get("body_color", null) if look is Dictionary else null), def, _services)
 	_npc_cell = npc.cell
 	_npc_asks = line_key != BoardSimulation.NPC_THANKS_KEY
 	_npc_on = true

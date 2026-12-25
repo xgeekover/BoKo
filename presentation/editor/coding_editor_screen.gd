@@ -910,6 +910,7 @@ func _after_terminal_failure() -> void:
 	if npc == null or _hints.is_empty():
 		return
 	var overlay: BoardOverlay = board_frame.get_overlay()
+	overlay.set_together_npc(npc)
 	if _together_on:
 		if _hint_level >= _hints.size():
 			overlay.show_together_last(npc.name_key, _npc_color(npc))
@@ -931,6 +932,7 @@ func _on_together_accepted() -> void:
 	_together_on = true
 	_together_offered = true
 	var overlay: BoardOverlay = board_frame.get_overlay()
+	overlay.set_together_npc(npc)
 	overlay.set_hint_presenter(npc.name_key, _npc_color(npc))
 	overlay.set_together_active(true)
 	_on_hint()
@@ -1207,7 +1209,7 @@ func show_success_line() -> void:
 	if npc == null:
 		overlay.show_success(line)
 	else:
-		overlay.show_success(line, npc.name_key, _npc_color(npc))
+		overlay.show_success(line, npc.name_key, _npc_color(npc), npc)
 
 
 ## 성공 말을 하는 이(§6.11 "보코/NPC"): 그 스테이지 미션을 준 NPC. null = 보코 — 미션이 없거나, 말 속에 그 NPC 이름이 나올 때("바우가 엄지척" — 바우가

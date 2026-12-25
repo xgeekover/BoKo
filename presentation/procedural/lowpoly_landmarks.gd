@@ -344,7 +344,7 @@ static func boko_statue(p: LowPolyPalette, _variant: int = 0) -> LowPolyMeshBuil
 	var off: float = PI / 8.0
 	b.color = p.rock().lightened(0.10)
 	b.add_cylinder(0.78, 0.74, 0.16, 8, Vector3.ZERO, false, true, off)
-	LowPolyKit.masonry(b, 8, off, 0.62, 0.57, 0.16, 0.94, 3, 1, _stones(p), p.rock_dark(), rng, 0.025, 0.014)
+	LowPolyKit.masonry(b, 8, off, 0.62, 0.57, 0.16, 0.94, 2, 1, _stones(p), p.rock_dark(), rng, 0.025, 0.014)
 	b.color = p.rock().lightened(0.26)
 	b.add_cylinder(0.68, 0.66, 0.11, 8, Vector3(0.0, 0.94, 0.0), true, true, off)
 	b.transform = LowPolyKit.on_wall(0.0, 0.565, 0.58)

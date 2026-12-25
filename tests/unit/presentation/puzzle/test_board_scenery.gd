@@ -236,3 +236,27 @@ static func _covers(pts: PackedVector3Array, at: Vector2) -> bool:
 		if Geometry2D.point_is_inside_triangle(at, Vector2(pts[t].x, pts[t].z), Vector2(pts[t + 1].x, pts[t + 1].z), Vector2(pts[t + 2].x, pts[t + 2].z)):
 			return true
 	return false
+
+
+## (D-193) 앞 방향 화살표: 다음 칸 경계에 있고(보코가 등을 보여도 모자 위로), 보코 몸 자리는 비켜 그린다 — 표시는 보코의 재질에만(타일과 함께 쓰는 재질에
+## 표시하면 화살표가 아예 사라진다)
+func test_facing_arrow_points_past_the_body_and_only_boko_is_marked() -> void:
+	var lib := ProceduralAssetLibrary.new()
+	var actor: ActorView = auto_free(ActorView.new())
+	add_child(actor)
+	actor.build_markers(lib, Color.YELLOW)
+	var rig: CharacterRig = RigFactory.new(func(_key: String) -> String: return "procedural:boko", lib).create(&"core.rig.boko")
+	actor.set_rig(rig)
+	var box: AABB = actor.get_arrow().mesh.get_aabb()
+	assert_float(box.position.z).is_between(-1.0, -0.8)
+	assert_float(box.end.z).is_less(-0.45)
+	var arrow: BaseMaterial3D = actor.get_arrow().material_override
+	assert_int(arrow.stencil_compare).is_equal(BaseMaterial3D.STENCIL_COMPARE_NOT_EQUAL)
+	assert_int(lib.material().stencil_mode).override_failure_message("the shared tile material is marked too").is_equal(BaseMaterial3D.STENCIL_MODE_DISABLED)
+	var marked: int = 0
+	for n: Node in rig.find_children("*", "MeshInstance3D", true, false):
+		var m: BaseMaterial3D = (n as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+		if m != null and m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+			assert_int(m.stencil_reference).override_failure_message(String(n.name)).is_equal(ActorView.BODY_STENCIL)
+			marked += 1
+	assert_int(marked).is_greater(8)

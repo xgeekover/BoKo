@@ -33,6 +33,8 @@ var speak_slot: SpeakSlot = null      # (P6-ED N-ED-08) 🔊 단추 자리(AX �
 class NpcBadge:
 	extends Control
 	var color: Color = Color.WHITE
+	var _npc_id: StringName = &""
+	var _portrait: PortraitView = null
 
 	func _init(px: float = 56.0) -> void:
 		name = "NpcFace"
@@ -43,9 +45,27 @@ class NpcBadge:
 		color = c
 		queue_redraw()
 
+	## (D-193) 그 친구의 3D 초상으로 채운다(대화 상자와 같은 PortraitView). npc가 없으면 몸 색 원 + 웃는 얼굴로 돌아간다
+	func set_npc(npc: NpcDefinition, services: AppServices) -> void:
+		var id: StringName = npc.npc_id if npc != null and services != null else &""
+		if id == _npc_id:
+			return
+		_npc_id = id
+		if _portrait != null:
+			_portrait.queue_free()
+			_portrait = null
+		if id != &"":
+			_portrait = PortraitView.create(services, npc, minf(custom_minimum_size.x, custom_minimum_size.y), color)
+			_portrait.set_anchors_preset(Control.PRESET_FULL_RECT)
+			add_child(_portrait)
+		queue_redraw()
+
+	func portrait() -> PortraitView:
+		return _portrait
+
 	func _draw() -> void:
 		var r: float = minf(size.x, size.y) * 0.5 - 2.0
-		if r <= 2.0:
+		if r <= 2.0 or _portrait != null:
 			return
 		var c: Vector2 = size * 0.5
 		var ink: Color = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감)
@@ -167,6 +187,11 @@ func set_presenter(npc_name_key: String, body_color: Color) -> void:
 	_badge.set_color(body_color)
 	_npc_name.visible = npc
 	_npc_name.set_key(npc_name_key, {})
+
+
+## (D-193) 머리 얼굴 = 그 친구의 3D 초상(없으면 몸 색 원)
+func badge() -> NpcBadge:
+	return _badge
 
 
 ## 지금 머리의 NPC 이름 키("" = 기본 안내 얼굴 — 시험·진단)

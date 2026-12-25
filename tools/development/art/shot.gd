@@ -1,8 +1,11 @@
 extends SceneTree
 ## 그림 찍기(그림 다듬기 — D-193): 진짜 셸을 부팅해 개발 인수로 연 화면을 여러 카메라에서 찍는다. 런처 run_shot.sh(창 없음).
 ##   --shot-out=<폴더> --shot-name=<이름> [--shot-quality=low|medium|high] [--shot-locale=ko|en] [--shot-wait=<초>] [--shot-ui=0](2D 숨김)
+##   [--shot-keys=ENTER,ENTER,…](찍기 전에 누를 키 — 0.6초 간격, 새 블록 카드 닫기 등)
 ##   [--shot-cams="game;x,y,z,tx,ty,tz[,fov];…"] (game = 게임 카메라 그대로 · 나머지 = 자리와 보는 곳) [--shot-size=1280x720]
 ## 그 밖 인수는 게임의 개발 인수(--only-module= · --start= · --unlock-all · --dev-solve …)로 그대로 간다. 게임 코드 · 저장은 고치지 않는다(격리 HOME).
+
+const KEYS: Dictionary = {"ENTER": KEY_ENTER, "ESCAPE": KEY_ESCAPE, "TAB": KEY_TAB, "SPACE": KEY_SPACE, "UP": KEY_UP, "DOWN": KEY_DOWN, "LEFT": KEY_LEFT, "RIGHT": KEY_RIGHT}
 
 var _opt: Dictionary = {}
 
@@ -25,6 +28,14 @@ func _run() -> void:
 	if services != null and _opt.has("locale"):
 		services.settings.set_locale(String(_opt["locale"]))
 	await create_timer(float(_opt.get("wait", "3"))).timeout
+	for key: String in String(_opt.get("keys", "")).split(",", false):
+		for down: bool in [true, false]:
+			var ev := InputEventKey.new()
+			ev.keycode = KEYS.get(key, KEY_NONE)
+			ev.physical_keycode = ev.keycode
+			ev.pressed = down
+			root.push_input(ev)
+		await create_timer(0.6).timeout
 	if _opt.get("ui", "1") == "0":
 		for n: Node in root.find_children("*", "CanvasLayer", true, false):
 			(n as CanvasLayer).visible = false
