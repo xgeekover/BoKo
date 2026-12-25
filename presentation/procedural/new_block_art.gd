@@ -17,6 +17,7 @@ extends Control
 ##   이 노드 = 땅 칸 · 감지 벽 · 기다림/되풀이 점(찬 점 수가 바뀔 때만 다시) · 층(안쪽 자식 — 장면 좌표 `_scene` 아래) `_prop` = 보석 · 생각 블록 ·
 ##   말풍선(말풍선 = 크기, "?" = r > 8일 때 보임) · `_actor` = 보코(발바닥 = 원점, 눌림 = SQUASH_STEP 눈금으로 그리고 나머지는 크기) · `_pointer` = 방향 화살(돌림) ·
 ##   맨 위 `_top` = 액자 테두리 + 꼬리표(노드 좌표). 그리는 순서 · 장면 값(pose_at)은 그대로. 움직임 줄이기 = 그 자세 그대로 그린 한 장(변환 없음).
+## (D-193 검토) 오른쪽 위는 꼬리표 자리 — 횟수 점은 왼쪽 위, 말풍선 · 기다림 점은 보코 머리의 왼쪽 위, 보석은 꼬리표 아래까지만 떠오른다(전에는 꼬리표가 점을 가렸다. moving_rects).
 ##   다시 그리는 때: setup · 리본 글 · 움직임 줄이기 · 테마 · 크기 · 찬 점 수 · 층이 나타날 때뿐.
 
 const LOOP_SEC: float = 2.4
@@ -38,8 +39,8 @@ const GEM := Color("#3CC8E0")
 const FRAME_PX: float = 4.0
 const FRAME_RADIUS: float = 18.0
 const RIBBON_MIN_FONT: int = 22      # (CR-ED-7) 꼬리표 글 최소(테마 최소 글 크기 — UX-R09)
-const RIBBON_PAD: float = 10.0
-const RIBBON_INSET: float = 9.0      # 액자 모서리에서 안쪽으로
+const RIBBON_PAD: float = 8.0
+const RIBBON_INSET: float = 6.0      # 액자 모서리에서 안쪽으로
 const KINDS: Array[StringName] = [&"step", &"turn", &"jump", &"wait", &"interact", &"repeat", &"sense", &"think"]
 ## (P7-O1) 보코 눌림을 다시 그리는 눈금 — 눈금 사이는 크기 변환(눌림 동작 한 번에 다시 그림 ≤ 10번 · 모양 차이 ≤ 1 %)
 const SQUASH_STEP: float = 0.02
@@ -227,7 +228,6 @@ func _draw() -> void:
 	var sky: StyleBoxFlat = BlockView.box(BlockView.pal(self, &"paper") if hc else UiTokens.SKY_TOP.lerp(Color.WHITE, 0.55), Color.WHITE, FRAME_RADIUS, 0.0)
 	draw_style_box(sky, Rect2(Vector2.ZERO, size if size.x > 1.0 else ART_SIZE))
 	draw_set_transform_matrix(fit_transform(size))                     # 장면은 늘 ART_SIZE 좌표 — 노드 크기에 맞춰 같은 비율로 줄이고 가운데(fit_transform)
-	var s: Vector2 = ART_SIZE
 	var base: Vector2 = _base_point()
 	if not hc:
 		for puff: Array in [[62.0, 46.0, 15.0], [82.0, 40.0, 20.0], [104.0, 48.0, 14.0], [236.0, 76.0, 12.0], [252.0, 70.0, 16.0], [270.0, 77.0, 11.0]]:
@@ -245,14 +245,21 @@ func _draw() -> void:
 	match _kind:
 		&"wait":                                                        # 보코가 제자리(x · lift = 0) — 발 = 출발점
 			for i: int in range(3):
-				_dot(Vector2(start.x - 26.0 + 26.0 * float(i), start.y - BOKO_H - 34.0), _ink(), i < _dots_on)
+				_dot(_dot_at(i), _ink(), i < _dots_on)
 		&"repeat":
 			for i: int in range(3):
-				_dot(Vector2(s.x * 0.5 - 26.0 + 26.0 * float(i), 34.0), _chip, i < _dots_on)
+				_dot(_dot_at(i), _chip, i < _dots_on)
 		&"sense":
 			var wall := Rect2(start + Vector2(TILE_W - 40.0, -52.0), Vector2(44.0, 54.0))
 			draw_style_box(BlockView.box(ROCK, ROCK.darkened(0.2), 9.0, 7.0), wall)
 			draw_style_box(BlockView.box(ROCK_LIGHT, ROCK_LIGHT, 5.0, 0.0), Rect2(wall.position + Vector2(5.0, 5.0), Vector2(20.0, 12.0)))
+
+
+## 점 i의 자리(장면 좌표): 되풀이 = 왼쪽 위 하늘 · 기다림 = 보코 머리의 왼쪽 위
+func _dot_at(i: int) -> Vector2:
+	if _kind == &"repeat":
+		return Vector2(32.0 + 25.0 * float(i), 30.0)
+	return _start_point(_base_point()) + Vector2(-78.0 + 26.0 * float(i), -BOKO_H - 34.0)
 
 
 ## 찬 점 · 빈 점(모양이 다르다 — 찬 원 / 속이 흰 고리)
@@ -309,14 +316,14 @@ func _apply_pose() -> void:
 	match _kind:
 		&"interact":
 			_prop.visible = true
-			_prop.position = start + Vector2(TILE_W * 0.62, -TILE_H * 1.1 - prop * 52.0)
+			_prop.position = start + Vector2(TILE_W * 0.62, -TILE_H * 1.1 - prop * 46.0)
 		&"think":
 			_prop.visible = true
 			_prop.position = foot + Vector2(-24.0, -BOKO_H - 46.0 - 6.0 * prop)
 		&"sense":
 			var r: float = 15.0 * clampf(prop * 1.5, 0.0, 1.0)
 			_prop.visible = r > 0.5
-			_prop.position = foot + Vector2(BOKO_W * 0.42, -BOKO_H - 24.0)
+			_prop.position = foot + Vector2(2.0, -BOKO_H - 28.0)
 			_prop.scale = Vector2.ONE * maxf(r, 0.5) / 15.0
 			_mark.visible = r > 8.0                                      # 물음 모양은 말풍선이 어느 만큼 자란 뒤(예전 그대로)
 		_:
@@ -461,6 +468,27 @@ func ribbon_layout() -> Dictionary:
 			text_w = line.get_line_width()
 	var tag_size := Vector2(text_w + 2.0 * RIBBON_PAD, float(fs) + 10.0)
 	return {"font_size": fs, "tag": Rect2(Vector2(area.x - RIBBON_INSET - tag_size.x, RIBBON_INSET), tag_size), "text_width": text_w, "trimmed": trimmed, "line": line}
+
+
+## 한 바퀴 동안 점 · 소품 · 화살이 지나는 자리(노드 좌표 — 꼬리표와 겹치지 않는지 시험이 본다)
+func moving_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var k: Transform2D = fit_transform(size)
+	if _kind == &"repeat" or _kind == &"wait":
+		for i: int in range(3):
+			out.append(k * Rect2(_dot_at(i) - Vector2(9.0, 9.0), Vector2(18.0, 18.0)))
+	var keep: float = _phase
+	for step: int in range(24):
+		_phase = float(step) / 24.0
+		_apply_pose()
+		if _prop.visible:
+			var r: Rect2 = Rect2(0.0, 0.0, 48.0, 32.0) if _kind == &"think" else Rect2(-17.0, -17.0, 34.0, 34.0)
+			out.append(k * Rect2(_prop.position + r.position * _prop.scale, r.size * _prop.scale))
+		if _pointer.visible:
+			out.append(k * (Transform2D(_pointer.rotation, _pointer.position) * Rect2(-23.0, -19.0, 50.0, 38.0)))
+	_phase = keep
+	_apply_pose()
+	return out
 
 
 func _ink() -> Color:

@@ -225,7 +225,8 @@ func set_links(links: Array[Dictionary]) -> void:
 	queue_redraw()
 
 
-## 그릴 연결(그리기와 시험이 같은 값): 두 끝이 모두 보이는 것만 — {from_id, from_cell, to_id, to_cell}
+## 그릴 연결(그리기와 시험이 같은 값): 두 끝이 모두 보이는 것만 — {from_id, from_cell, to_id, to_cell}. (D-193 검토) 여러 칸짜리 다리(이어진 다리 칸들)는
+## 다리마다 화살 하나 — 스위치에 가장 가까운 칸으로(전에는 칸마다 그려 두 화살이 겹쳤다)
 func link_marks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for l: Dictionary in _links:
@@ -233,8 +234,32 @@ func link_marks() -> Array[Dictionary]:
 		var tc: Vector2i = l.get("to_cell", Vector2i(-1, -1))
 		if is_entity_fogged(String(l.get("from_id", "")), fc) or is_entity_fogged(String(l.get("to_id", "")), tc):
 			continue
-		out.append(l.duplicate())
+		var near: int = -1
+		for i: int in range(out.size()):
+			if _same_bridge(out[i], l):
+				near = i
+				break
+		if near < 0:
+			var mine: Dictionary = l.duplicate()
+			mine["span"] = [tc] as Array[Vector2i]
+			out.append(mine)
+			continue
+		(out[near]["span"] as Array[Vector2i]).append(tc)
+		if Vector2(tc - fc).length() < Vector2((out[near]["to_cell"] as Vector2i) - fc).length():
+			out[near]["to_id"] = l["to_id"]
+			out[near]["to_cell"] = tc
 	return out
+
+
+## l의 받는 칸이 이미 그릴 연결 drawn의 다리(span — 이어진 칸들)에 붙어 있는가
+static func _same_bridge(drawn: Dictionary, l: Dictionary) -> bool:
+	if String(l.get("to_type", "")) != "bridge" or String(drawn.get("to_type", "")) != "bridge" or drawn.get("from_id") != l.get("from_id"):
+		return false
+	for c: Vector2i in drawn["span"]:
+		var d: Vector2i = ((l.get("to_cell", Vector2i(-1, -1)) as Vector2i) - c).abs()
+		if d.x + d.y == 1:
+			return true
+	return false
 
 
 ## 지금 박자(BoardSnapshot.tick — 표현 기준 StepInfo.tick). 보코 칸은 그대로

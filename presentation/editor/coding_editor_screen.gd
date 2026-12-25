@@ -517,7 +517,7 @@ func _load_stage() -> void:
 	_update_program_empty()
 
 
-## (P5-I0 — Queen D-098 Q-C3-2 ① · UI_UX_SPEC §6.17) 스테이지 정의의 연결 — 엔티티 params.links(스위치가 보냄)마다 {from_id, from_cell, to_id, to_cell}.
+## (P5-I0 — Queen D-098 Q-C3-2 ① · UI_UX_SPEC §6.17) 스테이지 정의의 연결 — 엔티티 params.links(스위치가 보냄)마다 {from_id, from_cell, to_id, to_cell, to_type}.
 ## 받는 쪽이 보드에 없는 연결은 뺀다(검증기 STAGE_BAD_LINK가 막는 꼴 — 화면은 오류를 내지 않는다). 순서 = entities 순서 · links 순서
 static func link_marks_of(stage: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -525,8 +525,10 @@ static func link_marks_of(stage: Dictionary) -> Array[Dictionary]:
 	if not (ents is Array):
 		return out
 	var cells: Dictionary = {}
+	var types: Dictionary = {}
 	for e: Variant in ents:
 		if e is Dictionary:
+			types[String((e as Dictionary).get("id", ""))] = String((e as Dictionary).get("type", ""))
 			var c: Variant = MsgCodec.cell_from_json((e as Dictionary).get("cell", null))
 			if c is Vector2i:
 				cells[String((e as Dictionary).get("id", ""))] = c
@@ -542,7 +544,7 @@ static func link_marks_of(stage: Dictionary) -> Array[Dictionary]:
 		for target: Variant in ((params as Dictionary)["links"] as Array):
 			var to_id: String = String(target)
 			if cells.has(to_id):
-				out.append({"from_id": from_id, "from_cell": cells[from_id], "to_id": to_id, "to_cell": cells[to_id]})
+				out.append({"from_id": from_id, "from_cell": cells[from_id], "to_id": to_id, "to_cell": cells[to_id], "to_type": types[to_id]})
 	return out
 
 
@@ -1684,7 +1686,7 @@ func _open_new_block_card(block_ids: PackedStringArray) -> void:
 func _on_new_block_closed(ids: PackedStringArray) -> void:
 	var from: Dictionary = new_block_card.preview_rects() if is_instance_valid(new_block_card) else {}
 	new_block_card = null
-	editor.welcome_blocks(ids, from, _reduce_motion)     # (P6-ED N-ED-07) "NEW" 리본 · 팔레트로 날아가기(움직임 줄이기 = 리본만)
+	editor.welcome_blocks(ids, from, _reduce_motion)     # (P6-ED N-ED-07) "새것" 별 · 팔레트로 날아가기(움직임 줄이기 = 별만)
 	_update_shortcuts()
 	start_tutorial()
 	_keep_focus(editor.palette_view)                     # (RB-01) 카드 「알았어!」에 있던 초점이 사라졌으면(튜토리얼이 초점을 주지 않았으면) 팔레트로

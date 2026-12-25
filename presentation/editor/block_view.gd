@@ -1723,7 +1723,10 @@ func _socket(node: ProgramNode, s: StringName, ctx: Ctx) -> Part:
 	else:
 		p.style = &"socket_hex" if expects == &"boolean" else &"socket_round"
 		p.min_size = Vector2(m.socket_hex_w if expects == &"boolean" else m.socket_round_w, m.expr_h)
-		p.add_child(plain_label("?", UiTokens.INK_SOFT, 26))
+		var q: Label = plain_label("?", UiTokens.INK_SOFT, 26)
+		q.size_flags_horizontal = Control.SIZE_EXPAND_FILL            # 칸 가운데(전에는 왼쪽 끝 점선에 걸쳤다)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		p.add_child(q)
 		if ctx.interactive:
 			p.add_to_group(AUX_GROUP)
 	ctx.parts.append(p)
