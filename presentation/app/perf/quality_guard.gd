@@ -4,7 +4,7 @@ extends Node
 ##   · 자동일 때: 높음 → 보통 → 낮음 → 가벼운 낮음(QualityPresets.LITE). 아이가 직접 고른 보통 · 높음은 건드리지 않고, 직접 고른 낮음은 가벼운 낮음까지만.
 ##   · 판정: WINDOW_SEC 동안의 틀 시간 가운데값이 SLOW_MS를 넘는 창이 SLOW_WINDOWS번 잇따르면 내린다. 한 번의 멈칫(불러오기 · 창 옮기기)은 그 틀만 버린다.
 ##     **아주 느린 컴퓨터**(틀마다 HITCH_MS를 넘음)는 멈칫이 HITCH_SEC 안에 HITCHES_SLOW번 쌓이는 것으로 안다.
-##   · 벤치 빌드에서는 켜지 않는다(재는 도중에 화질이 바뀌지 않게).
+##   · 벤치 빌드(재는 도중에 화질이 바뀌지 않게)와 그래픽 칩이 없는 실행(창 없는 시험 — 틀 시간이 그리기와 상관없다)에서는 켜지 않는다.
 ##   · 다시 올리지 않는다(오르내리며 깜박이지 않게 — 다음에 켤 때 다시 고른다). 저장하지 않는다. 화면을 가린 창 · 일시정지 · 덮개 동안은 재지 않는다.
 ## 고른 결과 = QualityPresets.set_auto_quality → 설정 신호(settings_changed display)를 다시 보내 화면들이 스스로 다시 적용한다.
 
@@ -36,7 +36,7 @@ func bind(services: AppServices) -> void:
 	name = "QualityGuard"
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	services.game.state_changed.connect(_on_state_changed)
-	_off = services.platform != null and services.platform.has_build_feature(&"bench")
+	_off = (services.platform != null and services.platform.has_build_feature(&"bench")) or RenderingServer.get_video_adapter_name().is_empty()
 
 
 func _on_state_changed(_previous: GameState.Flow, _current: GameState.Flow) -> void:

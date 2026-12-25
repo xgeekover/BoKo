@@ -123,3 +123,13 @@ func test_guard_also_saves_the_slowest_machines() -> void:
 		lowered += _run(guard, 60.0, 2.4)
 		lowered += 1 if guard.feed(255.0, true) else 0
 	assert_int(lowered).is_greater_equal(1)
+
+
+## 창 없는 실행(그래픽 칩 없음)에서는 스스로 내리지 않는다 — 느린 시험 기계가 다른 시험의 화질을 바꾸지 않게
+func test_guard_sleeps_without_a_graphics_chip() -> void:
+	var services: AppServices = TestServices.build()
+	services.settings.load_or_default()
+	var guard: QualityGuard = auto_free(QualityGuard.new())
+	guard.bind(services)
+	assert_bool(bool(guard.call(&"_watching"))).is_false()
+	assert_bool(QualityPresets.is_lite()).is_false()
