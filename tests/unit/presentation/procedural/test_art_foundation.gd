@@ -89,10 +89,19 @@ func test_hub_decor_is_deterministic_clear_of_paths_and_has_no_collision() -> vo
 	assert_int(one.get_node(^"Scatter").get_child_count()).is_greater(5)
 	for c: Node in one.get_node(^"Scatter").get_children():
 		assert_bool(c.is_in_group(QualityPresets.PROP_GROUP)).is_true()
-	# 나무마다 접지 그림자 — 낮음 품질에서만 보이는 그룹
-	var shadow: Node = (placed[0]["holder"] as Node).get_node_or_null(^"ContactShadow")
-	assert_object(shadow).is_not_null()
-	assert_bool(shadow.is_in_group(QualityPresets.BLOB_SHADOW_GROUP)).is_true()
+	# 접지 그림자 — 낮음 품질에서만 보이는 그룹. 늘 있는 소품의 것은 섬에 메시 하나로, 보였다 숨었다 하는 소품(changes)의 것은 그 소품과 함께
+	var shadows: MeshInstance3D = one.get_node_or_null(^"ContactShadows") as MeshInstance3D
+	assert_object(shadows).is_not_null()
+	assert_bool(shadows.is_in_group(QualityPresets.BLOB_SHADOW_GROUP)).is_true()
+	assert_object((placed[0]["holder"] as Node).get_node_or_null(^"ContactShadow")).is_null()
+	var again: Array[Dictionary] = _placed(lib)
+	again[0]["changes"] = true
+	var three: Node3D = auto_free(HubDecor.build(lib, &"grass", again, stops))
+	var own: Node = (again[0]["holder"] as Node).get_node_or_null(^"ContactShadow")
+	assert_object(own).is_not_null()
+	assert_bool(own.is_in_group(QualityPresets.BLOB_SHADOW_GROUP)).is_true()
+	assert_int(LowPolyMeshBuilder.count_triangles((three.get_node(^"ContactShadows") as MeshInstance3D).mesh) if three.has_node(^"ContactShadows") else 0) \
+			.is_less(LowPolyMeshBuilder.count_triangles(shadows.mesh))
 
 
 func test_decor_kinds_of_every_style_build_small_meshes() -> void:

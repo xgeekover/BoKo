@@ -60,6 +60,7 @@ const FENCE_POST_HEIGHT: float = 0.7          # LowPolyProps.fence 기둥 높이
 const FENCE_BLOCK_ABOVE: float = 2.2          # 울타리 위로 더 막는 높이(정본: 2.0 m 이상)
 const FENCE_BLOCK_THICKNESS: float = 0.15
 const SCATTER_CHUNK: float = PropScatter.DEFAULT_CHUNK
+const SMALL_SCATTER: int = 3000          # 이보다 삼각형이 적은 흩뿌림은 구역으로 나누지 않는다(한 번에 그림) — 밀도로 솎지도 않는다(솎을 만큼 무겁지 않다)
 
 var _resolve: Callable                 # (key: String) -> String(source)
 var _library: ProceduralAssetLibrary
@@ -261,7 +262,9 @@ func _place(index: int, raw: Variant, scene_root: Node3D, report: Dictionary) ->
 			report["particles"] = int(report["particles"]) + ProceduralFx.particle_total(fx)
 		return true
 	var mesh: ArrayMesh = _library.build_mesh_sized(gen, shape, size)
-	report["triangles"] = int(report["triangles"]) + LowPolyMeshBuilder.count_triangles(mesh) * spots.size()
+	var weight: int = LowPolyMeshBuilder.count_triangles(mesh) * spots.size()
+	report["triangles"] = int(report["triangles"]) + weight
+	var small: bool = spots.size() > 1 and weight <= SMALL_SCATTER
 	var visuals: Array[GeometryInstance3D] = []
 	if spots.size() == 1:
 		var mi := MeshInstance3D.new()
@@ -274,7 +277,7 @@ func _place(index: int, raw: Variant, scene_root: Node3D, report: Dictionary) ->
 		var items: Array[Dictionary] = []
 		for xf: Transform3D in spots:
 			items.append({"generator": gen, "variant": shape, "size": size, "transform": xf})
-		var mm_root: Node3D = PropScatter.build(_library, items, SCATTER_CHUNK)
+		var mm_root: Node3D = PropScatter.build(_library, items, PropScatter.ONE_CHUNK if small else SCATTER_CHUNK)
 		mm_root.name = "MultiMesh"
 		holder.add_child(mm_root)
 		for c: Node in mm_root.get_children():
@@ -282,7 +285,7 @@ func _place(index: int, raw: Variant, scene_root: Node3D, report: Dictionary) ->
 	for g: GeometryInstance3D in visuals:
 		if NO_SHADOW_GENERATORS.has(gen):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not collide and DENSITY_GENERATORS.has(gen):
+		if not collide and not small and DENSITY_GENERATORS.has(gen):
 			g.add_to_group(QualityPresets.PROP_GROUP)
 	if collide:
 		report["colliders"] = int(report["colliders"]) + _add_collision(holder, gen, mesh, spots)

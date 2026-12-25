@@ -5,6 +5,7 @@ extends GdUnitTestSuite
 
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
 const WORLDS: Array[String] = ["adventure_island", "robo_factory", "mystery_forest", "space_adventure"]
+const HUB_SURFACES_MAX: int = 70
 const GUIDE_DOT_BOTTOM: float = 0.025        # WorldHubController.show_guide: 땅 + 0.04 m, 두께 0.03 m
 
 
@@ -49,7 +50,7 @@ func test_decor_is_low_where_boko_walks_and_has_no_collision() -> void:
 		var decor: Node3D = hub["decor"]
 		assert_int(decor.find_children("*", "CollisionShape3D", true, false).size()).is_equal(0)
 		assert_int(decor.get_node(^"Scatter").get_child_count()).override_failure_message(w).is_greater(5)
-		assert_object(decor.get_node_or_null(^"Islets/Rocks")).override_failure_message(w).is_not_null()
+		assert_object(decor.get_node_or_null(^"Islets/Isles")).override_failure_message(w).is_not_null()
 	# 흩뿌리는 모양 × 가장 큰 배율(밑동 두르기 1.3) — 보코 어깨(0.8 m) 아래
 	for style: StringName in LowPolyDecor.KINDS:
 		for spec: Array in LowPolyDecor.kinds(style):
@@ -144,3 +145,16 @@ static func _on_floor(at: Vector2, placed: Array[Dictionary]) -> bool:
 				if Vector2(xf.origin.x, xf.origin.z).distance_to(at) < HubDecor._footprint(it["mesh"], 0.6):
 					return true
 	return false
+
+
+## 섬 하나를 그리는 부름(PERFORMANCE_PLAN §5.1 — 허브 화질 낮음 150: 친구 · 보코 · 화면 글 몫을 빼고 섬과 꾸밈에 쓸 수 있는 수). 화면 밖을 빼지 않은 전체 표면 수라 실제 부름보다 크다
+func test_the_island_and_its_decor_stay_within_the_draw_budget() -> void:
+	for w: String in WORLDS:
+		var root: Node3D = _open(w)["root"]
+		var count: int = 0
+		for n: Node in root.find_children("*", "GeometryInstance3D", true, false):
+			var gi: GeometryInstance3D = n as GeometryInstance3D
+			var mesh: Mesh = (gi as MeshInstance3D).mesh if gi is MeshInstance3D else (gi as MultiMeshInstance3D).multimesh.mesh if gi is MultiMeshInstance3D else null
+			count += mesh.get_surface_count() if mesh != null else 1
+		assert_int(count).override_failure_message("%s draws %d surfaces" % [w, count]).is_less_equal(HUB_SURFACES_MAX)
+		assert_int(root.find_child("Islets", true, false).get_child_count()).is_equal(1)

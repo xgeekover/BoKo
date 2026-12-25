@@ -4,7 +4,8 @@ extends RefCounted
 ## 월드 데이터(modules/**)는 그대로 — 새 월드를 꽂아도 저절로 꾸며진다. 모두 보이기만(충돌 없음)이고 결정적(같은 월드 = 같은 배치)이다.
 ##   · 길: 착륙 광장 → 게시판 · 정거장 · NPC · 큰 건물. 이미 이어진 가장 가까운 자리에서 갈라져 나온다. 나무 · 연못 · 언덕을 덜 지나는 쪽으로 휜다.
 ##     무늬(tile_style)마다 다른 길 — 풀섬 흙길 + 자갈 · 숲 흙길 + 이끼 낀 돌 · 공장 철판 통로(안전선) · 별항구 매끈한 판 + 불빛. NPC 자리에는 둥근 터
-##   · 접지 그림자: 그림자를 끈 낮음 품질에서만(BLOB_SHADOW_GROUP — 켜고 끄기는 QualityPresets). 소품과 함께 숨도록 그 소품 노드의 자식
+##   · 접지 그림자: 그림자를 끈 낮음 품질에서만(BLOB_SHADOW_GROUP — 켜고 끄기는 QualityPresets). 늘 있는 소품의 것은 섬에 메시 하나로 모으고
+##     (ContactShadows), 허브 변화로 숨는 소품(changes)의 것만 그 소품 노드의 자식 — 함께 숨는다
 ##   · 풀과 꽃: 무늬별 LowPolyDecor 목록(어디나 · 길가 · 섬 둘레) + 건물 · 나무 밑동 둘레. 길 · 광장 · 소품 자리를 비운다. PROP_GROUP(품질 밀도). 모양 하나 = MultiMesh 하나
 ##   · 곁섬: 걸어서 닿지 않는 둘레 바깥 낮은 곳에 나무 선 작은 섬들. 키 큰 것은 여기에만 둔다(섬 위 것은 허리 아래 — 지나가도 가리지 않는다)
 ##   · 켜진 등 밑 빛 웅덩이 · 분수 물줄기 · 구름 · 깃발 · 풀의 움직임(HubLife)
@@ -52,6 +53,7 @@ var _path_points: PackedVector2Array = PackedVector2Array()
 var _path_sides: PackedVector2Array = PackedVector2Array()      # 길 점마다 옆 방향
 var _pads: Array[Vector2] = []
 var _life: HubLife = null
+var _shade: Array = [PackedVector3Array(), PackedColorArray(), PackedInt32Array()]      # 늘 있는 소품의 접지 그림자(정점 · 색 · 번호 — 섬 좌표)
 
 
 ## placed = HubProps.get_placed() · stops = 길이 닿을 자리 [{at: Vector3, radius: float}] · start = 광장(없으면 원점)
@@ -75,6 +77,7 @@ static func build(library: ProceduralAssetLibrary, style: StringName, placed: Ar
 		d._add_light_pool(it)
 		d._add_far_trees(it)
 		d._add_motion(it)
+	d._commit_disc(root, "ContactShadows", d._shade, true)
 	return root
 
 
@@ -514,7 +517,7 @@ static func islet_spots(radius: float, off_shore: Array[Vector2]) -> Array[Trans
 	return out
 
 
-## 곁섬 + 그 위 나무. 메시 하나씩 MultiMesh
+## 곁섬 + 그 위 나무 — 통째로 오르내리므로 메시 하나로 굳힌다(PropScatter.fuse)
 func _make_islets() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Islets"
@@ -532,21 +535,11 @@ func _make_islets() -> Node3D:
 					"transform": spots[k] * Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), Vector3(cos(u) * 1.1, 0.0, sin(u) * 1.1))})
 	if spots.is_empty():
 		return root
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = LowPolyTerrain.island(_library.palette, 2.3, 9, 2.6, 3).bake_light(0.0, 0.8).commit(_library.material())
-	mm.instance_count = spots.size()
-	for i: int in range(spots.size()):
-		mm.set_instance_transform(i, spots[i])
-	var node := MultiMeshInstance3D.new()
-	node.name = "Rocks"
-	node.multimesh = mm
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(node)
-	var grove: Node3D = PropScatter.build(_library, trees, 400.0)
-	grove.name = "Trees"
-	root.add_child(grove)
-	_no_shadow(grove)
+	var rock: ArrayMesh = LowPolyTerrain.island(_library.palette, 2.3, 9, 2.6, 3).bake_light(0.0, 0.8).commit(_library.material())
+	var isles: MeshInstance3D = PropScatter.fuse(_library, trees, [{"mesh": rock, "spots": spots}])
+	isles.name = "Isles"
+	isles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(isles)
 	_life.add(root, HubLife.BOB, 0.16, 0.45)
 	return root
 
@@ -614,22 +607,24 @@ func _add_light_pool(it: Dictionary) -> void:
 	_add_glow_disc(it, "LightPool", Vector2.ZERO, Vector2(r, r), Vector2.ZERO, glow, rings, 0.011, false)
 
 
-## 소품 자리마다 땅에 까는 옅은 원판(rings = 반지름 비율 · 알파). 광장 · 데크 위에 선 것은 그 바닥 높이에 맞춘다. 소품 노드의 자식 — 함께 숨는다
+## 소품 자리마다 땅에 까는 옅은 원판(rings = 반지름 비율 · 알파). 광장 · 데크 위에 선 것은 그 바닥 높이에 맞춘다. 소품 노드의 자식 — 함께 숨는다.
+## 늘 있는 소품의 접지 그림자(blob)는 _shade에 모아 섬 전체를 한 번에 그린다(PERFORMANCE_PLAN §5.1)
 func _add_glow_disc(it: Dictionary, title: String, mid: Vector2, half: Vector2, lean: Vector2, tint: Color, rings: Array[Vector2], lift: float, blob: bool) -> void:
-	var pos := PackedVector3Array()
-	var col := PackedColorArray()
-	var idx := PackedInt32Array()
+	var shared: bool = blob and not bool(it.get("changes", false))
+	var disc: Array = _shade if shared else [PackedVector3Array(), PackedColorArray(), PackedInt32Array()]
+	var pos: PackedVector3Array = disc[0]
+	var col: PackedColorArray = disc[1]
+	var idx: PackedInt32Array = disc[2]
 	for xf: Transform3D in (it["spots"] as Array[Transform3D]):
-		var local: Transform3D = (it["to_holder"] as Transform3D) * xf
 		var up: float = maxf(_floor_y(Vector2(xf.origin.x, xf.origin.z)) - xf.origin.y, 0.022 - xf.origin.y if xf.origin.y < 0.03 else 0.0) + lift
 		var at: int = pos.size()
-		var center: Vector3 = local * Vector3(mid.x, 0.0, mid.y) + Vector3(lean.x, up, lean.y)
+		var center: Vector3 = xf * Vector3(mid.x, 0.0, mid.y) + Vector3(lean.x, up, lean.y)
 		pos.append(center)
 		col.append(Color(tint, rings[0].y))
 		for k: int in range(1, rings.size()):
 			for i: int in range(SHADOW_SEGMENTS):
 				var a: float = TAU * float(i) / float(SHADOW_SEGMENTS)
-				var out: Vector3 = local.basis * Vector3(cos(a) * half.x, 0.0, sin(a) * half.y) * rings[k].x
+				var out: Vector3 = xf.basis * Vector3(cos(a) * half.x, 0.0, sin(a) * half.y) * rings[k].x
 				pos.append(center + Vector3(out.x, 0.0, out.z))
 				col.append(Color(tint, rings[k].y))
 		for i: int in range(SHADOW_SEGMENTS):
@@ -637,11 +632,23 @@ func _add_glow_disc(it: Dictionary, title: String, mid: Vector2, half: Vector2, 
 			var r0: int = at + 1
 			var r1: int = r0 + SHADOW_SEGMENTS
 			idx.append_array(PackedInt32Array([at, r0 + i, r0 + j, r0 + i, r1 + i, r1 + j, r0 + i, r1 + j, r0 + j]))
+	disc[0] = pos
+	disc[1] = col
+	disc[2] = idx
+	if shared:
+		return
+	disc[0] = (it["to_holder"] as Transform3D) * pos
+	_commit_disc(it["holder"] as Node3D, title, disc, blob)
+
+
+func _commit_disc(parent: Node3D, title: String, disc: Array, blob: bool) -> void:
+	if (disc[0] as PackedVector3Array).is_empty():
+		return
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = pos
-	arrays[Mesh.ARRAY_COLOR] = col
-	arrays[Mesh.ARRAY_INDEX] = idx
+	arrays[Mesh.ARRAY_VERTEX] = disc[0]
+	arrays[Mesh.ARRAY_COLOR] = disc[1]
+	arrays[Mesh.ARRAY_INDEX] = disc[2]
 	var out_mesh := ArrayMesh.new()
 	out_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	out_mesh.surface_set_material(0, _library.palette.contact_material())
@@ -651,7 +658,7 @@ func _add_glow_disc(it: Dictionary, title: String, mid: Vector2, half: Vector2, 
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if blob:
 		node.add_to_group(QualityPresets.BLOB_SHADOW_GROUP)
-	(it["holder"] as Node3D).add_child(node)
+	parent.add_child(node)
 
 
 ## 갈 수 없는 먼 섬(충돌 없는 island_chunk) 위에 나무를 심는다
@@ -671,10 +678,10 @@ func _add_far_trees(it: Dictionary) -> void:
 			var stand := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(cos(a) * r, 0.0, sin(a) * r))
 			var gen: StringName = kinds[k % kinds.size()]
 			items.append({"generator": gen, "variant": 1 if gen == &"factory_lamp" or gen == &"space_signal_light" else k % 3, "transform": local * stand})
-	var trees: Node3D = PropScatter.build(_library, items, 400.0)
+	var trees: MeshInstance3D = PropScatter.fuse(_library, items)
 	trees.name = "FarTrees"
+	trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	(it["holder"] as Node3D).add_child(trees)
-	_no_shadow(trees)
 
 
 ## 놓인 것에 작은 움직임: 구름 떼 = 느리게 오가기(작은 구름은 키움) · 먼 섬 = 오르내리기 · 깃발 = 펄럭 · 나무 = 아주 조금 기울기 · 분수 = 물줄기

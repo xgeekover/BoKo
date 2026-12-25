@@ -7,6 +7,7 @@ extends RefCounted
 ##   "size": float(선택 — 크기 인수, ProceduralAssetLibrary.SIZED 생성기만. P4-W 허브 props)}
 
 const DEFAULT_CHUNK: float = 16.0
+const ONE_CHUNK: float = 0.0          # 나누지 않음 — 적은 물건(나눠도 늘 몇 덩어리가 보여 부름만 는다)
 
 
 ## placements → Node3D(자식 = MultiMeshInstance3D, 이름 "MM_<생성기>_v<variant>_<cx>_<cz>"). 모르는 생성기는 건너뛴다
@@ -22,8 +23,8 @@ static func build(library: ProceduralAssetLibrary, placements: Array[Dictionary]
 		var variant: int = int(pl.get("variant", 0))
 		var size: float = ProceduralAssetLibrary.clamp_size(gen, float(pl.get("size", 0.0)))
 		var xf: Transform3D = pl.get("transform", Transform3D.IDENTITY)
-		var cx: int = floori(xf.origin.x / chunk_size)
-		var cz: int = floori(xf.origin.z / chunk_size)
+		var cx: int = floori(xf.origin.x / chunk_size) if chunk_size > 0.0 else 0
+		var cz: int = floori(xf.origin.z / chunk_size) if chunk_size > 0.0 else 0
 		var gk: String = "%s|%d|%d|%d|%s" % [gen, variant, cx, cz, str(size)]
 		if not groups.has(gk):
 			groups[gk] = []
@@ -57,6 +58,51 @@ static func build(library: ProceduralAssetLibrary, placements: Array[Dictionary]
 			mmi.visibility_range_end = visibility_end
 		root.add_child(mmi)
 	return root
+
+
+## (D-193 — PERFORMANCE_PLAN §5.1 draw call 한도) placements를 **메시 하나로 굳힌다** — 모양이 여럿이라 MultiMesh로 묶이지 않는, 혼자 움직이지 않는 먼 꾸밈(곁섬과 그 위 나무).
+## 재질마다 표면 하나. also = 함께 굳힐 메시 [{"mesh": Mesh, "spots": Array[Transform3D]}]. 배율은 세 축이 같아야 한다(법선). 정점이 늘 뿐 부름은 하나다
+static func fuse(library: ProceduralAssetLibrary, placements: Array[Dictionary], also: Array[Dictionary] = []) -> MeshInstance3D:
+	var parts: Array[Dictionary] = also.duplicate()
+	for pl: Dictionary in placements:
+		var gen: StringName = StringName(String(pl.get("generator", "")))
+		if library.has_mesh(gen):
+			parts.append({"mesh": library.build_mesh_sized(gen, int(pl.get("variant", 0)), ProceduralAssetLibrary.clamp_size(gen, float(pl.get("size", 0.0)))),
+					"spots": [pl.get("transform", Transform3D.IDENTITY)] as Array[Transform3D]})
+	var by_material: Dictionary = {}                     # Material → [정점, 법선, 색]
+	for part: Dictionary in parts:
+		var mesh: Mesh = part["mesh"]
+		for s: int in range(mesh.get_surface_count()):
+			var arrays: Array = mesh.surface_get_arrays(s)
+			var mat: Material = mesh.surface_get_material(s)
+			if not by_material.has(mat):
+				by_material[mat] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
+			var out: Array = by_material[mat]
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			var at: PackedVector3Array = out[0]
+			var facing: PackedVector3Array = out[1]
+			var paint: PackedColorArray = out[2]
+			for xf: Transform3D in (part["spots"] as Array[Transform3D]):
+				at.append_array(xf * verts)
+				facing.append_array(Transform3D(xf.basis.orthonormalized(), Vector3.ZERO) * normals)
+				paint.append_array(colors)
+			by_material[mat] = [at, facing, paint]
+	var mesh_out := ArrayMesh.new()
+	for mat2: Material in by_material:
+		var packed: Array = by_material[mat2]
+		var surface: Array = []
+		surface.resize(Mesh.ARRAY_MAX)
+		surface[Mesh.ARRAY_VERTEX] = packed[0]
+		surface[Mesh.ARRAY_NORMAL] = packed[1]
+		surface[Mesh.ARRAY_COLOR] = packed[2]
+		mesh_out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface)
+		mesh_out.surface_set_material(mesh_out.get_surface_count() - 1, mat2)
+	var node := MeshInstance3D.new()
+	node.name = "Fused"
+	node.mesh = mesh_out
+	return node
 
 
 ## 결정적 흩뿌리기: 반지름 radius 원 안에 생성기별 개수 counts({생성기: 개수})를 놓는다.

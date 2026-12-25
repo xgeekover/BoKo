@@ -51,12 +51,14 @@ func _draw() -> void:
 	var dark: Color = blue.darkened(0.30)
 	var w: float = size.x
 	var h: float = size.y
+	var b := CanvasBatch.new()
 	for s: float in [0.0, 1.0]:                                     # 꼬리(뒤 — 조금 아래)
 		var x: float = lerpf(0.0, w, s)
 		var d: float = 1.0 - 2.0 * s
-		draw_colored_polygon(PackedVector2Array([Vector2(x, DROP), Vector2(x + d * TAIL * 1.7, DROP), Vector2(x + d * TAIL * 1.7, h), Vector2(x, h),
+		b.fan(Vector2(x + d * TAIL, (h + DROP) * 0.5), PackedVector2Array([Vector2(x, DROP), Vector2(x + d * TAIL * 1.7, DROP), Vector2(x + d * TAIL * 1.7, h), Vector2(x, h),
 				Vector2(x + d * TAIL * 0.55, (h + DROP) * 0.5)]), dark)
-		draw_colored_polygon(PackedVector2Array([Vector2(x + d * TAIL * 0.8, h - DROP), Vector2(x + d * TAIL * 1.7, h - DROP), Vector2(x + d * TAIL * 1.7, h)]), blue.darkened(0.52))
+		b.triangle(Vector2(x + d * TAIL * 0.8, h - DROP), Vector2(x + d * TAIL * 1.7, h - DROP), Vector2(x + d * TAIL * 1.7, h), blue.darkened(0.52))
+	b.draw_into(self)
 	var face := StyleBoxFlat.new()
 	face.bg_color = blue
 	face.set_corner_radius_all(UiTokens.RADIUS_S)

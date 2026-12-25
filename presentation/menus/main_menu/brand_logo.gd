@@ -128,30 +128,38 @@ func _draw() -> void:
 	var navy: Color = Color.BLACK if BlockView.is_high_contrast(self) else NAVY
 	var rim: int = maxi(4, int(u * 0.20))
 	var steps: int = maxi(3, int(u * DEPTH / 2.0))
-	for l: Dictionary in list:                                         # 그림자
-		_glyph(ci, f, px, l, Vector2(0.0, u * (DEPTH + 0.07)), SHADOW, rim)
-	for k: int in range(steps, -1, -1):                                # 남색 테 + 두께
-		for l: Dictionary in list:
-			_glyph(ci, f, px, l, Vector2(0.0, u * DEPTH * float(k) / float(steps)), navy, rim)
-	for k: int in range(steps, 0, -1):                                 # 옆면(글자 색을 어둡게)
-		for l: Dictionary in list:
-			_glyph(ci, f, px, l, Vector2(0.0, u * DEPTH * 0.72 * float(k) / float(steps)), (l["color"] as Color).darkened(0.34), maxi(2, int(u * 0.075)))
-	for l: Dictionary in list:
-		_glyph(ci, f, px, l, Vector2.ZERO, UiTokens.PAPER, maxi(2, int(u * 0.075)))
-	for l: Dictionary in list:
-		_glyph(ci, f, px, l, Vector2.ZERO, l["color"], maxi(1, int(u * 0.022)))
+	var side: int = maxi(2, int(u * 0.075))
+	var down: Array[float] = []                                        # 두께의 층(아래 → 위)
+	for k: int in range(steps, -1, -1):
+		down.append(u * DEPTH * float(k) / float(steps))
+	_layer(ci, f, px, list, [u * (DEPTH + 0.07)], SHADOW, 0.0, rim)       # 그림자
+	_layer(ci, f, px, list, down, navy, 0.0, rim)                        # 남색 테 + 두께
+	down.pop_back()
+	_layer(ci, f, px, list, down.map(func(y: float) -> float: return y * 0.72), Color.TRANSPARENT, 0.34, side)    # 옆면(글자 색을 어둡게)
+	_layer(ci, f, px, list, [0.0], UiTokens.PAPER, 0.0, side, false)     # 흰 안쪽 테(속은 글자 색이 덮는다)
+	_layer(ci, f, px, list, [0.0], Color.TRANSPARENT, 0.0, maxi(1, int(u * 0.022)))
 	draw_set_transform(Vector2.ZERO)
 	_draw_hat(list, u, navy)
 	_shine.queue_redraw()
 
 
-## 글자 하나(테두리 outline px 포함) — 제 가운데를 축으로 기울인다
+## 한 겹 = 모든 글자 × 모든 높이(downs)의 테두리를 **먼저 몰아서**, 그다음 속을 몰아서. 같은 글자 그림이 이어져야 한 번에 그려진다
+## (번갈아 그리면 로고 하나에 200번 가까이 부른다 — PERFORMANCE_PLAN §5.1 메뉴 한도 80). color가 투명 = 글자마다 제 색(dark만큼 어둡게)
+func _layer(ci: RID, f: Font, px: int, list: Array[Dictionary], downs: Array, color: Color, dark: float, outline: int, fill: bool = true) -> void:
+	for border: bool in ([true, false] if fill else [true]):
+		for y: float in downs:
+			for l: Dictionary in list:
+				_glyph(ci, f, px, l, Vector2(0.0, y), color if color.a > 0.0 else (l["color"] as Color).darkened(dark), outline if border else 0)
+
+
+## 글자 하나의 테두리(outline px) 또는 속(outline = 0) — 제 가운데를 축으로 기울인다
 func _glyph(ci: RID, f: Font, px: int, l: Dictionary, shift: Vector2, color: Color, outline: int, on: CanvasItem = self) -> void:
 	on.draw_set_transform((l["at"] as Vector2) + shift, float(l["tilt"]))
 	var at := Vector2(-float(l["w"]) * 0.5, 0.0)
 	if outline > 0:
 		f.draw_char_outline(ci, at, int(l["c"]), px, outline, color)
-	f.draw_char(ci, at, int(l["c"]), px, color)
+	else:
+		f.draw_char(ci, at, int(l["c"]), px, color)
 
 
 ## 윗면 볕 = 글자 위쪽 절반만 밝은 색으로 한 번 더(자르는 칸 _shine 안)
@@ -184,22 +192,18 @@ func _draw_hat(list: Array[Dictionary], u: float, navy: Color) -> void:
 	for k: int in range(17):
 		var a: float = PI + PI * float(k) / 16.0
 		dome.append(Vector2(cos(a) * 15.5, sin(a) * 15.0 - 1.5))
-	_blob(dome, LowPolyPalette.BOKO_HAT, navy, 4.2)
-	_blob(brim, LowPolyPalette.BOKO_BRIM, navy, 4.2)
-	draw_colored_polygon(brim, LowPolyPalette.BOKO_BRIM)
-	draw_colored_polygon(dome, LowPolyPalette.BOKO_HAT)
-	draw_colored_polygon(_ellipse(Vector2(-5.0, -10.5), Vector2(5.0, 2.6)), Color(1.0, 1.0, 1.0, 0.55))
-	draw_line(Vector2(0.0, -16.5), Vector2(2.5, -24.0), navy, 2.6, true)
-	draw_circle(Vector2(3.0, -26.0), 4.6, navy)
-	draw_circle(Vector2(3.0, -26.0), 2.7, LowPolyPalette.BOKO_BODY)
+	var b := CanvasBatch.new()                                           # 조각을 모아 한 번에
+	var mid := Vector2(0.0, -6.0)
+	b.line(Vector2(0.0, -16.5), Vector2(2.5, -24.0), navy, 2.6)
+	b.soft_fan(mid, dome, navy, 2.1)
+	b.soft_fan(Vector2.ZERO, brim, navy, 2.1)
+	b.soft_fan(Vector2.ZERO, brim, LowPolyPalette.BOKO_BRIM)
+	b.soft_fan(mid, dome, LowPolyPalette.BOKO_HAT)
+	b.soft_fan(Vector2(-5.0, -10.5), _ellipse(Vector2(-5.0, -10.5), Vector2(5.0, 2.6)), Color(1.0, 1.0, 1.0, 0.55), -0.5)
+	b.put(CanvasBatch.disc(4.6, 24, true), Vector2(3.0, -26.0), navy)
+	b.put(CanvasBatch.disc(2.7, 20, true), Vector2(3.0, -26.0), LowPolyPalette.BOKO_BODY)
+	b.draw_into(self)
 	draw_set_transform(Vector2.ZERO)
-
-
-func _blob(pts: PackedVector2Array, fill: Color, line: Color, width: float) -> void:
-	var ring: PackedVector2Array = pts.duplicate()
-	ring.append(pts[0])
-	draw_polyline(ring, line, width, true)
-	draw_colored_polygon(pts, fill)
 
 
 static func _ellipse(c: Vector2, r: Vector2) -> PackedVector2Array:

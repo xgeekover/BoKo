@@ -1060,14 +1060,22 @@ func _path_stops(placer: HubProps) -> Array[Dictionary]:
 	return out
 
 
-## 허브 변화로 **나중에 나타나는** 소품(state_props의 visible_when)에 표시 — 길 · 밑동 풀을 미리 만들지 않게(D-193)
+## 허브 변화(state_props)에 걸린 소품에 표시(D-193): later = **나중에 나타난다**(visible_when — 길 · 밑동 풀을 미리 만들지 않게) ·
+## changes = 보였다 숨었다 한다(제 접지 그림자를 따로 가진다 — 나머지는 한 메시로 모음)
 func _mark_later_props(placer: HubProps) -> void:
 	var later: Dictionary = {}
+	var changes: Dictionary = {}
 	for sp: Variant in _world.state_props:
+		var node_name: String = String((sp as Dictionary).get("node", ""))
+		changes[node_name] = true
 		if (sp as Dictionary).get("visible_when", null) is Dictionary:
-			later[String((sp as Dictionary).get("node", ""))] = true
+			later[node_name] = true
 	for it: Dictionary in placer.get_placed():
 		it["later"] = later.has(String((it["holder"] as Node).get_parent().name))
+		var up: Node = (it["holder"] as Node).get_parent()
+		while up != null and up != _content and not bool(it.get("changes", false)):
+			it["changes"] = changes.has(String(up.name))
+			up = up.get_parent()
 
 
 ## 배치기(P4-W CR-W4): 허브 씬 인스턴스 직후, 마커 읽기 전에
