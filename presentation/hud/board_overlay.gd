@@ -38,6 +38,8 @@ extends Control
 ##   1.2 s ÷ 배속, 한 단계 모드에서는 다음 단계까지. 칸만 따로 부르려면 show_warning_cells(칸들).
 ## (D-193 검토) **카드가 뜨면 보드가 비킨다**: 힌트 카드 · 실패 패널이 떠 있는 동안 판 그림을 옮기고(모자라면 조금 줄여) 가리지 않은 자리에 다 보이게 한다(BoardRoom —
 ##   _make_room). 카드 · 패널의 자리나 시점이 바뀔 때만 다시 정한다 — 실행 중에는 그대로. 그래서 실패 패널은 언제나 아래 가장자리다(3D 판이 없을 때만 칸의 반대쪽).
+## (0.5.0 검토) 실패한 뒤 **언제나 다 보여야 하는 것 = 어디서 잘못됐는지**(실패 고리와 그 그림 — 판 밖의 칸이어도). 떨어진 보코는 자리가 되면 함께 보인다(BoardRoom.solve).
+##   보코가 그려지는 자리(_boko_circles — 실제 보코의 자리에서 잰 원들)는 칸 표시도 쓴다: 고리 · 구슬 · 번호가 보코를 덮지 않는다(OverlayMarks.set_body).
 
 signal hint_requested()
 signal try_step_requested()
@@ -69,6 +71,9 @@ const MISSED_ON_FOLD_SEC: float = 0.1       # 패널이 접힌 다음 — "⚠ n
 const MISSED_AFTER_SEC: float = 0.6         # 실패 패널(200 ms 페이드)과 끝 칸 고리를 본 다음
 const FUEL_BLINKS: int = 3
 const FUEL_BLINK_SEC: float = 0.25          # 켜짐 · 꺼짐 각각(한 번 = 0.5 s — 1초 3회 안)
+const BOKO_BODY: Array[Vector2] = [Vector2(0.08, 0.27), Vector2(0.3, 0.41), Vector2(0.52, 0.45), Vector2(0.72, 0.43)]      # (0.5.0) 보코의 그림 = 원들(발에서 높이 m, 반지름 m)
+const BOKO_STEP: float = 0.1
+const FALLEN_Y: float = -1.0                # 보코 발이 이보다 낮으면 판 아래로 떨어진 것(가장 낮은 타일 윗면 = 0)
 const SUCCESS_TOP_Y: float = 140.0          # 말풍선이 위로 갈 때의 자리 — 성공과 함께 뜨는 업적 토스트(화면 위 가운데)가 말을 덮지 않게 그 아래
 
 var marks: OverlayMarks = null
@@ -138,6 +143,8 @@ var _border_due: bool = false
 var _missed_tween: Tween = null             # (P8-M — BUG-0132) 못 이룬 목표를 알리기까지의 기다림
 var _missed_hidden: Array[Vector2i] = []    # 패널 · 힌트 카드에 가려 아직 반짝이지 못한 못 이룬 목표의 칸
 var _missed_fold_tween: Tween = null
+var _boko_drawn: Vector3 = Vector3.INF      # (0.5.0) 칸 표시를 마지막으로 그렸을 때의 보코 자리 · 지난 틀의 자리
+var _boko_last: Vector3 = Vector3.INF
 var _room: BoardRoom = BoardRoom.new()      # (D-193 검토) 카드를 비키는 보드 그림 — 지금 값 · 갈 값
 var _room_now: Vector2 = BoardRoom.NONE
 var _room_goal: Vector2 = BoardRoom.NONE
@@ -876,6 +883,7 @@ func bind_board(stage: PuzzleStage) -> void:
 		cam.board_intro_finished.connect(_on_projection_changed)
 	marks.set_hold(cam.is_intro_playing)
 	marks.set_corner_projector(_tile_corners)
+	marks.set_body(_boko_circles)
 	var presenter: BoardPresenter = stage.get_presenter()
 	if presenter != null and not presenter.command_started.is_connected(_on_board_command):
 		presenter.command_started.connect(_on_board_command)
@@ -896,6 +904,7 @@ func _on_host_child_left(node: Node) -> void:
 		_reset_room()
 		marks.set_hold(Callable())
 		marks.set_corner_projector(Callable())
+		marks.set_body(Callable())
 		marks.show_goal_cells([] as Array[Vector2i])
 		hide_pattern()
 		hide_npc_line()
@@ -938,7 +947,7 @@ func _make_room() -> void:
 			cells.append(c2 as Vector2i)
 		if _actor_cell is Vector2i:
 			cells.append(_actor_cell as Vector2i)
-		_room.read(_board, size, cells)
+		_room.read(_board, size, cells, marks.get_failure_rings(), _boko_points())
 		goal = _room.solve(size, blocks, _camera_corner())
 	_go_room(goal, cut)
 
@@ -1042,6 +1051,50 @@ func _tile_corners(cell: Vector2i) -> PackedVector2Array:
 			return PackedVector2Array()
 		out.append(cam.unproject_position(world) * scale_to)
 	return out
+
+
+## (0.5.0) 지금 보코가 그려지는 자리의 3D 점들(판 기준): 발에서 위로 BOKO_BODY의 높이마다. 숨었거나 모르면 빈 목록
+func _boko_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var actor: ActorView = _board.get_presenter().get_actor_view() if is_instance_valid(_board) and _board.is_inside_tree() and _board.get_presenter() != null else null
+	if actor != null and actor.is_visible_in_tree():
+		for part: Vector2 in BOKO_BODY:
+			out.append(actor.position + Vector3.UP * part.x)
+	return out
+
+
+## (0.5.0) 보코가 그려지는 자리의 원들(오버레이 좌표). 구멍 아래로 떨어진 보코는 타일 **뒤**에 있으므로 칸 표시가 비킬 것이 없다 = 빈 목록
+func _boko_circles() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var frame: BoardFrame = get_parent() as BoardFrame
+	var points: Array[Vector3] = _boko_points()
+	if frame == null or points.is_empty() or points[0].y < FALLEN_Y:
+		return out
+	var cam: Camera3D = _board.get_camera_rig().get_camera()
+	if cam == null or not cam.is_inside_tree():
+		return out
+	var view: BoardView = _board.get_presenter().get_board_view()
+	var scale_to: Vector2 = size / Vector2(frame.get_board_viewport().size)
+	var side: Vector3 = cam.global_transform.basis.x.normalized()
+	for i: int in range(points.size()):
+		var at: Vector3 = view.to_global(points[i])
+		if cam.is_position_behind(at):
+			return [] as Array[Vector3]
+		var p: Vector2 = cam.unproject_position(at) * scale_to
+		out.append(Vector3(p.x, p.y, p.distance_to(cam.unproject_position(at + side * BOKO_BODY[i].y) * scale_to)))
+	return out
+
+
+## (0.5.0) 보코가 걷는 동안 칸 표시(번호 · 구슬 · 고리)가 따라 비킨다: BOKO_STEP만큼 움직일 때마다와 멈춘 뒤 한 번만 다시 그린다(틀마다 그리지 않는다)
+func _process(_delta: float) -> void:
+	var points: Array[Vector3] = _boko_points()
+	if points.is_empty():
+		return
+	var moved: float = points[0].distance_to(_boko_drawn)
+	if moved > BOKO_STEP or (moved > 0.01 and points[0].is_equal_approx(_boko_last)):
+		_boko_drawn = points[0]
+		marks.queue_redraw()
+	_boko_last = points[0]
 
 
 ## 보드가 명령 하나를 그리기 시작했다: NPC가 말함 = 말풍선 · 코인을 주움 = 반짝(그 코인이 떠오르는 때) · 연료가 바닥남 = 연료 칸 깜빡
