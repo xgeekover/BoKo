@@ -29,13 +29,13 @@ Where you see `[not checked]`, we have not seen that part with our own eyes yet.
 
 1. Find the file. If it came by email or a messaging app, it is usually in your **Downloads** folder.
    On the GitHub page, click **only the one file** for your computer in the **Assets** list. The items called **Source code** are not the game.
-2. Look at the file name. It should look like one of these. The number (0.4.0) changes with each new version.
+2. Look at the file name. It should look like one of these. The number (0.5.0) changes with each new version.
 
    | Computer | File name |
    |---|---|
-   | Mac | `BoKo-0.4.0-macos-universal.dmg` |
-   | Windows | `BoKo-0.4.0-windows-x86_64.zip` |
-   | Linux | `BoKo-0.4.0-linux-x86_64.tar.gz` |
+   | Mac | `BoKo-0.5.0-macos-universal.dmg` |
+   | Windows | `BoKo-0.5.0-windows-x86_64.zip` |
+   | Linux | `BoKo-0.5.0-linux-x86_64.tar.gz` |
 
 3. Think about where it came from. If someone you know gave it to you directly, or you got it from the GitHub page above, go on.
 
@@ -52,7 +52,7 @@ To see your version, click the **Apple menu** in the top left corner, then **Abo
 
 ### 2-1. Put BoKo in the Applications folder
 
-1. Double-click `BoKo-0.4.0-macos-universal.dmg`.
+1. Double-click `BoKo-0.5.0-macos-universal.dmg`.
    → A window with BoKo in it opens.
 
    ![The window after opening the file: the Applications folder, BoKo and the notes](images/mac_1_open_dmg.png)
@@ -134,7 +134,7 @@ You never need to switch off your Mac's security or allow apps from "Anywhere". 
 
 ### 3-1. Extract everything
 
-1. **Right-click** `BoKo-0.4.0-windows-x86_64.zip`.
+1. **Right-click** `BoKo-0.5.0-windows-x86_64.zip`.
 2. Click **Extract All…**
 3. In the new window, click **Extract**.
    → A folder with the same name as the zip appears, with the `BoKo` folder inside it.
@@ -170,7 +170,7 @@ Once it opens, everything is the same as on a Mac. See "2-4. Did it work?".
 
 > **We have never opened this game file on Linux.** All of this part is [not checked].
 
-1. Right-click `BoKo-0.4.0-linux-x86_64.tar.gz` and extract it.
+1. Right-click `BoKo-0.5.0-linux-x86_64.tar.gz` and extract it.
    → A folder named `BoKo` appears.
 2. Double-click **BoKo.x86_64** in that folder. It must stay in the same folder as **BoKo.pck**.
 3. If it does not start, open the properties of BoKo.x86_64, allow it to run as a program, and try again.
@@ -270,12 +270,12 @@ Once you empty the Trash, it cannot be brought back.
 Close the game and follow this guide again from Part 1 with the new file. If you are told the name is already in use, choose **Replace**. Leave the progress folder alone.
 
 On Windows and Linux the new version gets its own folder. Once the new game opens and shows **Continue**, delete the old folder and any old shortcut.
-The small number on the main menu (v0.4.0) tells you which version is open.
+The small number on the main menu (v0.5.0) tells you which version is open.
 
 ## Extra: compare the file's checksum (optional)
 
 A checksum (SHA-256) is a long line of letters and numbers that works like a fingerprint. If even one bit of the file changes, the whole line changes.
-Ask the person who gave you BoKo for `BoKo-0.4.0-SHA256SUMS.txt` as well. The GitHub page has the same file. It is more useful if it reaches you **another way** than the game file, such as by phone or a different app.
+Ask the person who gave you BoKo for `BoKo-0.5.0-SHA256SUMS.txt` as well. The GitHub page has the same file. It is more useful if it reaches you **another way** than the game file, such as by phone or a different app.
 
 - **Mac**
   1. In the Applications folder, open the **Utilities** folder and then **Terminal**. It is a window with only text in it.
