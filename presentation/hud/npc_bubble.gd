@@ -1,7 +1,7 @@
 class_name NpcBubble
 extends PanelContainer
 ## 퍼즐 보드 위 NPC의 말(UI_UX_SPEC §6.14 "NPC 한마디 = 말풍선" · CODING_ENGINE §8.5 `npc_spoke` — P8-M, BUG-0117). [얼굴] [이름 / 말] + 그 NPC를 가리키는 꼬리.
-## 얼굴 = 힌트 카드와 같은 NpcBadge(몸 색) — 색만으로 알리지 않게 이름이 함께. 모양은 대화(크림 바탕 · 꼬리) — 경고 말풍선(노란 테두리 · 그림)과 다르다.
+## 얼굴 = 그 NPC의 3D 초상(PortraitView — say에 npc · services를 넘길 때, D-193), 없으면 힌트 카드와 같은 NpcBadge(몸 색) — 색만으로 알리지 않게 이름이 함께. 모양은 대화(크림 바탕 · 꼬리) — 경고 말풍선(노란 테두리 · 그림)과 다르다.
 ## 누를 것이 아니다(마우스 통과). 언제 뜨고 사라지는지는 BoardOverlay가 정한다.
 ## 자리 place(): NPC 머리 위가 먼저, 막히면 옆 · 아래, 그래도 막히면 글을 더 좁게 접어 다시, 그다음은 보드의 빈 곳(꼬리 없이) — 보코 · NPC · 다른 표시와 겹치지 않는
 ##   첫 자리. 그런 자리가 없으면 false(BoardOverlay가 자리가 날 때까지 숨긴다 — 다른 표시를 덮지 않는다).
@@ -16,6 +16,8 @@ const NO_TAIL: int = -1
 const UNKNOWN_NAME: String = "core.mechanic.npc.name"
 
 var _badge: HintCard.NpcBadge = null
+var _portrait: PortraitView = null                               # 3D 초상(있으면 _badge를 숨긴다)
+var _portrait_id: StringName = &""
 var _name: LocText = null
 var _text: LocText = null
 var _head: Vector2 = Vector2.INF                                 # 꼬리가 가리키는 곳(부모 좌표)
@@ -54,12 +56,33 @@ func _notification(what: int) -> void:
 		_head = Vector2.INF                                       # 글 · 글자 크기가 바뀜 — 다음 배치에서 다시 접는다
 
 
-## 말하는 이(이름 키 · 몸 색 — 이름을 모르면 "친구")와 말
-func say(line_key: String, name_key: String, color: Color) -> void:
+## 말하는 이(이름 키 · 몸 색 — 이름을 모르면 "친구")와 말. npc · services를 함께 주면 얼굴 = 그 NPC의 3D 초상(대화 상자와 같은 그림)
+func say(line_key: String, name_key: String, color: Color, npc: NpcDefinition = null, services: AppServices = null) -> void:
 	_badge.set_color(color)
+	_show_portrait(npc, services)
 	_name.set_key(name_key if not name_key.is_empty() else UNKNOWN_NAME, {})
 	_text.set_key(line_key, {})
 	_head = Vector2.INF
+
+
+func _show_portrait(npc: NpcDefinition, services: AppServices) -> void:
+	var id: StringName = npc.npc_id if npc != null and services != null else &""
+	if id != _portrait_id:
+		_portrait_id = id
+		if _portrait != null:
+			_portrait.queue_free()
+			_portrait.get_parent().remove_child(_portrait)
+			_portrait = null
+		if id != &"":
+			_portrait = PortraitView.create(services, npc, float(FACE_PX["regular"]))
+			_portrait.name = "Portrait"
+			_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			_portrait.set_reduce_motion(services.settings != null and services.settings.is_loaded()
+					and bool(services.settings.get_settings().get_value("accessibility", "reduce_motion")))
+			_badge.add_sibling(_portrait)
+	_badge.visible = _portrait == null
+	if _portrait != null:
+		_portrait.nudge()
 
 
 func line_key() -> String:
@@ -74,6 +97,8 @@ func speaker_key() -> String:
 func place(bounds: Rect2, head: Vector2, npc: Rect2, blocked: Array[Rect2], mode: String) -> bool:
 	var face: float = float(FACE_PX[mode])
 	_badge.custom_minimum_size = Vector2(face, face)
+	if _portrait != null:
+		_portrait.custom_minimum_size = Vector2(face, face)
 	var avoid: Array[Rect2] = [npc]
 	for b: Rect2 in blocked:
 		avoid.append(b.grow(CLEAR))

@@ -8,7 +8,7 @@ extends Control
 ## (P6-I0 — CR-EX-1 · Q-EX-1) args "start_mission"(Callable `(mission_id, stage_id) -> bool` — 허브 WorldHubController.start_mission)이 있으면 「시작!」은
 ##   그것을 부른다(수락 → 처음 받은 미션이면 mission_intro 컷신 → 스테이지 — MODULE_SYSTEM §6.2 "미션 수락 직후"). 참이면 닫는다(허브가 컷신을 틀며 먼저
 ##   닫았어도 무해). 없으면(스테이지 선택 · 퍼즐 📜) 예전 길 그대로(처음이면 accept → enter_stage).
-## 내용(WF-07): NPC 얼굴(world.json appearance 몸 색 — 그림 토큰) · NPC 이름 · 미션 제목 · "스테이지 n / 전체"(mission.stage_ids 안 위치) ·
+## 내용(WF-07): NPC 얼굴(그 NPC의 3D 리그 초상 — PortraitView, 틀 = 친구 색, D-193) · NPC 이름표 · 미션 제목 · "스테이지 n / 전체"(mission.stage_ids 안 위치) ·
 ##   스테이지 설명(briefing) · 할 일 = 목표 칩(아이콘 + 목표 label_key 또는 core.goal.<type>.summary — 누를 수 없음) · 보상 = 첫 성공 기본 보상 행
 ##   (아직 못 깬 스테이지만 — 🪙·✨, 스테이지 rewards.first_clear가 있으면 그 칸, 없으면 Core rewards.json 행 그대로: 도전 스테이지는 challenge 행 —
 ##   더하지 않는다, 메모 N-R) + 최고 기록 ★(칠한 별/테두리 별 — 모양으로) · "도전: 블록 n개 이하로 별 셋!"(n = par.blocks — U-UX-13, §5.8) ·
@@ -19,8 +19,11 @@ extends Control
 ##   파일 소유가 FP라 FP가 고침).
 
 const MODAL_W: float = 1040.0
-const FACE_PX: float = 160.0
-const GOAL_CHIP: Vector2 = Vector2(280.0, 80.0)
+const FACE_PX: float = 176.0
+const GOAL_CHIP: Vector2 = Vector2(236.0, 76.0)
+const CHIP_TEXT_W: float = 152.0                  # 목표 칩 글 너비(글이 길면 낱말 사이에서 두 줄이 되게 _fit_chips가 고른다)
+const CHIP_TEXT_MAX: float = 210.0
+const HEAD_W: float = 150.0                       # 절 머리(할 일 · 보상 · 배우는 것) 칸 — 내용은 그 오른쪽에 줄 맞춤(긴 언어면 가장 긴 머리에 맞춘다)
 const START_SIZE: Vector2 = Vector2(320.0, 88.0)
 const LATER_SIZE: Vector2 = Vector2(200.0, 80.0)
 const MAX_OBJECTIVES: int = 2
@@ -46,27 +49,11 @@ var _card: PanelContainer = null
 var _body: ScrollContainer = null
 var _fixed: Control = null
 var _buttons: Control = null
-
-
-## NPC 얼굴 토큰(160×160 — 몸 색 원 + 눈·웃는 입, 그림 자산 없이 world.json appearance.body_color로)
-class NpcToken:
-	extends Control
-	var body: Color = UiTokens.SKY_TOP
-
-	func _init() -> void:
-		name = "NpcFace"
-		custom_minimum_size = Vector2(FACE_PX, FACE_PX)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var c: Vector2 = size * 0.5
-		var r: float = minf(size.x, size.y) * 0.42
-		var ink: Color = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음(고대비를 따라감)
-		draw_circle(c, r, body)
-		draw_arc(c, r, 0.0, TAU, 48, ink, 4.0, true)
-		draw_circle(c + Vector2(-r * 0.35, -r * 0.1), r * 0.1, ink)
-		draw_circle(c + Vector2(r * 0.35, -r * 0.1), r * 0.1, ink)
-		draw_arc(c + Vector2(0.0, r * 0.15), r * 0.35, 0.3, PI - 0.3, 16, ink, 4.0, true)
+var _face: PortraitView = null
+var _tag: PanelContainer = null
+var _heads: Array[Label] = []
+var _rules: Array[ColorRect] = []
+var _chip_labels: Array[Label] = []
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -108,6 +95,13 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and is_inside_tree():
 		_clamp_body.call_deferred()            # 창 크기·UI 배율이 바뀌면 다시(글 길이·글자 크기는 몸통 최소 크기 신호로)
+	elif what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE:
+		_paint()
+		_align_heads.call_deferred()
+		_fit_chips.call_deferred()
+	elif what == NOTIFICATION_TRANSLATION_CHANGED:
+		_align_heads.call_deferred()
+		_fit_chips.call_deferred()
 
 
 func handle_back() -> bool:
@@ -146,15 +140,21 @@ func _build() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(content)
 	content.add_child(_header())
+	content.add_child(_rule())
 	content.add_child(_section("core.ui.mission.todo", _goals_row(), "Todo"))
 	content.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)      # 언어·글자 크기로 몸통 길이가 바뀌면 다시
 	var fixed: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)                 # (0.2.1 — CD-6) 늘 보이는 칸: 보상 · 배우는 것
 	fixed.name = "Fixed"
 	_fixed = fixed
+	fixed.add_child(_rule())
 	fixed.add_child(_section("core.ui.mission.reward", _reward_row(), "Reward"))
 	var learn: Control = _learn_row()
 	if learn != null:
+		fixed.add_child(_rule())
 		fixed.add_child(_section("core.ui.mission.learn", learn, "Learn"))
+	var gap := Control.new()                                                # 단추 줄 위 숨 쉴 틈
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fixed.add_child(gap)
 	fixed.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)
 	box.add_child(fixed)
 	_buttons = _buttons_row()
@@ -183,16 +183,26 @@ func _clamp_body() -> void:
 func _header() -> Control:
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
 	row.name = "Header"
-	var face := NpcToken.new()
 	var npc: NpcDefinition = _npc()
-	face.body = _body_color(npc)
-	row.add_child(face)
+	_face = PortraitView.create(_services, npc, FACE_PX)
+	_face.name = "NpcFace"
+	_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_face.set_reduce_motion(_reduce_motion())
+	row.add_child(_face)
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	var top: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	top.name = "Who"
+	col.add_child(top)
 	if npc != null and not npc.name_key.is_empty():
-		var who: Label = UiBuild.label(npc.name_key, &"CaptionLabel")
+		_tag = PanelContainer.new()
+		_tag.name = "NameTag"
+		_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var who: Label = UiBuild.label(npc.name_key, &"ChipLabel")
 		who.name = "NpcName"
-		col.add_child(who)
+		_tag.add_child(who)
+		top.add_child(_tag)
 	var title: Label = UiBuild.label(_mission.title_key if _mission != null else (_stage.title_key if _stage != null else ""), &"TitleLabel")
 	title.name = "MissionTitle"
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -202,7 +212,9 @@ func _header() -> Control:
 	if not prog.is_empty():
 		var p: LocText = UiBuild.loc_text("core.ui.banner.mission_progress", {"n": int(prog[0]), "total": int(prog[1])}, &"CaptionLabel")
 		p.name = "Progress"
-		col.add_child(p)
+		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(p)
+	top.visible = top.get_child_count() > 0
 	if _stage != null and not _stage.briefing_key.is_empty():
 		var brief: Label = UiBuild.wrap_label(_stage.briefing_key, &"BodyLabel")
 		brief.name = "Briefing"
@@ -231,14 +243,93 @@ func _header() -> Control:
 	return row
 
 
+## 한 절 = [머리 | 내용] 한 줄 — 머리 칸 너비를 맞춰 내용이 한 줄로 선다(세로 자리를 아껴 작은 창에서도 할 일이 잘리지 않게)
 func _section(head_key: String, body: Control, node_name: String) -> Control:
-	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
-	col.name = node_name
-	var head: Label = UiBuild.label(head_key, &"HeadingLabel")
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	row.name = node_name
+	var head: Label = UiBuild.label(head_key, &"MessageLabel")
 	head.name = "Head"
-	col.add_child(head)
-	col.add_child(body)
-	return col
+	head.custom_minimum_size.x = HEAD_W
+	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.minimum_size_changed.connect(_align_heads, CONNECT_DEFERRED)
+	_heads.append(head)
+	row.add_child(head)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(body)
+	return row
+
+
+## 절 머리 칸을 가장 긴 머리 글에 맞춘다(언어 · 글자 크기가 바뀌면 다시)
+func _align_heads() -> void:
+	var w: float = HEAD_W
+	for h: Label in _heads:
+		var px: int = h.get_theme_font_size(&"font_size")
+		w = maxf(w, ceilf(h.get_theme_font(&"font").get_string_size(tr(h.text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x) + 2.0)
+	for h: Label in _heads:
+		if not is_equal_approx(h.custom_minimum_size.x, w):
+			h.custom_minimum_size.x = w
+
+
+## 목표 칩 글: 한 줄이면 그 너비, 길면 **낱말 사이에서** 가장 고르게 두 줄로 나뉘는 너비(엔진은 한글을 글자 사이에서도 끊는다 — "건네주 / 기").
+## 엔진은 줄 끝 빈칸까지 너비에 넣으므로 첫 줄은 빈칸을 더해 잰다. 두 줄로도 길면(긴 언어) 기본 너비에서 엔진 줄바꿈
+func _fit_chips() -> void:
+	for l: Label in _chip_labels:
+		var px: int = l.get_theme_font_size(&"font_size")
+		var line: String = AutoFit.shown_text(l)
+		var w: float = ceilf(AutoFit.text_width(l, line, px)) + 2.0
+		if w > CHIP_TEXT_W:
+			var words: PackedStringArray = line.split(" ", false)
+			var best: float = INF
+			for k: int in range(1, words.size()):
+				var head: String = " ".join(words.slice(0, k)) + " "
+				var need: float = maxf(AutoFit.text_width(l, head, px), AutoFit.text_width(l, " ".join(words.slice(k)), px))
+				if AutoFit.text_width(l, head + words[k].left(1), px) > need + 2.0:     # 첫 줄에 자리가 남으면 다음 낱말의 첫 글자가 끌려 올라온다
+					best = minf(best, need)
+			if best <= CHIP_TEXT_MAX:
+				w = ceilf(best) + 2.0
+			elif w > CHIP_TEXT_MAX:
+				w = CHIP_TEXT_W
+		if not is_equal_approx(l.custom_minimum_size.x, w):
+			l.custom_minimum_size.x = w
+
+
+## 절 사이 옅은 줄
+func _rule() -> Control:
+	var line := ColorRect.new()
+	line.name = "Rule"
+	line.custom_minimum_size.y = float(UiTokens.BORDER)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.color = UiTokens.BORDER_SOFT
+	_rules.append(line)
+	return line
+
+
+## 테마 색(고대비)에 맞춰 이름표 · 줄 · 카드 테두리를 칠한다 — 카드 테두리 = 친구 색
+func _paint() -> void:
+	if _card == null:
+		return
+	var hc: bool = BlockView.is_high_contrast(self)
+	var c: Color = _face.get_color()
+	for r: ColorRect in _rules:
+		r.color = BlockView.pal(self, &"border")
+	if _tag != null:
+		_tag.add_theme_stylebox_override(&"panel", PortraitView.tag_box(c, hc))
+	var frame := get_theme_stylebox(&"panel", &"ModalPanel") as StyleBoxFlat
+	if hc or frame == null or _npc() == null:
+		_card.remove_theme_stylebox_override(&"panel")
+		return
+	frame = frame.duplicate() as StyleBoxFlat
+	frame.border_color = c.darkened(0.06)
+	frame.set_border_width_all(4)
+	frame.border_width_bottom = UiTokens.LIP + 2
+	_card.add_theme_stylebox_override(&"panel", frame)
+
+
+func _reduce_motion() -> bool:
+	if _services == null or _services.settings == null or not _services.settings.is_loaded():
+		return false
+	return bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 
 
 ## 목표 칩(아이콘 48 + 글 — 누를 수 없음): 목표 label_key가 있으면 그것, 없으면 core.goal.<type>.summary
@@ -272,10 +363,12 @@ func _chip(node_name: String, icon: String, key: String, args: Dictionary = {}) 
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(_icon(icon, 48.0))
+	h.add_child(_icon(icon, 44.0))
 	var l: Label = UiBuild.label(key, &"BodyLabel") if args.is_empty() else UiBuild.loc_text(key, args, &"BodyLabel")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size.x = GOAL_CHIP.x - 80.0
+	l.custom_minimum_size.x = CHIP_TEXT_W
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_chip_labels.append(l)
 	h.add_child(l)
 	chip.add_child(h)
 	return chip
@@ -285,7 +378,7 @@ func _chip(node_name: String, icon: String, key: String, args: Dictionary = {}) 
 func _reward_row() -> Control:
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	col.name = "RewardBox"
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	var row: HFlowContainer = _flow()                                       # 긴 언어 · 큰 글자면 다음 줄로 넘어간다(카드 밖으로 나가지 않게)
 	row.name = "Row"
 	var best: int = 0
 	if _services != null and _services.save != null and _stage_id != &"":
@@ -313,9 +406,16 @@ func _reward_row() -> Control:
 		var ch: LocText = UiBuild.loc_text("core.ui.banner.mission_challenge", {"n": par_b}, &"BodyLabel")
 		ch.name = "Challenge"
 		ch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART                 # (0.2.1 — CD-6) 긴 언어에서도 카드 안 폭(ModalPanel 좌우 여백 = GAP_XL)
-		ch.custom_minimum_size.x = MODAL_W - 2.0 * UiTokens.GAP_XL
+		ch.custom_minimum_size.x = MODAL_W - 2.0 * UiTokens.GAP_XL - HEAD_W * 2.0
 		col.add_child(ch)
 	return col
+
+
+func _flow() -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override(&"h_separation", UiTokens.GAP_L)
+	f.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
+	return f
 
 
 func _amount(node_name: String, icon: String, key: String, value: int) -> Control:
@@ -364,7 +464,7 @@ func _learn_row() -> Control:
 	_shown["objectives"] = keys
 	if keys.is_empty():
 		return null
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	var row: HFlowContainer = _flow()
 	row.name = "Objectives"
 	for k: Variant in keys:
 		row.add_child(UiBuild.label(String(k), &"BodyLabel"))
@@ -445,17 +545,6 @@ func _npc() -> NpcDefinition:
 	if _mission == null or _services == null or _services.worlds == null:
 		return null
 	return _services.worlds.get_npc(_mission.npc_id)
-
-
-static func _body_color(npc: NpcDefinition) -> Color:
-	if npc == null:
-		return UiTokens.SKY_TOP
-	var appearance: Variant = npc.to_dict().get("appearance", {})
-	if appearance is Dictionary:
-		var hex: String = String((appearance as Dictionary).get("body_color", ""))
-		if Color.html_is_valid(hex):
-			return Color.html(hex)
-	return UiTokens.SKY_TOP
 
 
 ## [n, total] — 이 스테이지가 미션의 몇 번째인가(없으면 [])
