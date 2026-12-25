@@ -337,7 +337,8 @@ static func wind_ribbon(p: LowPolyPalette, _variant: int = 0, size: float = 0.0)
 
 
 ## 빛 띠 재질: 정점 색 · 알파 그대로(그늘 없음 — 안개 속 등불처럼 어느 쪽에서 보아도 밝다) · 양면 · 깊이를 쓰지 않음. **카메라에서 BAND_NEAR.x m 안은
-## 보이지 않고 BAND_NEAR.y m부터 또렷** — 카메라는 보코에게서 늘 10 m 안(CameraTuning.ZOOM_MAX)이라 띠가 보코를 가리지 않는다. 엔진 기본 재질만(새 셰이더 없음)
+## 보이지 않고 BAND_NEAR.y m부터 또렷** — 카메라는 보코에게서 늘 10 m 안(CameraTuning.ZOOM_MAX)이고 띠의 아래 끝도 옅어서, 문 둘레 어디에 서도 띠가 보코를
+## 2할 넘게 덮지 않는다(시험 test_the_wind_ribbon_never_hides_boko). 엔진 기본 재질만(새 셰이더 없음)
 static func make_band_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
