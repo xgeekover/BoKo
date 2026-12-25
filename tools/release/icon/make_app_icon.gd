@@ -1,15 +1,17 @@
 extends SceneTree
-## 앱 아이콘 만들기(P8-X — ADR-0027 결정 9, D-166 결정 10). 게임 안 보코 모습에서 그린다: 몸·얼굴판·눈·볼·입 = BokoParts의 치수와 곡면 함수,
-## 색 = LowPolyPalette.BOKO_*, 모자 = LowPolyCosmetics.hat_explorer와 같은 치수, 바탕 = W1 하늘색(LowPolyPalette.DEFAULT_THEME).
+## 앱 아이콘 만들기(P8-X — ADR-0027 결정 9, D-166 결정 10 · 새 보코 D-193). 게임 안 보코 모습에서 그린다: 몸 = BokoParts.body를 촘촘하게 부른 것,
+## 얼굴판 · 눈 · 입 · 팔 · 다리 · 신발 · 모자(LowPolyCosmetics.hat_explorer) = 같은 치수와 곡면 함수를 SmoothMeshBuilder로 촘촘하게 다시 만든 것,
+## 색 = LowPolyPalette.BOKO_*, 바탕 = 첫 화면 하늘(UiTokens.SKY_*)과 구름.
 ## 외부 그림 · 글꼴 · 엔진 그림을 쓰지 않는다. 창 · GPU 없이(headless) CPU로 삼각형을 칠하므로 같은 엔진 판에서 다시 만들면 같은 바이트다(난수 없음).
-## 게임 메시는 로우폴리(면 셰이딩)라 큰 아이콘에서 각이 보인다 → 같은 치수를 촘촘한 격자로 다시 만든다(치수가 게임과 어긋나면 FAIL — _check_against_game).
+## 게임 메시는 삼각형이 적어 큰 아이콘에서 윤곽이 각져 보인다 → 칸 수만 늘려 다시 만든다. 칸 수는 게임 것의 배수라 게임 메시의 꼭짓점이 모두 이쪽에도 있다
+##   → _check_against_game이 부품마다 꼭짓점의 자리와 색을 견준다(게임 보코가 바뀌면 FAIL — 이 파일의 치수도 함께 고친다).
 ## 작은 크기(≤ 32 px)는 앞을 보는 얼굴만 크게 그리고 눈 · 입을 화소 격자에 맞춘다(SMALL 표).
 ##
 ## 실행: godot --headless --path . --script res://tools/release/icon/make_app_icon.gd -- [--out <폴더>] [--check]
 ##   만드는 것(기본 이 폴더): boko.ico(Windows 16~256) · boko.icns(macOS 16~1024) · boko_icon_1024.png(원본) · preview/*.png(사람이 보는 크기별 그림)
 ##   --check = 저장소에 있는 파일과 다시 만든 바이트를 견준다(파일을 쓰지 않음). 끝 줄 `APP_ICON RESULT: PASS|FAIL files=<n>` → quit(0 | 1).
 ##   + 게임 안에서 쓰는 두 장(Core 0.3.5 — Queen D-176, --out과 상관없이 GAME_DIR): boko_icon.png(창 아이콘 — project.godot config/icon) ·
-##     boko_wave.png(바탕을 뺀 보코 — 엔진 부팅 그림과 부팅 스플래시). 이 둘은 assets/라 내보내기에 들어간다(대장 assets/THIRD_PARTY.md 자체 제작)
+##     boko_wave.png(바탕을 뺀 보코 온몸 — 엔진 부팅 그림 · 부팅 스플래시 · 로딩 화면). 이 둘은 assets/라 내보내기에 들어간다(대장 assets/THIRD_PARTY.md 자체 제작)
 ## 이 폴더는 .gdignore — 엔진이 가져오지 않고 .uid도 생기지 않으며 내보내기에 들어가지 않는다. 쓰는 곳 = export_presets.cfg application/icon 두 줄.
 
 const DIR: String = "res://tools/release/icon"
@@ -20,34 +22,43 @@ const ICO_SIZES: Array[int] = [16, 24, 32, 48, 64, 128, 256]
 const ICNS_ENTRIES: Array = [["ic04", 16], ["ic05", 32], ["ic11", 32], ["ic12", 64], ["ic07", 128], ["ic13", 256], ["ic08", 256],
 		["ic14", 512], ["ic09", 512], ["ic10", 1024]]
 const PREVIEW_SIZES: Array[int] = [16, 32, 256]
-## 큰 모습(48 px부터) — 비스듬히 선 보코 + 흔드는 손. 똑바로 앞에서 보면 모자가 병뚜껑처럼 보여서 챙이 옆으로 나오게 돌린다.
-## 등의 주머니 · 꼬리 깃발은 앞에서 거의 안 보이고(깃발 대만 연필처럼 보임) 아이콘을 어지럽혀 뺀다.
-## yaw · pitch(도) · scale(타일 폭 = 1일 때 1 m 길이) · center(타일 안에서 몸 가운데 자리 0~1) · 눈 · 입 · 볼 배율
-const LARGE: Dictionary = {"yaw": 17.0, "pitch": 13.0, "scale": 1.04, "center": Vector2(0.497, 0.59), "eye": 1.2, "mouth": 1.25, "line": 1.3, "cheek": 1.1}
-const MEDIUM: Dictionary = {"yaw": 14.0, "pitch": 12.0, "scale": 1.08, "center": Vector2(0.497, 0.59), "eye": 1.32, "mouth": 1.35, "line": 1.8, "cheek": 1.1}
+## 큰 모습(48 px부터) — 비스듬히 서서 손을 흔드는 보코. 발은 앞 구름에 가린다. 등의 주머니 · 꼬리 깃발은 앞에서 거의 안 보이고
+## (깃발 대만 안테나처럼 보임) 아이콘을 어지럽혀 뺀다.
+## yaw · pitch(도) · scale(타일 폭 = 1일 때 1 m 길이) · center(타일 안에서 몸 가운데 자리 0~1) · eye · mouth · line = 눈 · 입 · 입 굵기 배율(1 = 게임 그대로)
+const LARGE: Dictionary = {"yaw": 15.0, "pitch": 11.0, "scale": 1.09, "center": Vector2(0.505, 0.585), "eye": 1.06, "mouth": 1.1, "line": 1.1}
+const MEDIUM: Dictionary = {"yaw": 13.0, "pitch": 11.0, "scale": 1.12, "center": Vector2(0.505, 0.59), "eye": 1.2, "mouth": 1.3, "line": 1.6}
+const WAVE: Dictionary = {"yaw": 15.0, "pitch": 10.0, "scale": 1.06, "center": Vector2(0.505, 0.485), "eye": 1.0, "mouth": 1.05, "line": 1.05}
 ## 작은 모습(≤ 32 px) — 앞을 보는 얼굴만 크게, 눈 · 입을 화소 격자에 맞춘다(글꼴 힌팅처럼). 단위 = 그 크기의 화소.
-## ppm(1 m = 몇 화소) · center(몸 가운데 x, y) · eyes[x0, y0, 폭, 높이](eye_e = 모서리 — 2 타원 ~ 20 네모) · mouth(꼭짓점, 굵기) · cheeks[가운데, 반지름] · glints[x0, y0, 폭]
+## ppm(1 m = 몇 화소) · center(몸 가운데 x, y) · eyes[x0, y0, 폭, 높이](eye_e = 모서리 — 2 타원 ~ 20 네모) · mouth(꼭짓점, 굵기) · cheeks[가운데, 반지름] · glints[x0, y0, 폭, 높이]
 const SMALL: Dictionary = {
-	16: {"ppm": 22.7, "center": Vector2(8, 9.6), "eyes": [Rect2(5, 7, 2, 3), Rect2(9, 7, 2, 3)], "eye_e": 20.0,
-		"mouth": [Vector2(5.5, 11.3), Vector2(6.6, 12.4), Vector2(9.4, 12.4), Vector2(10.5, 11.3)], "line": 1.0, "cheeks": [], "glints": []},
-	24: {"ppm": 33.5, "center": Vector2(12, 14.2), "eyes": [Rect2(7, 10, 3, 5), Rect2(14, 10, 3, 5)], "eye_e": 4.0,
-		"mouth": [Vector2(9.0, 16.4), Vector2(10.5, 17.6), Vector2(13.5, 17.6), Vector2(15.0, 16.4)], "line": 1.1,
-		"cheeks": [Vector3(6.2, 16.5, 1.3), Vector3(17.8, 16.5, 1.3)], "glints": [Rect2(7, 10, 1.5, 1.5), Rect2(14, 10, 1.5, 1.5)]},
-	32: {"ppm": 43.0, "center": Vector2(16, 18.8), "eyes": [Rect2(10, 14, 4, 6), Rect2(18, 14, 4, 6)], "eye_e": 3.0,
-		"mouth": [Vector2(12.6, 21.6), Vector2(14.2, 23.2), Vector2(17.8, 23.2), Vector2(19.4, 21.6)], "line": 1.4,
-		"cheeks": [Vector3(9.0, 21.8, 1.7), Vector3(23.0, 21.8, 1.7)], "glints": [Rect2(10.6, 14.8, 2, 2), Rect2(18.6, 14.8, 2, 2)]},
+	16: {"ppm": 22.0, "center": Vector2(8, 9.5), "eyes": [Rect2(5, 6, 2, 3), Rect2(9, 6, 2, 3)], "eye_e": 20.0,
+		"mouth": [Vector2(5.5, 10.5), Vector2(6.5, 11.5), Vector2(9.5, 11.5), Vector2(10.5, 10.5)], "line": 1.0, "cheeks": [], "glints": []},
+	24: {"ppm": 33.0, "center": Vector2(12, 14.2), "eyes": [Rect2(7, 10, 3, 5), Rect2(14, 10, 3, 5)], "eye_e": 4.0,
+		"mouth": [Vector2(9.5, 16.5), Vector2(10.5, 17.5), Vector2(13.5, 17.5), Vector2(14.5, 16.5)], "line": 1.1,
+		"cheeks": [Vector3(6.5, 16.5, 1.2), Vector3(17.5, 16.5, 1.2)], "glints": [Rect2(8, 11, 1, 1), Rect2(15, 11, 1, 1)]},
+	32: {"ppm": 43.0, "center": Vector2(16, 18.8), "eyes": [Rect2(10, 13, 4, 6), Rect2(18, 13, 4, 6)], "eye_e": 3.0,
+		"mouth": [Vector2(12.75, 20.75), Vector2(14.25, 22.25), Vector2(17.75, 22.25), Vector2(19.25, 20.75)], "line": 1.5,
+		"cheeks": [Vector3(9.0, 21.0, 1.7), Vector3(23.0, 21.0, 1.7)], "glints": [Rect2(11, 14, 2, 2), Rect2(19, 14, 2, 2)]},
 }
-const SMALL_PITCH_DEG: float = 9.0
-const LIGHT: Vector3 = Vector3(0.42, 0.74, -0.62)
+const SMALL_PITCH_DEG: float = 7.0
 const HIRES: int = 4096                          # 큰 크기(64~1024)는 한 번 그려 절반씩 줄인다
-const SKY_FADE: float = 0.75                     # 아래로 갈수록 밝은 하늘색(1 = sky_bottom까지)
-const WAVE_DEG: float = 152.0                    # 흔드는 팔(오른손) 각도 — 0 = 아래로
-const HAT_RADII: Vector2 = Vector2(0.2, 0.19)    # LowPolyCosmetics.hat_explorer와 같은 값(어긋나면 _check_against_game이 FAIL)
-const HAT_HEIGHT: float = 0.1
-const BRIM: Vector3 = Vector3(0.34, 0.03, 0.14)
-const BRIM_BACK_Z: float = -0.17
+const WAVE_ARM: Vector2 = Vector2(156.0, -65.0)  # 흔드는 팔(오른손): 들어 올린 각도(0 = 아래로) · 손목을 돌린 각도(엄지가 머리 쪽으로)
+const REST_ARM: Vector2 = Vector2(24.0, -35.0)   # 쉬는 팔(왼손)
+## 구름(타일 기준 0~1): [가운데 x, y, 반지름]. BACK = 보코 뒤 · MID, FRONT = 발 앞. 한 줄은 한 덩어리로 보이게 같은 색으로 칠한다
+const CLOUD_BACK: Array[Vector3] = [Vector3(0.02, 0.84, 0.13), Vector3(0.17, 0.83, 0.10), Vector3(0.80, 0.86, 0.10), Vector3(0.95, 0.80, 0.13)]
+const CLOUD_MID: Array[Vector3] = [Vector3(0.05, 1.01, 0.16), Vector3(0.29, 1.06, 0.225), Vector3(0.46, 1.02, 0.15), Vector3(0.64, 1.08, 0.24), Vector3(0.93, 1.00, 0.17)]
+const CLOUD_FRONT: Array[Vector3] = [Vector3(0.06, 1.12, 0.21), Vector3(0.24, 1.08, 0.12), Vector3(0.52, 1.13, 0.18), Vector3(0.72, 1.09, 0.12), Vector3(0.90, 1.12, 0.22)]
+## 빛(몸 좌표 — +x = 그림의 왼쪽, −z = 보는 쪽): 왼쪽 위 앞에서 오는 해(LIT) + 보랏빛 그늘(SHADED — 얼굴판은 살굿빛)
+const LIGHT: Vector3 = Vector3(0.46, 0.78, -0.52)
+const LIT: Color = Color(1.05, 1.03, 1.0)
+const SHADED: Color = Color(0.80, 0.70, 0.76)
+const SHADED_FACE: Color = Color(0.96, 0.87, 0.80)
+const FIT: float = 0.0015                        # 게임 꼭짓점과 이만큼까지 같은 자리로 본다(m)
+const FIT_MOUTH: float = 0.0025                  # 입 = 7점 꺾은 줄을 49점 곡선으로 — 둥근 끝이 돌아간 만큼만 더 허용
+const FIT_COLOR: float = 0.02
 
-enum Surface { FLAT, BODY, UNLIT }
+## 표면마다 다른 빛: FLAT = 그대로(눈 · 입), FACE = 얼굴판(그늘 옅게), SOFT = 몸 · 팔, HAT = 모자(윤기)
+enum Surface { FLAT, FACE, SOFT, HAT }
 
 var _w: int = 0
 var _view: Basis
@@ -94,19 +105,25 @@ func _main(args: PackedStringArray) -> int:
 	return 0 if pass_all else 1
 
 
-## 촘촘하게 다시 만든 부품이 게임 메시와 같은 자리 · 크기인지(게임 보코가 바뀌면 아이콘을 다시 보게 한다). 게임 모자는 팔각기둥이라 둥근 모자보다 2.2 cm 안쪽이다 → 2.5 cm까지 허용.
+## 촘촘하게 다시 만든 부품이 게임 메시와 같은지. ① 상자(자리 · 크기) ② 게임 메시의 꼭짓점마다 이쪽에도 같은 자리 · 같은 색의 꼭짓점이 있는지.
 func _check_against_game() -> bool:
 	var ok: bool = true
 	var pairs: Dictionary[String, Array] = {
-		"body": [_bounds(_body()), _bounds(BokoParts.body())],
-		"plate": [_bounds(_plate()), _bounds(BokoParts.face())],
-		"hat": [_bounds(_hat()), _bounds(LowPolyCosmetics.hat_explorer())],
+		"body": [_body(), BokoParts.body()], "face": [_face(), BokoParts.face()], "eye": [_eye(1.0), BokoParts.eye(1.0)],
+		"mouth": [_mouth(1.0, 1.0), BokoParts.mouth(&"smile")], "arm": [_arm(), BokoParts.arm()], "leg": [_leg(), BokoParts.leg()],
+		"shoe": [_shoe(), BokoParts.shoe()], "hat": [_hat(), LowPolyCosmetics.hat_explorer()],
 	}
 	for part: String in pairs.keys():
-		var mine: AABB = pairs[part][0]
-		var game: AABB = pairs[part][1]
-		if mine.position.distance_to(game.position) > 0.025 or mine.end.distance_to(game.end) > 0.025:
-			print("APP_ICON_ERROR %s differs from the game model: icon %s game %s" % [part, mine, game])
+		var mine: LowPolyMeshBuilder = pairs[part][0]
+		var game: LowPolyMeshBuilder = pairs[part][1]
+		var a: AABB = _bounds(mine)
+		var b: AABB = _bounds(game)
+		if a.position.distance_to(b.position) > 0.012 or a.end.distance_to(b.end) > 0.012:
+			print("APP_ICON_ERROR %s differs from the game model: icon %s game %s" % [part, a, b])
+			ok = false
+		var missing: int = _missing_vertices(mine, game, FIT_MOUTH if part == "mouth" else FIT)
+		if missing > 0:
+			print("APP_ICON_ERROR %s differs from the game model: %d of %d game vertices have no match (place or colour)" % [part, missing, game._positions.size()])
 			ok = false
 	return ok
 
@@ -116,6 +133,31 @@ func _bounds(b: LowPolyMeshBuilder) -> AABB:
 	for p: Vector3 in b._positions:
 		box = box.expand(p)
 	return box
+
+
+## 게임 꼭짓점 가운데 이쪽 메시에 짝이 없는 수(자리 fit · 색 FIT_COLOR 안). 한 칸 = fit인 격자에 담아 둘레 27칸만 본다
+func _missing_vertices(mine: LowPolyMeshBuilder, game: LowPolyMeshBuilder, fit: float) -> int:
+	var cells: Dictionary[Vector3i, PackedInt32Array] = {}
+	for i: int in range(mine._positions.size()):
+		var key := Vector3i((mine._positions[i] / fit).floor())
+		if not cells.has(key):
+			cells[key] = PackedInt32Array()
+		cells[key].append(i)
+	var missing: int = 0
+	for g: int in range(game._positions.size()):
+		if not _has_match(mine, cells, fit, game._positions[g], game._colors[g]):
+			missing += 1
+	return missing
+
+
+func _has_match(mine: LowPolyMeshBuilder, cells: Dictionary[Vector3i, PackedInt32Array], fit: float, at: Vector3, color: Color) -> bool:
+	var key := Vector3i((at / fit).floor())
+	for n: int in range(27):
+		for i: int in cells.get(key + Vector3i(n % 3 - 1, int(n / 3.0) % 3 - 1, int(n / 9.0) - 1), PackedInt32Array()):
+			var c: Color = mine._colors[i]
+			if mine._positions[i].distance_to(at) <= fit and maxf(absf(c.r - color.r), maxf(absf(c.g - color.g), absf(c.b - color.b))) <= FIT_COLOR:
+				return true
+	return false
 
 
 # ---------------------------------------------------------------------------------------------- 파일
@@ -135,17 +177,21 @@ func _build_files() -> Dictionary[String, PackedByteArray]:
 	return files
 
 
-## 바탕을 뺀 보코(그린 자리만 불투명). 가장자리에는 하늘색이 조금 섞인다 — 같은 하늘색 위에만 놓으므로 테두리가 보이지 않는다.
+## 바탕을 뺀 보코 온몸. 알파를 곱해 두고 줄였다가 되돌린다 — 가장자리에 바탕색이 섞이지 않아 어느 하늘색 위에 놓아도 테두리가 없다.
 func _render_wave() -> Image:
-	var img: Image = _render(HIRES, HIRES, 1.0)
-	var data: PackedByteArray = img.get_data()
-	for i: int in range(_depth.size()):
-		if _depth[i] <= -999.0:
-			data[i * 4 + 3] = 0
-	img = Image.create_from_data(HIRES, HIRES, false, Image.FORMAT_RGBA8, data)
+	_begin(HIRES)
+	_pixels.resize(HIRES * HIRES)                      # 0 = 투명
+	_draw_boko(WAVE, 1.0, true)
+	var img: Image = _finish()
 	while img.get_width() > WAVE_SIZE:
 		img.shrink_x2()
-	return img
+	var data: PackedByteArray = img.get_data()
+	for i: int in range(0, data.size(), 4):
+		var alpha: int = data[i + 3]
+		if alpha > 0 and alpha < 255:
+			for k: int in range(3):
+				data[i + k] = mini(roundi(data[i + k] * 255.0 / alpha), 255)
+	return Image.create_from_data(WAVE_SIZE, WAVE_SIZE, false, Image.FORMAT_RGBA8, data)
 
 
 ## 크기 → 그림. 64 px 이상은 같은 모습이라 HIRES 한 장을 절반씩 줄이고, 48 px 이하는 크기마다 따로 그린다.
@@ -291,135 +337,234 @@ func _argb(img: Image) -> PackedByteArray:
 	return out
 
 
-# ---------------------------------------------------------------------------------------------- 보코 부품(게임 치수 · 촘촘한 격자)
+# ---------------------------------------------------------------------------------------------- 보코 부품(게임 치수 · 칸 수만 배수로)
+
+## 점들을 지나는 부드러운 곡선: 점 사이를 steps칸으로(원래 점도 그대로 들어 있다). apex = 첫 점이 돌림 축 위(꼭대기가 뾰족해지지 않게 반대쪽 점을 둔다)
+func _curve(points: PackedVector2Array, steps: int, apex: bool = false) -> PackedVector2Array:
+	var n: int = points.size()
+	var out := PackedVector2Array()
+	for i: int in range(n - 1):
+		var a: Vector2 = points[i]
+		var b: Vector2 = points[i + 1]
+		var before: Vector2 = points[i - 1] if i > 0 else (Vector2(-b.x, b.y) if apex else a * 2.0 - b)
+		var after: Vector2 = points[i + 2] if i + 2 < n else b * 2.0 - a
+		var span: float = a.distance_to(b)
+		for s: int in range(steps):
+			out.append(a.cubic_interpolate_in_time(b, before, after, float(s) / steps, span, -before.distance_to(a), span + b.distance_to(after)))
+	out.append(points[n - 1])
+	return out
+
 
 func _body() -> LowPolyMeshBuilder:
-	var b := LowPolyMeshBuilder.new()
-	b.color = LowPolyPalette.BOKO_BODY
-	b.add_rounded_box(BokoParts.BODY_SIZE, Vector3(0.0, BokoParts.BODY_SIZE.y * 0.5, 0.0), BokoParts.BODY_ROUNDNESS, 128, 64)
+	return BokoParts.body(20 * 7, 11 * 8)
+
+
+## 얼굴판 + 볼 — BokoParts.face와 같은 줄(가운데에서 비율, 몸에서 뜬 높이, 색 섞기)을 잘게 나눈다
+func _face() -> LowPolyMeshBuilder:
+	var b := SmoothMeshBuilder.new()
+	var cream: Color = LowPolyPalette.BOKO_FACE
+	var edge: Color = cream.darkened(0.07)
+	var thick: float = BokoParts.PLATE_THICK
+	var plate: PackedVector2Array = SmoothMeshBuilder.oval(BokoParts.FACE_HALF, 28 * 7, 2.7)
+	var stops: Array[Vector3] = [Vector3(0.0, thick, 0.0), Vector3(0.52, thick, 0.0), Vector3(0.88, thick, 0.0), Vector3(0.975, thick * 0.8, 0.5),
+			Vector3(1.0, thick * 0.35, 1.0), Vector3(1.0, -0.018, 1.0)]
+	var rows: Array[PackedVector3Array] = []
+	var colors := PackedColorArray()
+	for i: int in range(stops.size() - 1):
+		var steps: int = 10 if i < 2 else 4
+		for s: int in range(steps + (1 if i == stops.size() - 2 else 0)):
+			var k: Vector3 = stops[i].lerp(stops[i + 1], float(s) / steps)
+			var row := PackedVector3Array()
+			for q: Vector2 in plate:
+				var at := Vector2(q.x * k.x, BokoParts.FACE_CENTER_Y + q.y * k.x)
+				row.append(Vector3(at.x, at.y, BokoParts.body_front_z(at.x, at.y) - k.y))
+			rows.append(row)
+			colors.append(cream.lerp(edge, k.z))
+	b.add_grid(rows, true, Vector3.FORWARD, colors)
+	b.color = LowPolyPalette.BOKO_CHEEK
+	for x: float in [-0.166, 0.166]:
+		b.add_pillow(SmoothMeshBuilder.oval(Vector2(0.044, 0.03), 12 * 5, 2.0, Vector2(x, 0.26)), 0.001, -1.0,
+				PackedFloat32Array([0.2, 0.35, 0.5, 0.62, 0.72, 0.82, 0.92]), BokoParts._cheek_base, cream.lerp(LowPolyPalette.BOKO_CHEEK, 0.45))
+	b.soften_normals(0, Vector3(0.0, 1.0, -0.15), 0.38)
 	return b
 
 
-## 얼굴판 — BokoParts.face와 같은 크기 · 곡면(plate_front_z), 모서리 호만 촘촘하게
-func _plate() -> LowPolyMeshBuilder:
-	var b := LowPolyMeshBuilder.new()
-	b.color = LowPolyPalette.BOKO_FACE
-	var outline := PackedVector2Array()
-	var corner: float = 0.12
-	var hx: float = 0.44 * 0.5 - corner
-	var hy: float = 0.32 * 0.5 - corner
-	var centers: Array[Vector2] = [Vector2(hx, hy), Vector2(-hx, hy), Vector2(-hx, -hy), Vector2(hx, -hy)]
-	for k: int in range(4):
-		for s: int in range(17):
-			var a: float = PI * 0.5 * (k + s / 16.0)
-			outline.append(centers[k] + Vector2(cos(a), sin(a)) * corner)
-	var rings: int = 14
-	var n: int = outline.size()
-	for r: int in range(rings):
-		for i: int in range(n):
-			var j: int = (i + 1) % n
-			var q: Array = []
-			for p: Vector2 in [outline[i] * (float(r) / rings), outline[i] * (float(r + 1) / rings), outline[j] * (float(r + 1) / rings),
-					outline[j] * (float(r) / rings)]:
-				q.append(Vector3(p.x, p.y + BokoParts.FACE_CENTER_Y, BokoParts.plate_front_z(p.x, p.y + BokoParts.FACE_CENTER_Y)))
-			b.add_quad_facing(q, Vector3.FORWARD)
-	for i: int in range(n):                            # 옆면(두께)
-		var j: int = (i + 1) % n
-		var side: Array = []
-		for k: int in range(4):
-			var p: Vector2 = outline[[i, j, j, i][k]] + Vector2(0.0, BokoParts.FACE_CENTER_Y)
-			side.append(Vector3(p.x, p.y, BokoParts.plate_front_z(p.x, p.y) if k < 2 else BokoParts.body_front_z(p.x, p.y) + 0.015))
-		b.add_quad_facing(side, Vector3(outline[i].x, outline[i].y, 0.0))
+## 눈 하나(원점 = 눈 가운데) — BokoParts.eye · eye_shape와 같은 꼴
+func _eye(side: float, k: float = 1.0) -> LowPolyMeshBuilder:
+	var b := SmoothMeshBuilder.new()
+	var half: Vector2 = BokoParts.EYE_HALF * k
+	var turn: float = (BokoParts.plate_front_z(BokoParts.EYE_X + 0.03, BokoParts.EYE_Y) - BokoParts.plate_front_z(BokoParts.EYE_X - 0.03, BokoParts.EYE_Y)) / 0.06 * side
+	b.color = LowPolyPalette.BOKO_EYE
+	b.add_pillow(SmoothMeshBuilder.oval(half, 16 * 5, 2.2), half.x * 0.32, -1.0, PackedFloat32Array([0.15, 0.3, 0.45, 0.6, 0.72, 0.84, 0.93, 0.97]),
+			func(q: Vector2) -> float: return q.x * turn)
+	b.grade_height(0, -half.y, half.y * 0.25, Color(2.0, 2.1, 2.5), Color.WHITE)
+	b.color = LowPolyPalette.WHITE_SOFT
+	for spot: Vector3 in [Vector3(0.30, 0.38, 0.36), Vector3(-0.34, -0.40, 0.19)]:
+		b.add_pillow(SmoothMeshBuilder.oval(Vector2(half.x, half.x * 1.12) * spot.z, 9 * 5, 2.0, Vector2(spot.x * half.x, spot.y * half.y)), 0.002, -1.0,
+				PackedFloat32Array([0.6]), func(q: Vector2) -> float: return q.x * turn - half.x * 0.33 - 0.0012)
 	return b
 
 
+## 웃는 입(원점 = 입 가운데) — BokoParts.mouth(&"smile")와 같은 활꼴
+func _mouth(k: float, line: float) -> LowPolyMeshBuilder:
+	var b := SmoothMeshBuilder.new()
+	b.color = LowPolyPalette.BOKO_EYE
+	b.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.004))
+	b.add_tube(SmoothMeshBuilder.arc(Vector3(0.0, 0.016, 0.0) * k, Vector2(0.045, 0.029) * k, PI * 1.06, PI * 1.94, 6 * 8 + 1), PackedFloat32Array([0.0068 * line]), 4 * 5)
+	return b
+
+
+## 팔 하나(원점 = 어깨) — BokoParts.arm과 같은 꼴
+func _arm() -> LowPolyMeshBuilder:
+	var b := SmoothMeshBuilder.new()
+	b.color = Color.WHITE
+	b.add_lathe(_curve(PackedVector2Array([Vector2(0.0, 0.040), Vector2(0.038, 0.022), Vector2(0.049, -0.025), Vector2(0.044, -0.085), Vector2(0.036, -0.13)]), 8, true), 9 * 7)
+	b.add_ball(Vector3(0.068, 0.068, 0.064), 10 * 7, 6 * 7, Vector3(0.0, -0.172, -0.004))
+	b.add_ball(Vector3(0.024, 0.034, 0.025), 6 * 7, 4 * 7, Vector3(0.0, -0.150, -0.064))
+	b.grade_height(0, -0.14, -0.10, Color.WHITE, Color(0.95, 0.94, 0.97))
+	return b
+
+
+func _leg() -> LowPolyMeshBuilder:
+	var b := SmoothMeshBuilder.new()
+	b.color = BokoParts.SHADE
+	b.add_lathe(_curve(PackedVector2Array([Vector2(0.044, 0.085), Vector2(0.056, 0.03), Vector2(0.05, -0.11)]), 12), 8 * 8)
+	return b
+
+
+## 신발(원점 = 엉덩이) — BokoParts.shoe와 같은 층 · 색
+func _shoe() -> LowPolyMeshBuilder:
+	var b := SmoothMeshBuilder.new()
+	var c := Vector3(0.0, -BokoParts.HIP_Y, -0.022)
+	var navy: Color = LowPolyPalette.BOKO_SHOE
+	_loft(b, [Vector4(0.092, 0.0, 0.0, 2.0), Vector4(0.084, 0.04, 0.048, 2.0), Vector4(0.058, 0.068, 0.084, 2.1), Vector4(0.022, 0.076, 0.098, 2.2)], c,
+			[Color("#46548C"), Color("#414E86"), navy, navy.darkened(0.15)], true)
+	var sole: Color = LowPolyPalette.BOKO_FACE.darkened(0.08)
+	_loft(b, [Vector4(0.023, 0.074, 0.096, 2.2), Vector4(0.016, 0.083, 0.105, 2.2), Vector4(0.0, 0.08, 0.102, 2.2)], c, [sole, sole, sole], false)
+	return b
+
+
+## 층 사이를 부드럽게 나눈 add_loft(층마다 색). apex = 첫 층이 한 점
+func _loft(b: SmoothMeshBuilder, levels: Array[Vector4], center: Vector3, colors: Array[Color], apex: bool) -> void:
+	var fine: Array[Vector4] = []
+	var tint := PackedColorArray()
+	for i: int in range(levels.size() - 1):
+		var a: Vector4 = levels[i]
+		var e: Vector4 = levels[i + 1]
+		var before: Vector4 = levels[i - 1] if i > 0 else (Vector4(e.x, -e.y, -e.z, e.w) if apex else a * 2.0 - e)
+		var after: Vector4 = levels[i + 2] if i + 2 < levels.size() else e * 2.0 - a
+		var span: float = a.distance_to(e)
+		for s: int in range(8 + (1 if i == levels.size() - 2 else 0)):
+			var t: float = s / 8.0
+			fine.append(a.cubic_interpolate_in_time(e, before, after, t, span, -before.distance_to(a), span + e.distance_to(after)))
+			tint.append(colors[i].lerp(colors[i + 1], t))
+	b.add_loft(fine, 12 * 7, center, tint)
+
+
+## 탐험 모자(원점 = 머리 소켓) — LowPolyCosmetics.hat_explorer와 같은 모자통 · 띠 · 챙 · 꼭지 · 배지
 func _hat() -> LowPolyMeshBuilder:
-	var b := LowPolyMeshBuilder.new()
-	var y0: float = LowPolyCosmetics.HAT_BASE_Y
+	var b := SmoothMeshBuilder.new()
 	b.color = LowPolyPalette.BOKO_HAT
-	b.add_cylinder(HAT_RADII.x, HAT_RADII.y, HAT_HEIGHT, 256, Vector3(0.0, y0, 0.0))
+	b.add_lathe(_curve(PackedVector2Array([Vector2(0.0, 0.070), Vector2(0.095, 0.062), Vector2(0.158, 0.034), Vector2(0.190, -0.018), Vector2(0.196, -0.066),
+			Vector2(0.186, LowPolyCosmetics.HAT_SKIRT_Y)]), 10, true), 16 * 12)
+	b.color = LowPolyPalette.BOKO_BRIM.lerp(Color("#9A4B1E"), 0.55)
+	b.add_lathe(_curve(PackedVector2Array([Vector2(0.194, -0.022), Vector2(0.204, -0.032), Vector2(0.206, -0.066)]), 6), 16 * 12)
+	b.add_lathe(PackedVector2Array([Vector2(0.182, -0.018), Vector2(0.194, -0.022)]), 16 * 12)    # 띠와 모자통 사이 틈을 막는다(게임에는 없음 — 크게 보면 하늘이 비친다)
 	b.color = LowPolyPalette.BOKO_BRIM
-	LowPolyCosmetics.brim(b, BRIM.x, BRIM.z, BRIM.y, BRIM_BACK_Z, y0, 128)
-	b.color = LowPolyPalette.BOKO_BRIM.darkened(0.1)
-	b.add_cylinder(HAT_RADII.x + 0.005, HAT_RADII.x + 0.005, 0.025, 256, Vector3(0.0, y0 + 0.005, 0.0), false, false)
-	return b
-
-
-## 눈 · 볼 · 입(BokoParts와 같은 자리 · 색). look = LARGE · MEDIUM
-func _features(look: Dictionary) -> LowPolyMeshBuilder:
-	var b := LowPolyMeshBuilder.new()
-	var eye_scale: float = look["eye"]
-	for side: float in [-1.0, 1.0]:
-		var eye := Vector3(0.09 * side, 0.335, BokoParts.plate_front_z(0.09, 0.335) - 0.004)
-		b.color = LowPolyPalette.BOKO_EYE
-		b.add_sphere(Vector3(0.036, 0.052, 0.012) * eye_scale, 64, 32, eye)
-		b.color = LowPolyPalette.WHITE_SOFT
-		b.add_sphere(Vector3(0.015, 0.015, 0.004) * eye_scale, 40, 12, eye + Vector3(0.011, 0.02, -0.012) * eye_scale)
-		b.color = LowPolyPalette.BOKO_CHEEK
-		var cx: float = 0.15 * side
-		_patch(b, Vector2(cx, 0.245), Vector2(0.032, 0.032) * float(look["cheek"]), 0.003)
-	b.color = LowPolyPalette.BOKO_EYE                  # 웃는 입 = 게임 smile 점을 지나는 부드러운 띠(끝 둥글게)
-	var half_w: float = 0.0065 * float(look["line"])
-	for i: int in range(65):
-		var t: float = lerpf(-1.0, 1.0, i / 64.0)
-		_patch(b, Vector2(0.0, 0.232) + Vector2(0.042 * t, -0.012 + 0.024 * t * t) * float(look["mouth"]), Vector2(half_w, half_w), 0.006)
-	return b
-
-
-## 얼굴판 곡면에 붙은 타원 스티커(lift = 판에서 띄우는 길이)
-func _patch(b: LowPolyMeshBuilder, at: Vector2, radii: Vector2, lift: float) -> void:
-	var rim := PackedVector3Array()
-	for i: int in range(32):
-		var p: Vector2 = at + Vector2(cos(TAU * i / 32.0), sin(TAU * i / 32.0)) * radii
-		rim.append(Vector3(p.x, p.y, BokoParts.plate_front_z(p.x, p.y) - lift))
-	var mid := Vector3(at.x, at.y, BokoParts.plate_front_z(at.x, at.y) - lift)
-	for i: int in range(32):
-		b.add_triangle_facing(mid, rim[i], rim[(i + 1) % 32], Vector3.FORWARD)
-
-
-## 팔(BokoParts.arm과 같은 크기) — deg = 어깨에서 돌린 각도
-func _arm(side: float, deg: float) -> LowPolyMeshBuilder:
-	var b := LowPolyMeshBuilder.new()
-	b.color = LowPolyPalette.BOKO_LIMB
-	b.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(deg * side)), Vector3(BokoParts.SHOULDER.x * side, BokoParts.SHOULDER.y, 0.0))
-	b.add_sphere(Vector3(0.05, 0.1, 0.05), 48, 32, Vector3(0.0, -0.08, 0.0))
-	b.add_sphere(Vector3(0.068, 0.066, 0.064), 48, 32, Vector3(0.0, -0.18, -0.008))
+	LowPolyCosmetics.cap_brim(b, 0.188, 0.222, 0.352, -0.074, 0.018, 1.45, 0.012, 0.018, 18 * 12)
+	b.add_ball(Vector3(0.026, 0.016, 0.026), 8 * 6, 3 * 5, Vector3(0.0, 0.070, 0.0), 0.5)
+	b.color = LowPolyPalette.BOKO_FACE
+	b.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(8.0)), Vector3(0.0, -0.038, -0.205))
+	b.add_pillow(SmoothMeshBuilder.oval(Vector2(0.026, 0.026), 8 * 7, 3.5), 0.009, -1.0, PackedFloat32Array([0.3, 0.5, 0.65, 0.8, 0.9, 0.96, 0.99]))
+	b.transform = Transform3D.IDENTITY
 	return b
 
 
 # ---------------------------------------------------------------------------------------------- 칠하기(정사영 · 깊이 비교)
 
-## w = 그릴 폭(크게 그려 줄인다), size = 끝 크기(모습을 고른다), tile = 타일 비율
-func _render(w: int, size: int, tile: float) -> Image:
+func _begin(w: int) -> void:
 	_w = w
 	_depth = PackedFloat32Array()
 	_depth.resize(w * w)
 	_depth.fill(-1000.0)
 	_pixels = PackedInt32Array()
-	var top: Color = Color(String(LowPolyPalette.DEFAULT_THEME["sky_top"]))
-	var bottom: Color = Color(String(LowPolyPalette.DEFAULT_THEME["sky_bottom"]))
-	for y: int in range(w):
-		var row := PackedInt32Array()
-		row.resize(w)
-		row.fill(_pack(top.lerp(bottom, clampf(((y + 0.5) / w - 0.5) / tile + 0.5, 0.0, 1.0) * SKY_FADE)))
-		_pixels.append_array(row)
+
+
+func _finish() -> Image:
+	return Image.create_from_data(_w, _w, false, Image.FORMAT_RGBA8, _pixels.to_byte_array())
+
+
+## w = 그릴 폭(크게 그려 줄인다), size = 끝 크기(모습을 고른다), tile = 타일 비율
+func _render(w: int, size: int, tile: float) -> Image:
+	_begin(w)
+	_paint_sky(tile)
 	if SMALL.has(size):
 		_render_small(SMALL[size], float(w) / size)
 	else:
-		_render_large(LARGE if size > 48 else MEDIUM, tile)
-	return Image.create_from_data(w, w, false, Image.FORMAT_RGBA8, _pixels.to_byte_array())
+		_paint_cloud(CLOUD_BACK, tile, Color.WHITE.lerp(UiTokens.SKY_TOP, 0.28), UiTokens.SKY_BOTTOM.lerp(UiTokens.SKY_TOP, 0.35))
+		_draw_boko(LARGE if size > 48 else MEDIUM, tile, false)
+		_paint_cloud(CLOUD_MID, tile, Color.WHITE.lerp(UiTokens.SKY_TOP, 0.16), UiTokens.SKY_BOTTOM.lerp(UiTokens.SKY_TOP, 0.55))
+		_paint_cloud(CLOUD_FRONT, tile, Color.WHITE, Color.WHITE.lerp(UiTokens.SKY_TOP, 0.42))
+	return _finish()
 
 
-func _render_large(look: Dictionary, tile: float) -> void:
+## 하늘: 위 = 섬 하늘색, 가운데 = 첫 화면 위쪽 하늘색, 아래 = 첫 화면 아래쪽 하늘색
+func _paint_sky(tile: float) -> void:
+	for y: int in range(_w):
+		var row := PackedInt32Array()
+		row.resize(_w)
+		row.fill(_pack(_sky_at(((y + 0.5) / _w - 0.5) / tile + 0.5)))
+		_pixels.append_array(row)
+
+
+func _sky_at(v: float) -> Color:
+	var top: Color = Color(String(LowPolyPalette.DEFAULT_THEME["sky_top"]))
+	return top.lerp(UiTokens.SKY_TOP, smoothstep(-0.05, 0.5, v)).lerp(UiTokens.SKY_BOTTOM, 0.8 * smoothstep(0.35, 1.0, v))
+
+
+## 뭉게구름 한 줄(원을 겹친 꼴). 색은 높이로만 정해 원이 겹친 자리가 드러나지 않는다: 맨 위 = top · 타일 바닥 = low
+func _paint_cloud(puffs: Array[Vector3], tile: float, top: Color, low: Color) -> void:
+	var crest: float = 1.0
+	for p: Vector3 in puffs:
+		crest = minf(crest, p.y - p.z)
+	for p: Vector3 in puffs:
+		var at: Vector2 = (Vector2(0.5, 0.5) + (Vector2(p.x, p.y) - Vector2(0.5, 0.5)) * tile) * _w
+		var r: float = p.z * tile * _w
+		for y: int in range(maxi(floori(at.y - r), 0), mini(ceili(at.y + r), _w)):
+			var dy: float = (y + 0.5 - at.y) / r
+			if absf(dy) >= 1.0:
+				continue
+			var reach: float = r * sqrt(1.0 - dy * dy)
+			var packed: int = _pack(top.lerp(low, smoothstep(crest, 1.0, ((y + 0.5) / _w - 0.5) / tile + 0.5)))
+			for x: int in range(maxi(ceili(at.x - reach - 0.5), 0), mini(ceili(at.x + reach - 0.5), _w)):
+				_pixels[y * _w + x] = packed
+
+
+## 손을 흔드는 보코. feet = 다리 · 신발까지
+func _draw_boko(look: Dictionary, tile: float, feet: bool) -> void:
 	_view = Basis(Vector3.RIGHT, deg_to_rad(-float(look["pitch"]))) * Basis(Vector3.UP, deg_to_rad(float(look["yaw"])))
 	_scale = float(look["scale"]) * tile * _w
 	_origin = (Vector2(0.5, 0.5) + ((look["center"] as Vector2) - Vector2(0.5, 0.5)) * tile) * _w
-	_paint(_body(), Transform3D.IDENTITY, Surface.BODY)
-	_paint(_arm(1.0, WAVE_DEG), Transform3D.IDENTITY, Surface.FLAT)
-	_paint(_arm(-1.0, 24.0), Transform3D.IDENTITY, Surface.FLAT)
-	_paint(_plate(), Transform3D.IDENTITY, Surface.BODY)
-	_paint(_features(look), Transform3D.IDENTITY, Surface.UNLIT)
-	_paint(_hat(), Transform3D(Basis.IDENTITY, BokoParts.HEAD_SOCKET), Surface.FLAT)
+	_paint_head()
+	for side: float in [-1.0, 1.0]:
+		var pose: Vector2 = WAVE_ARM if side > 0.0 else REST_ARM
+		var turn := Basis(Vector3.BACK, deg_to_rad(pose.x * side)) * Basis(Vector3.UP, deg_to_rad(pose.y))
+		_paint(_arm(), Transform3D(turn, BokoParts.SHOULDER * Vector3(side, 1.0, 1.0)), Surface.SOFT, LowPolyPalette.BOKO_LIMB)
+		var eye_at := Vector3(BokoParts.EYE_X * side, BokoParts.EYE_Y, BokoParts.plate_front_z(BokoParts.EYE_X, BokoParts.EYE_Y) - 0.001)
+		_paint(_eye(side, float(look["eye"])), Transform3D(Basis.IDENTITY, eye_at), Surface.FLAT)
+		if feet:
+			var hip := Transform3D(Basis.IDENTITY, Vector3(BokoParts.LEG_X * side, BokoParts.HIP_Y - BokoParts.BODY_BOTTOM_Y, 0.0))
+			_paint(_leg(), hip, Surface.SOFT, LowPolyPalette.BOKO_LIMB)
+			_paint(_shoe(), hip, Surface.SOFT)
+	var mouth_at := Vector3(0.0, BokoParts.MOUTH_Y, BokoParts.plate_front_z(0.0, BokoParts.MOUTH_Y) + 0.002)
+	_paint(_mouth(float(look["mouth"]), float(look["line"])), Transform3D(Basis.IDENTITY, mouth_at), Surface.FLAT)
+
+
+## 몸 · 얼굴판 · 모자(큰 모습과 작은 모습이 함께 쓴다)
+func _paint_head() -> void:
+	_paint(_body(), Transform3D.IDENTITY, Surface.SOFT, LowPolyPalette.BOKO_BODY)
+	_paint(_face(), Transform3D.IDENTITY, Surface.FACE)
+	_paint(_hat(), Transform3D(Basis.IDENTITY, BokoParts.HEAD_SOCKET), Surface.HAT)
 
 
 ## 작은 크기: 앞을 보는 몸 · 얼굴판 · 모자는 모델로, 눈 · 입 · 볼은 화소 격자에 맞춘 도형으로. k = 화소 하나의 크게 그린 폭
@@ -427,15 +572,13 @@ func _render_small(spec: Dictionary, k: float) -> void:
 	_view = Basis(Vector3.RIGHT, deg_to_rad(-SMALL_PITCH_DEG))
 	_scale = float(spec["ppm"]) * k
 	_origin = (spec["center"] as Vector2) * k
-	_paint(_body(), Transform3D.IDENTITY, Surface.BODY)
-	_paint(_plate(), Transform3D.IDENTITY, Surface.BODY)
-	_paint(_hat(), Transform3D(Basis.IDENTITY, BokoParts.HEAD_SOCKET), Surface.FLAT)
+	_paint_head()
 	for c: Vector3 in spec["cheeks"]:
 		_dot(Vector2(c.x, c.y) * k, Vector2(c.z, c.z) * k, 2.0, LowPolyPalette.BOKO_CHEEK)
 	for r: Rect2 in spec["eyes"]:
 		_dot(r.get_center() * k, r.size * 0.5 * k, float(spec["eye_e"]), LowPolyPalette.BOKO_EYE)
 	for r: Rect2 in spec["glints"]:
-		_dot(r.get_center() * k, r.size * 0.5 * k, 2.0, LowPolyPalette.WHITE_SOFT)
+		_dot(r.get_center() * k, r.size * 0.5 * k, 6.0, LowPolyPalette.WHITE_SOFT)
 	var line: Array = spec["mouth"]
 	var half: float = float(spec["line"]) * 0.5 * k
 	for i: int in range(line.size() - 1):
@@ -461,58 +604,61 @@ func _pack(c: Color) -> int:
 	return c.r8 | (c.g8 << 8) | (c.b8 << 16) | (255 << 24)
 
 
-## 빛(1 = 원래 색). 모자 챙 아래 이마는 조금 어둡게(그늘)
-func _light(n: Vector3, at: Vector3, surface: Surface) -> float:
-	if surface == Surface.UNLIT:
+## 꼭짓점 하나의 색(0~255): 부드러운 해 + 보랏빛 그늘 + 하늘이 비친 가장자리 + 윤기. p · n = 몸 좌표
+func _shade(c: Color, p: Vector3, n: Vector3, surface: Surface) -> Vector3:
+	var out := Vector3(c.r, c.g, c.b)
+	if surface != Surface.FLAT:
+		var sun: Vector3 = LIGHT.normalized()
+		var eye: Vector3 = _view.inverse() * Vector3.FORWARD
+		var lit: float = smoothstep(-0.65, 0.95, n.dot(sun))
+		if surface != Surface.HAT:
+			lit *= 1.0 - 0.55 * _brim_shadow(p, sun)
+		var tone: Color = (SHADED_FACE.lerp(Color.WHITE, lit)) if surface == Surface.FACE else SHADED.lerp(LIT, lit)
+		out *= Vector3(tone.r, tone.g, tone.b)
+		if surface != Surface.FACE:
+			var edge: float = pow(1.0 - clampf(n.dot(eye), 0.0, 1.0), 3.0) * smoothstep(-0.3, 0.8, n.y)
+			out = out.lerp(Vector3(1.0, 0.96, 0.92), (0.34 if surface == Surface.HAT else 0.22) * edge)
+			var gloss: float = pow(maxf(n.dot((sun + eye).normalized()), 0.0), 40.0 if surface == Surface.HAT else 18.0)
+			out = out.lerp(Vector3.ONE, (0.34 if surface == Surface.HAT else 0.14) * gloss)
+	return (out * 255.0 + Vector3(0.5, 0.5, 0.5)).clamp(Vector3.ZERO, Vector3(255.4, 255.4, 255.4))
+
+
+## 모자 챙이 드리운 그늘 0~1: 점에서 해 쪽으로 가서 챙 높이에서 만나는 자리가 챙 안쪽이면 1(가장자리는 번지게)
+func _brim_shadow(p: Vector3, sun: Vector3) -> float:
+	var y: float = BokoParts.HEAD_SOCKET.y - 0.074
+	if p.y >= y:
 		return 1.0
-	var k: float = 0.86 + 0.2 * maxf(n.dot(LIGHT.normalized()), 0.0)
-	if surface == Surface.BODY:
-		var brim_y: float = BokoParts.HEAD_SOCKET.y + LowPolyCosmetics.HAT_BASE_Y
-		k *= 1.0 - 0.14 * smoothstep(brim_y - 0.08, brim_y, at.y) * smoothstep(0.27, 0.12, absf(at.x)) * smoothstep(0.05, -0.05, at.z)
-	return k
+	var q: Vector3 = p + sun * ((y - p.y) / sun.y)
+	var a: float = atan2(q.x, -q.z)
+	var r: float = lerpf(0.222, 0.352, pow(maxf(cos(a), 0.0), 1.45))
+	return smoothstep(r + 0.03, r - 0.03, Vector2(q.x, q.z).length())
 
 
-## 몸 · 얼굴판 = 초타원 곡면의 법선(매끈), 구 · 원기둥 = 촘촘한 격자의 면 법선
-func _normal(p: Vector3, flat: Vector3, surface: Surface) -> Vector3:
-	if surface != Surface.BODY:
-		return flat
-	var h: Vector3 = BokoParts.BODY_SIZE * 0.5
-	var q := Vector3(p.x, p.y - h.y, p.z)
-	var e: float = BokoParts.BODY_ROUNDNESS - 1.0
-	var g := Vector3(signf(q.x) * pow(absf(q.x) / h.x, e) / h.x, signf(q.y) * pow(absf(q.y) / h.y, e) / h.y, signf(q.z) * pow(absf(q.z) / h.z, e) / h.z)
-	return g.normalized() if g.length_squared() > 0.0 else flat
-
-
-func _paint(b: LowPolyMeshBuilder, xform: Transform3D, surface: Surface) -> void:
+## 메시 하나를 칠한다. base = 재질 색(정점 색에 곱한다)
+func _paint(b: LowPolyMeshBuilder, xform: Transform3D, surface: Surface, base: Color = Color.WHITE) -> void:
 	var middle: Vector3 = _view * Vector3(0.0, BokoParts.BODY_SIZE.y * 0.5, 0.0)
 	for t: int in range(0, b._positions.size(), 3):
-		var flat: Vector3 = (xform.basis * b._normals[t]).normalized()
-		if (_view * flat).z >= 0.0:
-			continue                                   # 뒷면(앞 = −Z에서 본다)
 		var pts: Array[Vector3] = []
-		var k: Array[float] = []
 		for i: int in range(3):
-			var p: Vector3 = xform * b._positions[t + i]
-			var v: Vector3 = _view * p - middle
+			var v: Vector3 = _view * (xform * b._positions[t + i]) - middle
 			pts.append(Vector3(_origin.x - v.x * _scale, _origin.y - v.y * _scale, -v.z))
-			k.append(_light(_normal(p, flat, surface), p, surface))
-		_fill(pts, k, b._colors[t])
+		if (pts[1].x - pts[0].x) * (pts[2].y - pts[0].y) - (pts[2].x - pts[0].x) * (pts[1].y - pts[0].y) <= 1e-9:
+			continue                                   # 뒷면(앞 = −Z에서 본다 — 앞면은 시계 방향) · 넓이 없음
+		var cols: Array[Vector3] = []
+		for i: int in range(3):
+			cols.append(_shade(b._colors[t + i] * base, xform * b._positions[t + i], (xform.basis * b._normals[t + i]).normalized(), surface))
+		_fill(pts, cols)
 
 
-func _fill(p: Array[Vector3], k: Array[float], color: Color) -> void:
+func _fill(p: Array[Vector3], k: Array[Vector3]) -> void:
 	var a: Vector3 = p[0]
 	var b: Vector3 = p[1]
 	var c: Vector3 = p[2]
 	var area: float = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)
-	if absf(area) < 1e-9:
-		return
 	var dzdx: float = ((b.z - a.z) * (c.y - a.y) - (c.z - a.z) * (b.y - a.y)) / area
 	var dzdy: float = ((c.z - a.z) * (b.x - a.x) - (b.z - a.z) * (c.x - a.x)) / area
-	var dkdx: float = ((k[1] - k[0]) * (c.y - a.y) - (k[2] - k[0]) * (b.y - a.y)) / area
-	var dkdy: float = ((k[2] - k[0]) * (b.x - a.x) - (k[1] - k[0]) * (c.x - a.x)) / area
-	var r: float = color.r * 255.0
-	var g: float = color.g * 255.0
-	var bl: float = color.b * 255.0
+	var dkdx: Vector3 = ((k[1] - k[0]) * (c.y - a.y) - (k[2] - k[0]) * (b.y - a.y)) / area
+	var dkdy: Vector3 = ((k[2] - k[0]) * (b.x - a.x) - (k[1] - k[0]) * (c.x - a.x)) / area
 	for y: int in range(maxi(ceili(minf(a.y, minf(b.y, c.y)) - 0.5), 0), mini(ceili(maxf(a.y, maxf(b.y, c.y)) - 0.5), _w)):
 		var yc: float = y + 0.5
 		var lo: float = INF
@@ -528,12 +674,12 @@ func _fill(p: Array[Vector3], k: Array[float], color: Color) -> void:
 			continue
 		var x0: int = maxi(ceili(lo - 0.5), 0)
 		var z: float = a.z + (x0 + 0.5 - a.x) * dzdx + (yc - a.y) * dzdy
-		var light: float = k[0] + (x0 + 0.5 - a.x) * dkdx + (yc - a.y) * dkdy
+		var tone: Vector3 = k[0] + (x0 + 0.5 - a.x) * dkdx + (yc - a.y) * dkdy
 		var at: int = y * _w + x0
 		for x: int in range(x0, mini(ceili(hi - 0.5), _w)):
 			if z > _depth[at]:
 				_depth[at] = z
-				_pixels[at] = mini(int(r * light), 255) | (mini(int(g * light), 255) << 8) | (mini(int(bl * light), 255) << 16) | (255 << 24)
+				_pixels[at] = int(tone.x) | (int(tone.y) << 8) | (int(tone.z) << 16) | (255 << 24)
 			z += dzdx
-			light += dkdx
+			tone += dkdx
 			at += 1
