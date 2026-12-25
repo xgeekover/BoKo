@@ -10,6 +10,8 @@ extends Control
 ## (P6-I0 — CR-AX-4 나머지) 색 = 테마 색 묶음 BokoPalette(`sky_bottom` 덮개 · `paper` 구름 공 — 고대비를 따라감, 테마가 바뀌면 다시 칠함).
 ## (Core 0.3.4 BUG-0100) SceneManager가 움직임 줄이기를 둘째 인수로 넘긴다. 덮거나 걷는 **도중**에 모양이 바뀌어도(덮인 채 설정이 바뀜) 그 덮기 · 걷기는
 ##   시작한 모양으로 끝까지 그린다(_anim_style — 전에는 그리기가 지금 모양을 다시 물어 도중에 페이드가 되면 덮개가 안 보였다). 새 모양은 다음 덮기 · 걷기부터.
+## (그림 다듬기 — D-193) 구름 와이프 = 앞머리 뭉게구름 세 겹(뒤 = 하늘빛, 앞 = 흰색 — 봉우리 크기가 고르지 않게) · 1 s 넘게 걸리면 손 흔드는 보코 그림 + 글 + 점 셋
+##   (차례로 튀어 오름 — 움직임 줄이기면 멈춘 점). 덮개 색 · 길이 · 신호는 그대로다.
 signal covered()
 signal uncovered()
 
@@ -19,9 +21,16 @@ const STYLES: Array[StringName] = [&"tile_flip", &"cloud_wipe"]
 const TILE_PX: float = 120.0          # 타일 넘김 한 칸(논리 px)
 const TILE_STAGGER: float = 0.55      # 대각선 차례 지연이 차지하는 진행 비율(나머지 = 한 칸이 뒤집히는 시간)
 const CLOUD_R: float = 140.0          # 구름 띠 앞머리 공 반지름
+const CLOUD_BUMPS: Array[float] = [0.72, 1.0, 0.60, 0.88, 0.66, 1.06, 0.78, 0.94]      # 봉우리 크기(위에서부터 되풀이)
+const MARK: Texture2D = preload("res://assets/ui/brand/boko_wave.png")
+const MARK_PX: float = 176.0
+const DOT_R: float = 9.0
+const DOT_GAP: float = 34.0
+const DOT_HOP: float = 14.0
 
 var _fill: ColorRect = null
 var _text: Label = null
+var _mark: Control = null
 var _tween: Tween = null
 var _covered: bool = false
 var _elapsed: float = 0.0
@@ -41,7 +50,14 @@ func _init() -> void:
 	UiBuild.full_rect(_fill)
 	_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fill)
-	_text = UiBuild.label("core.ui.loading", &"BodyLabel")
+	_mark = Control.new()                                     # 글과 함께 보이는 그림 · 점(글은 가운데 그대로)
+	_mark.name = "Mark"
+	UiBuild.full_rect(_mark)
+	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_mark.visible = false
+	_mark.draw.connect(_draw_mark)
+	add_child(_mark)
+	_text = UiBuild.label("core.ui.loading", &"MessageLabel")
 	_text.name = "Text"
 	_text.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_text.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -87,6 +103,7 @@ func cover(duration: float) -> void:
 	_active = true
 	_elapsed = 0.0
 	_text.visible = false
+	_mark.visible = false
 	_text.text = "core.ui.loading"
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_anim_style = get_transition()
@@ -110,6 +127,7 @@ func uncover(duration: float) -> void:
 	_kill()
 	_active = false
 	_text.visible = false
+	_mark.visible = false
 	if duration <= 0.0:
 		_on_uncovered()
 		return
@@ -146,6 +164,9 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	if _elapsed >= SHOW_TEXT_AFTER_SEC and not _text.visible:
 		_text.visible = true
+		_mark.visible = true
+	if _mark.visible and not _reduce_motion:
+		_mark.queue_redraw()
 	if _elapsed >= WAIT_TEXT_AFTER_SEC and _text.text != "core.ui.loading.wait":
 		_text.text = "core.ui.loading.wait"
 
@@ -153,6 +174,15 @@ func _process(delta: float) -> void:
 func _set_progress(p: float) -> void:
 	_progress = clampf(p, 0.0, 1.0)
 	queue_redraw()
+
+
+## 손 흔드는 보코(글 위) + 점 셋(글 아래)
+func _draw_mark() -> void:
+	var mid: Vector2 = _mark.size * 0.5
+	_mark.draw_texture_rect(MARK, Rect2(mid.x - MARK_PX * 0.5, mid.y - MARK_PX - 30.0, MARK_PX, MARK_PX), false)
+	for i: int in range(3):
+		var hop: float = 0.0 if _reduce_motion else maxf(0.0, sin(_elapsed * 5.0 - float(i) * 0.8)) * DOT_HOP
+		_mark.draw_circle(Vector2(mid.x + (float(i) - 1.0) * DOT_GAP, mid.y + 54.0 - hop), DOT_R, BlockView.pal(self, [&"brand_blue", &"brand_yellow", &"go_green"][i]), true, -1.0, true)
 
 
 ## 모양 있는 전환 그리기(페이드면 _fill이 맡는다). 다 덮이면(1) 화면 전체 하늘색 — covered 뒤 장면 바꾸기가 보이지 않게
@@ -192,17 +222,21 @@ func _draw_tiles(area: Rect2) -> void:
 				draw_rect(Rect2(top.position.x, top.end.y - minf(6.0, h), top.size.x, minf(6.0, h)), lip)
 
 
-## 구름 와이프: 왼쪽부터 덮이는 띠 + 앞머리에 구름 공 셋
+## 구름 와이프: 왼쪽부터 덮이는 띠 + 앞머리에 뭉게구름 세 겹(멀리 앞선 하늘빛 → 흰색 → 덮개 색으로 이어짐)
 func _draw_cloud(area: Rect2) -> void:
-	var front: float = (area.size.x + CLOUD_R * 2.0) * _progress - CLOUD_R
-	if front > 0.0:
-		draw_rect(Rect2(0.0, 0.0, front, area.size.y), _sky())
+	var front: float = (area.size.x + CLOUD_R * 2.9) * _progress - CLOUD_R * 1.5
+	var sky: Color = _sky()
 	var white: Color = BlockView.pal(self, &"paper")
-	var n: int = int(ceil(area.size.y / CLOUD_R)) + 1
-	for i: int in range(n):
-		var y: float = float(i) * CLOUD_R
-		var bump: float = CLOUD_R * (0.7 if i % 2 == 0 else 1.0)
-		draw_circle(Vector2(front, y), bump, white)
+	var tint: Color = sky.lerp(BlockView.pal(self, &"sky_top"), 0.55)
+	for layer: Array in [[CLOUD_R * 0.62, 0.5, tint], [CLOUD_R * 0.20, 0.0, white], [-CLOUD_R * 0.55, 0.35, sky]]:
+		var x: float = front + float(layer[0])
+		if x > 0.0:
+			draw_rect(Rect2(0.0, 0.0, x, area.size.y), layer[2])
+		var step: float = CLOUD_R * 0.86
+		var n: int = int(ceil(area.size.y / step)) + 2
+		for i: int in range(n):
+			var r: float = CLOUD_R * CLOUD_BUMPS[(i + int(float(layer[1]) * 10.0)) % CLOUD_BUMPS.size()] * 0.78
+			draw_circle(Vector2(x, (float(i) - float(layer[1])) * step), r, layer[2], true, -1.0, true)
 
 
 func _on_covered() -> void:

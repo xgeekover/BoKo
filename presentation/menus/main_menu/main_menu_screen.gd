@@ -20,18 +20,26 @@ const EXPLORE_TEST_HUB_PATH: String = "res://presentation/explore/test_hub/test_
 const MARGIN_REGULAR: int = 96
 const MARGIN_COMPACT: int = 48
 const MENU_BUTTON_W_COMPACT: int = 448
+const LOGO_PX_REGULAR: int = 188           # (D-193) 로고 글자 크기
+const LOGO_PX_COMPACT: int = 136
+const LOGO_MAX_W_REGULAR: float = 900.0
+const LOGO_MAX_W_COMPACT: float = 640.0
+const HALO_PX: int = 8                     # 하늘 위 글의 흰 테 두께
 ## (P6-PC) 👪 단추가 여는 화면(UI_UX_SPEC §2.1 SCREENS — 등록은 I0)
 const PARENT_SCREEN_ID: StringName = &"parent_corner"
 
 var _services: AppServices = null
 var _ui: UIManager = null
 var _slogan: Label = null
+var _logo: BrandLogo = null
+var _ribbon: BrandRibbon = null
+var _notice: Label = null          # 저장 상태 안내 줄(있을 때만 — 왼쪽 아래)
 var _primary: Button = null
 var _margin: MarginContainer = null
 var _buttons: Array[Button] = []
 var _parent: Button = null
 var _return_focus: Button = null   # 보호자 공간에서 돌아올 때 포커스를 돌려줄 단추
-var _stage_box: Control = null     # (P8-G) 슬로건과 버전 줄 사이 빈 칸 = 배경 섬 · 보코 자리
+var _stage_box: Control = null     # (P8-G) 슬로건 아래 빈 칸 = 배경 섬 · 보코 자리
 var _backdrop: MenuBackdrop = null
 
 
@@ -52,25 +60,30 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	var left: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(left)
-	var logo_box := PanelContainer.new()
-	logo_box.name = "Logo"
-	logo_box.theme_type_variation = &"CardPanel"
-	logo_box.size_flags_horizontal = Control.SIZE_FILL
-	var logo_col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
-	logo_box.add_child(logo_col)
-	var name_label: Label = UiBuild.wrap_label("core.brand.name", &"DisplayLabel")
-	name_label.name = "BrandName"
-	logo_col.add_child(name_label)
-	var product: Label = UiBuild.wrap_label("core.brand.product_name", &"TitleLabel")
-	product.name = "ProductName"
-	logo_col.add_child(product)
-	left.add_child(logo_box)
+	# (D-193) 로고 = 덧그린 글자(BrandLogo — 글은 그대로 Label) + 제품 이름 리본. 흰 카드 없음
+	var logo_col: VBoxContainer = UiBuild.vbox(-UiTokens.GAP_S)
+	logo_col.name = "Logo"
+	logo_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo_col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_logo = BrandLogo.new()
+	_logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo_col.add_child(_logo)
+	_ribbon = BrandRibbon.new()
+	_ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	logo_col.add_child(_ribbon)
+	left.add_child(logo_col)
+	var words: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S / 2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(words)
 	var message: Label = UiBuild.wrap_label("core.brand.message", &"MessageLabel")
 	message.name = "Message"
-	left.add_child(message)
+	words.add_child(message)
 	_slogan = UiBuild.wrap_label("core.brand.slogan", &"MessageLabel")
 	_slogan.name = "Slogan"
-	left.add_child(_slogan)
+	words.add_child(_slogan)
+	for l: Label in [message, _slogan]:                          # 구름이 뒤로 지나가도 또렷하게 — 흰 테
+		l.add_theme_constant_override(&"outline_size", HALO_PX)
+		l.add_theme_color_override(&"font_outline_color", Color(UiTokens.PAPER, 0.75))
 	_stage_box = Control.new()
 	_stage_box.name = "Stage"
 	_stage_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -84,10 +97,17 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 		if notice_key != "":
 			var ro: Label = UiBuild.wrap_label(notice_key, &"CaptionLabel", 720.0)
 			ro.name = "ReadOnlyNotice"
+			_notice = ro
 			left.add_child(ro)
+	# 버전 = 오른쪽 아래 여백(부팅 화면과 같은 자리) — 섬 자리를 줄이지 않는다
 	var version: LocText = UiBuild.loc_text("core.ui.menu.version", {"version": CoreInfo.CORE_VERSION})
 	version.name = "Version"
-	left.add_child(version)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	version.offset_right = -float(UiTokens.GAP_L)
+	version.offset_bottom = -float(UiTokens.GAP_S)
+	add_child(version)
 	# --- 오른쪽: 메뉴 버튼(아래 정렬)
 	var right: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	right.name = "Menu"
@@ -167,7 +187,10 @@ func _attach_backdrop() -> void:
 
 func _place_stage() -> void:
 	if _backdrop != null and is_instance_valid(_backdrop) and is_inside_tree():
-		_backdrop.set_stage_rect(_stage_box.get_global_rect())
+		var free: Rect2 = _stage_box.get_global_rect()
+		if _notice == null:
+			free.size.y += maxf(0.0, size.y - float(UiTokens.GAP_S) - free.end.y)   # 아래 여백까지(안내 줄이 없으면 왼쪽 아래에는 글이 없다)
+		_backdrop.set_stage_rect(free)
 
 
 ## Esc = 끝내기 대화 상자(WF-02)
@@ -208,6 +231,7 @@ func _on_visibility_changed() -> void:
 	if not is_visible_in_tree():
 		return
 	_refresh_save_state()
+	_place_stage()                                # 첫 실행 화면이 섬을 제 칸으로 옮겨 두었을 수 있다
 	if _backdrop != null and is_instance_valid(_backdrop):
 		_backdrop.get_boko().refresh_outfit()   # 보호자 공간에서 진행을 지웠으면 기본 모습으로
 	var back_to: Button = _return_focus
@@ -261,6 +285,11 @@ func _on_quit_confirmed() -> void:
 func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	var regular: bool = mode == UIManager.LayoutMode.REGULAR
 	_set_margin(MARGIN_REGULAR if regular else MARGIN_COMPACT)
+	_margin.add_theme_constant_override(&"margin_top", MARGIN_REGULAR - UiTokens.GAP_XL if regular else UiTokens.GAP_M)
+	_margin.add_theme_constant_override(&"margin_bottom", MARGIN_REGULAR if regular else MARGIN_COMPACT)
+	_logo.letter_px = LOGO_PX_REGULAR if regular else LOGO_PX_COMPACT
+	_logo.max_width = LOGO_MAX_W_REGULAR if regular else LOGO_MAX_W_COMPACT
+	_ribbon.max_width = _logo.max_width
 	for b: Button in _buttons:
 		var primary: bool = b == _primary
 		var h: int = (UiTokens.MENU_PRIMARY_H if primary else UiTokens.MENU_BUTTON_H) if regular else (UiTokens.MENU_BUTTON_H if primary else UiTokens.TARGET_MIN)
