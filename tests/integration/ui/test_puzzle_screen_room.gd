@@ -141,6 +141,7 @@ func _chip_problems(where: String) -> Array:
 	return out
 
 
+## @test-id BUG-0147
 func test_goal_chips_show_every_digit_they_can_reach(timeout := 600000) -> void:
 	await _open(COMPACT)
 	var problems: Array = []
@@ -217,6 +218,7 @@ func test_the_mission_line_is_complete_in_every_stage(timeout := 600000) -> void
 # ------------------------------------------------------------------ 프로그램 영역
 
 ## 힌트 3단계의 유령 블록: 프로그램 영역이 제 폭 그대로라 머리줄 · ⋯ · ◀ ▶가 다 안에 있고, 유령은 다 보이며 글자가 너무 작아지지 않는다
+## @test-id BUG-0148
 func test_follow_along_blocks_stay_inside_the_program_panel(timeout := 600000) -> void:
 	await _open(COMPACT)
 	var problems: Array = []
@@ -280,6 +282,7 @@ func test_the_more_button_is_beside_the_scroll_bar() -> void:
 # ------------------------------------------------------------------ 팔레트
 
 ## 블록 이름은 띄어쓰기에서만 줄이 바뀐다 — 무늬 띠 · 남은 개수 · 자물쇠가 함께 있는 가장 좁은 타일에서도
+## @test-id BUG-0149
 func test_palette_names_never_break_inside_a_word(timeout := 600000) -> void:
 	await _open(COMPACT)
 	var problems: Array = []

@@ -186,5 +186,9 @@
 | [BUG-0144](BUG-0144.md) | 그림 다듬기 화면 검토 | 마지막 섬의 엔딩 이야기 약 33초가 빈 하늘만 보임 | 중(추정) | 수정됨 | Queen(D-195) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-195 |
 | [BUG-0145](BUG-0145.md) | 그림 다듬기 화면 검토 | 보코 화면이 보코의 뒷모습으로 열림 | 중(추정) | 수정됨 | Queen(D-195) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-195 |
 | [BUG-0146](BUG-0146.md) | 그림 다듬기(Queen) | 공장섬과 별항구에서 게시판과 친구가 광장을 등짐 | 낮음(추정) | 수정됨 | Queen(D-196) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-196 |
+| [BUG-0147](BUG-0147.md) | 그림 다듬기 두 번째 화면 검토 | 달리는 동안 목표 개수의 뒷자리가 잘림("18/20" → "18/2") | 중(추정) | 수정됨 | Queen(D-197) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-197 |
+| [BUG-0148](BUG-0148.md) | 그림 다듬기 두 번째 화면 검토 | 세 번째 힌트의 띠가 프로그램 칸을 화면 밖으로 밀어냄 | 중(추정) | 수정됨 | Queen(D-197) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-197 |
+| [BUG-0149](BUG-0149.md) | 그림 다듬기 두 번째 화면 검토 | 좁은 화면에서 블록 이름이 낱말 가운데서 끊김 | 낮음(추정) | 수정됨 | Queen(D-197) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-197 |
+| [BUG-0150](BUG-0150.md) | 그림 다듬기 두 번째 화면 검토 | 바람길 문에서 바람 띠가 보코와 길을 가림 | 중(추정) | 수정됨 | Queen(D-197) · Core 0.5.0 | `docs/_shared/BRIEF.md` D-197 |
 
 - **R-α RA-08 = 결함 아님(번호 없음 — Queen D-119)**: Core "모두" 업적(`core.ach_bells_all` · `three_stars_all` · `gems_all`)이 설치된 모든 모듈의 기록을 센다 — 「모든 월드」 = **설치된 모든 월드**(Plug & Play · Core는 module_id를 모름 R-8 · 출시 목록은 시험 도구 개념). 정본 GAME_DESIGN 7.7절 · DATA_MODEL 11.3절에 이 뜻을 적었다(P6-ID2).
