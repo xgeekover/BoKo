@@ -94,7 +94,7 @@ func _init() -> void:
 func _scroll_button(icon: String, dir: int, tip: String) -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = "ScrollUp" if dir < 0 else "ScrollDown"
-	b.use_tokens(&"paper", &"disabled_bg")
+	b.use_tokens(&"paper", &"line")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 6.0, 12.0, 12.0)
 	b.tooltip_text = tip
@@ -425,7 +425,7 @@ func scroll_rect() -> Rect2:
 
 func _draw() -> void:
 	var hc: bool = BlockView.is_high_contrast(self)              # (P6-ED CR-AX-4) 색 묶음 — 고대비 = 둘레 3 px 검정
-	draw_style_box(BlockView.box(BlockView.pal(self, &"paper"), BlockView.pal(self, &"border"), 24.0, 0.0, float(UiTokens.HC_BORDER) if hc else 2.0),
+	draw_style_box(BlockView.box(BlockView.pal(self, &"paper_warm"), BlockView.pal(self, &"border"), 24.0, 0.0, float(UiTokens.HC_BORDER) if hc else 2.0),
 			Rect2(Vector2.ZERO, size))
 	if has_focus():
 		BlockView.outline(self, Rect2(Vector2.ZERO, size).grow(-2.0), BlockView.pal(self, &"ink"), 3.0)

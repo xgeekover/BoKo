@@ -233,10 +233,21 @@ func open_modal(screen_id: StringName, args: Dictionary = {}) -> Control:
 	if below != null and not node.is_ancestor_of(below):
 		entry["below_focus"] = weakref(below)
 	_stack.append(entry)
+	_card_in(node)
 	if screen_id == REWARD_MODAL:
 		_hold_achievement_toast()
 	_emit_top()
 	return node
+
+
+## (그림 다듬기) 모달 카드(테마 ModalPanel)가 살짝 작은 데서 제 크기로 열린다 — 카드가 스스로 움직이는 화면(쉬어 가기 = scale)은 건드리지 않는다
+func _card_in(modal: Control) -> void:
+	for n: Node in modal.find_children("*", "PanelContainer", true, false):
+		var card := n as PanelContainer
+		if card.theme_type_variation == &"ModalPanel":
+			if card.scale == Vector2.ONE and card.is_visible_in_tree():
+				UiMotion.card_in(card, _read_reduce_motion())
+			return
 
 
 ## 맨 위 모달(screen_id를 주면 그 모달)과 그 위에 쌓인 것을 닫는다.
@@ -609,6 +620,8 @@ func _index_of(screen_id: StringName) -> int:
 
 func _emit_top() -> void:
 	screen_changed.emit(top_screen_id())
+	if _toast_node != null and is_instance_valid(_toast_node) and _toast_node.is_inside_tree():
+		_toast_node.call("_place_soon")   # 화면이 바뀌면 떠 있는 알림도 그 화면의 빈 곳으로
 
 
 ## 다음 토스트(큐 맨 앞부터 — 보상 모달이 떠 있으면 업적 토스트는 건너뛰고 큐에 남긴다, P6-CS)
@@ -632,6 +645,7 @@ func _show_next_toast() -> void:
 		node.call("set_icon", String(item["icon"]))
 	if not String(item.get("action_key", "")).is_empty():
 		node.call("set_action", String(item["action_key"]), item["action"] as Callable)
+	node.call("set_place", get_top_screen, _read_reduce_motion())
 	node.set_meta(&"toast_key", String(item["key"]))
 	node.set_meta(&"toast_kind", StringName(item.get("kind", &"")))
 	node.tree_exited.connect(_on_toast_gone)

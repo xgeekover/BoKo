@@ -24,8 +24,9 @@ const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const BAND_HEIGHT: float = 88.0
 const EDGE: float = 16.0
 const TRACKER_SIZE := Vector2(440.0, 88.0)
-const CONTROLS_SIZE := Vector2(760.0, 96.0)
+const CONTROLS_SIZE := Vector2(720.0, 88.0)
 const WORLD_MAP_SIZE := Vector2(160.0, 64.0)
+const CHIP_ICON_PX: float = 34.0
 const PROMPT_SIZE := Vector2(260.0, 64.0)
 ## 64 px 아이콘 단추(≡ · ✕)의 아이콘 너비 상한(UX-R07: 64 px 단추 → 40). UI 아이콘 SVG는 96 px로 가져오므로(svg/scale 2.0) 묶지 않으면
 ## 단추가 아이콘 높이로 커져 위 띠 밖(미션 추적 카드 자리)까지 내려온다(P4-I1 — UX-A02, CR-U6)
@@ -56,6 +57,7 @@ var _hub: WorldHubController = null
 var _world_id: StringName = &""
 var _pause: Button = null
 var _world_chip: Label = null
+var _world_picture: TextureRect = null
 var _coins: LocText = null
 var _world_map: Button = null
 var _tracker: Button = null
@@ -254,6 +256,9 @@ func refresh() -> void:
 		if card != null:
 			name_key = card.display_name_key
 	_world_chip.text = name_key
+	if _world_picture.texture == null:
+		_world_picture.texture = UiBuild.world_icon(_services, _world_id, CHIP_ICON_PX)
+		_indent(_world_chip, _world_picture.texture != null)
 	var coins: int = 0
 	if _services != null and _services.save != null:
 		coins = _services.save.get_progress_view().get_coins()
@@ -362,6 +367,32 @@ func _icon_button(icon_file: String) -> Button:
 	return b
 
 
+## 칩 속 그림(누를 수 없음)
+static func _picture(tex: Texture2D, px: float) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = tex
+	t.custom_minimum_size = Vector2(px, px)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+## 칩 = [그림][글](그림 다듬기 — 전에는 글만이라 무엇의 수인지 읽어야 알았다). 글은 칩의 바로 아래 자식 그대로 두고(점검 도구 · 시험이 그 길로 읽는다) 왼쪽을 그림만큼 비운다
+static func _fill_chip(chip: PanelContainer, picture: TextureRect, words: Label) -> void:
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	chip.add_child(picture)
+	chip.add_child(words)
+	_indent(words, picture.texture != null)
+
+
+static func _indent(words: Label, on: bool) -> void:
+	var room := StyleBoxEmpty.new()
+	room.content_margin_left = CHIP_ICON_PX + float(UiTokens.GAP_S) if on else 0.0
+	words.add_theme_stylebox_override(&"normal", room)
+
+
 func _build() -> void:
 	if _pause != null:
 		return
@@ -378,12 +409,13 @@ func _build() -> void:
 	_pause.pressed.connect(_on_pause_pressed)
 	left.add_child(_pause)
 	var chip := PanelContainer.new()
-	chip.theme_type_variation = &"ChipPanel"
+	chip.theme_type_variation = &"HudPanel"
 	chip.custom_minimum_size = Vector2(0.0, float(UiTokens.TARGET_MIN))
 	_world_chip = UiBuild.label("", &"ChipLabel")
 	_world_chip.name = "WorldName"
 	_world_chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	chip.add_child(_world_chip)
+	_world_picture = _picture(null, CHIP_ICON_PX)
+	_fill_chip(chip, _world_picture, _world_chip)
 	left.add_child(chip)
 	add_child(left)
 	# 위 띠 오른쪽: 코인 · 월드맵
@@ -396,21 +428,21 @@ func _build() -> void:
 	right.offset_left = -EDGE
 	right.offset_top = (BAND_HEIGHT - float(UiTokens.TARGET_MIN)) * 0.5
 	var coin_chip := PanelContainer.new()
-	coin_chip.theme_type_variation = &"ChipPanel"
+	coin_chip.theme_type_variation = &"HudPanel"
 	coin_chip.custom_minimum_size = Vector2(0.0, float(UiTokens.TARGET_MIN))
 	_coins = UiBuild.loc_text(KEY_COINS, {"coins": 0}, &"ChipLabel")
 	_coins.name = "Coins"
 	_coins.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	coin_chip.add_child(_coins)
+	_fill_chip(coin_chip, _picture(load(ICON_DIR + "coin.svg") as Texture2D, CHIP_ICON_PX), _coins)
 	right.add_child(coin_chip)
 	_bell_chip = PanelContainer.new()
 	_bell_chip.name = "BellChip"
-	_bell_chip.theme_type_variation = &"ChipPanel"
+	_bell_chip.theme_type_variation = &"HudPanel"
 	_bell_chip.custom_minimum_size = Vector2(0.0, float(UiTokens.TARGET_MIN))
 	_bells = UiBuild.loc_text(KEY_BELLS, {"count": "0/0"}, &"ChipLabel")
 	_bells.name = "Bells"
 	_bells.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_bell_chip.add_child(_bells)
+	_fill_chip(_bell_chip, _picture(load(ICON_DIR + "bell.svg") as Texture2D, CHIP_ICON_PX), _bells)
 	_bell_chip.visible = false
 	right.add_child(_bell_chip)
 	_world_map = UiBuild.button(KEY_WORLD_MAP, &"SecondaryButton", WORLD_MAP_SIZE)
@@ -443,21 +475,14 @@ func _build() -> void:
 	inner.offset_left = UiTokens.GAP_M
 	inner.offset_right = -UiTokens.GAP_M
 	inner.offset_top = UiTokens.GAP_S
-	inner.offset_bottom = -UiTokens.GAP_S
-	var icon := TextureRect.new()
-	icon.texture = load(ICON_DIR + "mission.svg") as Texture2D
-	icon.custom_minimum_size = Vector2(48.0, 48.0)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_child(icon)
+	inner.offset_bottom = -UiTokens.GAP_S - UiTokens.LIP * 0.5
+	inner.add_child(RoundBadge.with_icon(load(ICON_DIR + "mission.svg") as Texture2D, 56.0, &"sunny", &"line_yellow", 0.6))
 	var col: VBoxContainer = UiBuild.vbox(0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	inner.add_child(col)
-	_tracker_title = UiBuild.label(KEY_FIND_NPC, &"BodyLabel")
+	_tracker_title = UiBuild.label(KEY_FIND_NPC, &"ChipLabel")
 	_tracker_title.name = "Title"
 	_tracker_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tracker_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -471,7 +496,7 @@ func _build() -> void:
 	# 조작 안내 카드(첫 방문)
 	_controls = PanelContainer.new()
 	_controls.name = "Controls"
-	_controls.theme_type_variation = &"CardPanel"
+	_controls.theme_type_variation = &"HudPanel"
 	_controls.anchor_top = 1.0
 	_controls.anchor_bottom = 1.0
 	_controls.offset_left = EDGE
@@ -480,6 +505,7 @@ func _build() -> void:
 	_controls.offset_bottom = -EDGE
 	_controls.grow_vertical = Control.GROW_DIRECTION_BEGIN   # 내용이 커지면 위로(화면 밖으로 잘리지 않게)
 	var crow: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	crow.add_child(RoundBadge.with_icon(load(ICON_DIR + "game.svg") as Texture2D, 56.0, &"sunny", &"line_yellow", 0.66))
 	var ccol: VBoxContainer = UiBuild.vbox(0)
 	ccol.name = "Lines"
 	ccol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -503,6 +529,7 @@ func _build() -> void:
 	crow.add_child(ccol)
 	var close: Button = _icon_button("close.svg")
 	close.name = "Close"
+	close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close.tooltip_text = "core.ui.close"
 	close.pressed.connect(_on_controls_closed)
 	crow.add_child(close)

@@ -476,7 +476,7 @@ func relayout() -> void:
 		_place(warnings_button, x, y, warn_w, h)
 		x += warn_w + float(GAP)
 	_place(hint_button, x, y, widths[5], h)
-	_hint_dots.position = Vector2(widths[5] - 10.0 - HintDots.width_for(_hint_dots.max_level), 4.0)   # 오른쪽 위 모서리(글 위 — 겹치지 않게)
+	_hint_dots.position = Vector2(widths[5] - 10.0 - HintDots.width_for(_hint_dots.max_level), 5.0)   # 오른쪽 위 모서리(글 위 — 겹치지 않게)
 	for b: Button in buttons:
 		if not AutoFit.fit_button(b):
 			_layout_ok = false

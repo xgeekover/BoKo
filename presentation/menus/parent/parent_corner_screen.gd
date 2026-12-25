@@ -28,6 +28,9 @@ const BACK_SIZE := Vector2(160.0, 64.0)
 const CHOICE_SIZE := Vector2(120.0, 64.0)
 const MARK_SIZE: float = 40.0
 const GATE_TEXT_W: float = 720.0
+const COLUMN_MAX: float = 1120.0          # 상자 열의 최대 너비 — 넓은 화면에서 글줄이 끝없이 길어지지 않게(가운데)
+const BOX_ICONS: Dictionary = {"Summary": "star", "Learned": "cap", "Promise": "check", "Howto": "tip", "Settings": "gear", "Danger": "warn", "Records": "package",
+		"Help": "info"}
 const BREAK_CHOICES: Array[int] = [0, 20, 30, 45]
 const BREAK_KEYS: Dictionary = {0: "core.parent.break.off", 20: "core.parent.break.min20", 30: "core.parent.break.min30",
 		45: "core.parent.break.min45"}
@@ -139,6 +142,7 @@ func _build_gate() -> Control:
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_child(box)
+	box.add_child(RoundBadge.with_icon(load(UiBuild.UI_ICON_DIR + "face.svg") as Texture2D, 96.0, &"sunny", &"line_yellow", 0.7))
 	var body: Label = UiBuild.wrap_label("core.parent.gate.body", &"BodyLabel", GATE_TEXT_W)
 	body.name = "GateBody"
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -164,7 +168,8 @@ func _build_content() -> ScrollContainer:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var list: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
 	list.name = "Boxes"
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	scroll.resized.connect(func() -> void: list.custom_minimum_size.x = minf(COLUMN_MAX, scroll.size.x - float(UiTokens.GAP_L)))
 	scroll.add_child(list)
 	list.add_child(_build_summary())
 	list.add_child(_build_learned())
@@ -182,14 +187,19 @@ func _build_content() -> ScrollContainer:
 func _box(node_name: String, title_key: String, into: Array[VBoxContainer]) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = node_name
-	panel.theme_type_variation = &"CardPanel"
+	panel.theme_type_variation = &"SlimPanel"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	panel.add_child(v)
+	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	v.add_child(head)
+	head.add_child(RoundBadge.with_icon(load(UiBuild.UI_ICON_DIR + String(BOX_ICONS.get(node_name, "info")) + ".svg") as Texture2D, 52.0, &"sunny", &"line_yellow", 0.62))
 	var heading: Label = UiBuild.label(title_key, &"HeadingLabel")
 	heading.name = "Heading"
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(heading)
+	head.add_child(heading)
 	into.append(v)
 	return panel
 

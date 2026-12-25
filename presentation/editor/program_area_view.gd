@@ -289,7 +289,7 @@ func _queue_fit_header() -> void:
 func _tool(node_name: String, icon: String, action: StringName, tip: String) -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = node_name
-	b.use_tokens(&"paper", &"disabled_bg")
+	b.use_tokens(&"paper", &"line")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 4.0, 12.0, 10.0)
 	b.tooltip_text = tip
@@ -303,7 +303,7 @@ func _tool(node_name: String, icon: String, action: StringName, tip: String) -> 
 func _tool_drawn(node_name: String, dir: Vector2, action: StringName, tip: String) -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = node_name
-	b.use_tokens(&"paper", &"disabled_bg")
+	b.use_tokens(&"paper", &"line")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 4.0, 12.0, 10.0)
 	b.tooltip_text = tip
@@ -456,11 +456,11 @@ func _end_tile(role: StringName, icon: String, key: String, color: Color) -> Blo
 	var t := BlockView.Part.new(role, role)
 	t.name = "StartTile" if role == &"start" else "EndTile"
 	t.fill = color
-	t.side = color.darkened(0.25) if color != UiTokens.PAPER else UiTokens.DISABLED_BG
+	t.side = color.darkened(0.25) if color != UiTokens.PAPER else UiTokens.LINE
 	if color == UiTokens.PAPER:                                   # (P6-ED CR-AX-4) 흰 끝 발판 = 색 묶음(고대비를 따라감)
-		t.use_tokens(&"paper", &"disabled_bg")
+		t.use_tokens(&"paper", &"line")
 	elif color == UiTokens.BRAND_YELLOW:
-		t.use_tokens(&"brand_yellow", &"")
+		t.use_tokens(&"brand_yellow", &"line_yellow")
 	t.handler = handler
 	t.min_size = Vector2(160.0, 64.0)
 	t.set_pad(14.0, 5.0, 18.0, 11.0)

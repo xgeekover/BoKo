@@ -19,7 +19,7 @@ extends Control
 
 signal closed(block_ids: PackedStringArray)
 
-const CARD_SIZE := Vector2(720.0, 480.0)
+const CARD_SIZE := Vector2(864.0, 440.0)     # (그림 다듬기) 720 → 864: 블록 하나면 블록과 보코 그림이 나란히 선다
 const OK_SIZE := Vector2(280.0, 88.0)
 const BLOCK_SCALE: float = 1.5
 const ICON_EDITOR: String = "res://assets/ui/icons/editor/"
@@ -245,10 +245,24 @@ func _block_row(block_id: StringName, with_desc: bool) -> Control:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var def: BlockDefinition = _services.blocks.get_block(block_id) if _services != null and _services.blocks != null else null
 	var view: Control = _block_view(block_id, def)
+	# (그림 다듬기) 블록 하나이고 카드 안 폭에 둘이 들어가면 나란히(블록 | 보코 그림), 아니면 위아래. 글꼴 · 언어로 블록 폭이 바뀌면 다시 본다
+	var pair := BoxContainer.new()
+	pair.name = "Pair"
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.add_theme_constant_override(&"separation", UiTokens.GAP_L)
+	pair.vertical = true
 	if view != null:
-		col.add_child(view)
+		var arrange := func() -> void:
+			pair.vertical = _block_ids.size() > 1 \
+					or view.custom_minimum_size.x + DEMO_SIZE.x + float(UiTokens.GAP_L) > CARD_SIZE.x - 2.0 * float(UiTokens.GAP_XL)
+		arrange.call()
+		view.minimum_size_changed.connect(arrange)
+		view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pair.add_child(view)
 		_previews[String(block_id)] = view
-	col.add_child(_demo_slot(block_id, def))
+	pair.add_child(_demo_slot(block_id, def))
+	col.add_child(pair)
 	if with_desc and def != null and not def.description_key.is_empty():
 		col.add_child(_sentence(def.description_key))
 		_sentence_keys.append(def.description_key)
@@ -275,7 +289,9 @@ func _block_view(block_id: StringName, def: BlockDefinition) -> Control:
 	holder.name = "Preview"
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(v)
-	holder.custom_minimum_size = v.get_combined_minimum_size() * BLOCK_SCALE
+	var fit := func() -> void: holder.custom_minimum_size = v.get_combined_minimum_size() * BLOCK_SCALE   # 테마 글꼴 · 언어가 닿으면 블록이 넓어진다
+	fit.call()
+	v.minimum_size_changed.connect(fit)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return holder
 

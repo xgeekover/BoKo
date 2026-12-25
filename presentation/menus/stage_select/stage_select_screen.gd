@@ -5,7 +5,7 @@ extends Control
 ## 데이터 = StageManager.list_stage_cards(world_id)(잠금 = UnlockEvaluator.stage_status — P4-A) + **WorldManager.check_enter(world_id)**
 ##   (이번 실행 unavailable — Queen D-074 Q-P4-2 · ARCHITECTURE §5.14.10 PS-3: StageManager에 WorldManager 의존을 더하지 않으므로 화면이 함께 본다).
 ## 구성(WF-05): 위 막대(← 뒤로 · 섬 이름 · 제목 · ⭐ 합/최대) · 미션별 묶음(미션 제목 + 상태 배지(아이콘 + 글) · 스테이지 타일) · 아래 안내 줄.
-## 타일(200×200, Compact 160×168): 번호 · 제목 · 별 3칸(★/☆ 아이콘) · 표식(🎓 튜토리얼 · 👑 도전 금테 · 🔒 잠김 · 「새로」 처음 하는 열린 타일).
+## 타일(200×224부터, Compact 160×176부터 — 줄을 채우게 넓어진다): 번호 · 제목 · 별 3칸(★/☆ 아이콘) · 표식(🎓 튜토리얼 · 👑 도전 금테 · 🔒 잠김 · 「새로」 처음 하는 열린 타일).
 ##   열린 타일 누름 = 미션 패널 모달(`mission_panel` {offer = **그 타일 미션의 제안**, mode = &"offer", stage_id}) → 「시작!」은
 ##   미션 패널(P4-R)이 GameManager.enter_stage로. (P6-F1 BUG-0071 — WF-05 "스테이지 타일" 행 `mission_panel`(그 스테이지 offer)) 미션 NPC의 지금 제안
 ##   (MissionService.get_offer)이 타일 미션이면 그것, 아니면(끝낸 미션 — NPC는 다음 미션으로 넘어감 · 같은 NPC의 뒤 미션) 타일 미션의 제안을 같은 꼴로
@@ -15,11 +15,21 @@ extends Control
 ## 긴 제목(P4-FH D-090 — 의사 로캘 xx 모듈 문장·큰 글자에서 타일 제목이 3줄이 돼 2줄만 보였다): 제목은 줄 수 제한 없이 다 보인다(말줄임 없음 — 캡션 22 px는
 ##   더 줄일 수 없다) · 타일 높이 = 기본(200 · Compact 168) 이상, 안 내용(번호·「도전」·제목·별)이 다 들어가는 높이(타일 밖으로 넘쳐 그려지지 않게 — _fit_tile).
 ##   보통 제목(ko ≤ 12 · en ≤ 28자)은 기본 높이 안 — 길어지는 것은 큰 글자·의사 로캘에서만.
+## **지도처럼(그림 다듬기 — D-193)**: 배경 = 그 섬의 하늘과 언덕(WorldBackdrop) · 미션 묶음을 한 줄에 여럿 채워 화면 너비를 다 쓴다(_pack — 묶음 순서 그대로, 한 줄 칸 수는
+##   너비로, 남는 줄은 왼쪽 → 오른쪽으로 번갈아 붙어 길이 굽이친다) · 타일은 칸을 채우고 사이를 다리로 잇는다(깬 곳까지 초록 — BridgeRow) · 번호는 동그란 표(초록 = 깸,
+##   노랑 = 지금, 회색 = 잠김 — 표식 · 별 · 「새로」가 함께 있어 색만으로 가르지 않는다).
 
-const TILE_REGULAR := Vector2(200.0, 200.0)
-const TILE_COMPACT := Vector2(160.0, 168.0)
-const STAR_ICON_SIZE := Vector2(32.0, 32.0)
+const TILE_REGULAR := Vector2(200.0, 224.0)
+const TILE_COMPACT := Vector2(160.0, 176.0)
+const TILE_WANT: Dictionary = {false: 290.0, true: 232.0}     # 한 칸에 바라는 너비(Compact = true) — 한 줄 칸 수 = 화면 너비 ÷ 이것
+const TILE_PAD: float = 12.0                                  # 타일 안쪽 위아래 여백
+const ROW_TILES_MIN: int = 4
+const ROW_TILES_MAX: int = 9
+const STAR_PX: Dictionary = {false: 48.0, true: 36.0}
 const MARK_ICON_SIZE := Vector2(36.0, 36.0)
+const STATE_ICON_SIZE := Vector2(28.0, 28.0)
+const WORLD_ICON_PX: float = 56.0
+const BADGE_PX: Dictionary = {false: 72.0, true: 52.0}
 const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const TOP_BUTTON_SIZE := Vector2(160.0, 64.0)
 
@@ -31,8 +41,37 @@ var _cards: Array[StageCard] = []
 var _tiles: Dictionary = {}               # stage_id → Button
 var _groups: VBoxContainer = null
 var _hint: LocText = null
+var _hint_card: PanelContainer = null
+var _scroll: ScrollContainer = null
 var _back: Button = null
 var _compact: bool = false
+var _panels: Array[PanelContainer] = []   # 미션 묶음(순서대로) — 줄에 담는 것은 _pack
+var _fit_pending: bool = false            # 다음 틀 위 막대 맞춤이 걸려 있음
+var _packed_for: int = 0                  # 지금 담은 한 줄 칸 수
+
+
+## 타일 줄 — 타일 사이를 다리로 잇는다(앞 타일을 깼으면 초록, 아니면 옅은 줄)
+class BridgeRow:
+	extends HBoxContainer
+	var crossed: Array[bool] = []
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN or what == NOTIFICATION_THEME_CHANGED:
+			queue_redraw()
+
+	func _draw() -> void:
+		for i: int in range(1, get_child_count()):
+			var a: Rect2 = (get_child(i - 1) as Control).get_rect()
+			var b: Rect2 = (get_child(i) as Control).get_rect()
+			var done: bool = i - 1 < crossed.size() and crossed[i - 1]
+			var y: float = roundf(a.get_center().y)
+			var edge: Color = get_theme_color(&"line_green" if done else &"line", UiTokens.PALETTE_TYPE)
+			var face: Color = get_theme_color(&"go_green" if done else &"disabled_bg", UiTokens.PALETTE_TYPE)
+			draw_rect(Rect2(a.end.x - 2.0, y - 9.0, b.position.x - a.end.x + 4.0, 18.0), edge)
+			draw_rect(Rect2(a.end.x - 2.0, y - 6.0, b.position.x - a.end.x + 4.0, 12.0), face)
 
 
 func setup(services: AppServices, args: Dictionary) -> void:
@@ -45,13 +84,13 @@ func setup(services: AppServices, args: Dictionary) -> void:
 		if not all.is_empty():
 			_world_id = all[0].world_id
 	UiBuild.full_rect(self)
-	add_child(UiBuild.sky())
+	add_child(WorldBackdrop.create(services.worlds.get_world(_world_id) if services.worlds != null else null))
 	var margin := MarginContainer.new()
 	UiBuild.full_rect(margin)
 	for side: String in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		margin.add_theme_constant_override(side, UiTokens.GAP_XL)
+		margin.add_theme_constant_override(side, UiTokens.GAP_XL if side != "margin_bottom" else UiTokens.GAP_M)   # 목록은 화면 아래 끝까지
 	add_child(margin)
-	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	margin.add_child(col)
 	col.add_child(_build_top_bar())
 	var scroll := ScrollContainer.new()
@@ -60,14 +99,21 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	col.add_child(scroll)
-	_groups = UiBuild.vbox(UiTokens.GAP_L)
+	_scroll = scroll
+	_groups = UiBuild.vbox(UiTokens.GAP_M)
 	_groups.name = "Groups"
 	_groups.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_groups)
+	_hint_card = PanelContainer.new()
+	_hint_card.name = "HintCard"
+	_hint_card.theme_type_variation = &"BubblePanel"
+	_hint_card.visible = false                    # 할 말이 있을 때만(목록 아래쪽만 줄어든다 — 타일은 움직이지 않는다)
 	_hint = UiBuild.loc_text("", {}, &"BodyLabel")
 	_hint.name = "Hint"
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(_hint)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint_card.add_child(_hint)
+	col.add_child(_hint_card)
 	refresh()
 
 
@@ -77,14 +123,73 @@ func bind_ui(ui: UIManager) -> void:
 	_on_layout_mode_changed(ui.get_layout_mode())
 
 
+func _notification(what: int) -> void:
+	if _groups == null:
+		return
+	if what == NOTIFICATION_RESIZED:
+		_pack()
+	if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED or what == NOTIFICATION_READY:
+		_queue_fit_top()
+
+
+## 언어 · 글자 크기가 바뀐 틀에는 글 폭이 아직 옛 값일 수 있다(ExploreHud._queue_fit과 같은 까닭) — 다음 틀에 한 번
+func _queue_fit_top() -> void:
+	if _fit_pending or not is_inside_tree():
+		return
+	_fit_pending = true
+	await get_tree().process_frame
+	_fit_pending = false
+	_fit_top_bar()
+
+
+## 위 막대가 화면보다 넓으면(긴 번역 + 큰 글자) 섬 그림 → 「스테이지」 글 차례로 빼고, 그래도 넘치면 섬 이름 끝을 줄임표로 — 막대가 목록까지 화면 밖으로 밀지 않게
+func _fit_top_bar() -> void:
+	if not is_inside_tree() or size.x <= 0.0:
+		return
+	var bar: Control = find_child("TopBar", true, false) as Control
+	var world_name: Label = bar.find_child("WorldName", false, false) as Label
+	var extras: Array[Control] = []
+	for extra: String in ["WorldIcon", "Title"]:
+		var c: Control = bar.find_child(extra, false, false) as Control
+		if c != null:
+			c.visible = true
+			extras.append(c)
+	world_name.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	world_name.custom_minimum_size.x = 0.0
+	var room: float = size.x - 2.0 * UiTokens.GAP_XL
+	for c2: Control in extras:
+		if bar.get_combined_minimum_size().x <= room:
+			return
+		c2.visible = false
+	var over: float = bar.get_combined_minimum_size().x - room
+	if over > 0.0:
+		var w: float = world_name.get_combined_minimum_size().x
+		world_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		world_name.custom_minimum_size.x = maxf(float(UiTokens.TARGET_MIN), w - ceilf(over))
+
+
 func _ready() -> void:
 	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3)
 		return
 	for c: StageCard in _cards:
 		if c.unlocked and _world_open and not c.completed:
 			(_tiles[c.stage_id] as Button).grab_focus()
+			_show_line_of.call_deferred(_tiles[c.stage_id] as Button)
 			return
 	_back.grab_focus()
+
+
+## 처음 열 때: 지금 할 타일이 든 줄을 머리(미션 이름)부터 보이게 넘긴다(초점 따라 넘기기는 타일만 보이면 멈춰 이름이 잘렸다)
+func _show_line_of(tile: Button) -> void:
+	for i: int in range(2):
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	if not is_inside_tree() or not is_instance_valid(tile):
+		return
+	for line: Node in _groups.get_children():
+		if line.is_ancestor_of(tile):
+			_scroll.scroll_vertical = int((line as Control).position.y)
 
 
 ## ← · Esc: push 화면이라 UIManager가 pop(false를 돌려 맡긴다)
@@ -167,11 +272,16 @@ func _build_top_bar() -> HBoxContainer:
 	_back.pressed.connect(_on_back)
 	bar.add_child(_back)
 	var w: RegisteredWorld = _services.worlds.get_world(_world_id) if _services.worlds != null else null
-	var world_name: Label = UiBuild.label(w.manifest.display_name if w != null else "", &"HeadingLabel")
+	var picture: Texture2D = UiBuild.world_icon(_services, _world_id, WORLD_ICON_PX)
+	if picture != null:
+		var badge: RoundBadge = RoundBadge.with_icon(picture, WORLD_ICON_PX, &"paper", &"line", 0.86)
+		badge.name = "WorldIcon"
+		bar.add_child(badge)
+	var world_name: Label = UiBuild.label(w.manifest.display_name if w != null else "", &"TitleLabel")
 	world_name.name = "WorldName"
 	world_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(world_name)
-	var title: Label = UiBuild.label("core.ui.stage.title", &"TitleLabel")
+	var title: Label = UiBuild.label("core.ui.stage.title", &"HeadingLabel")
 	title.name = "Title"
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(title)
@@ -179,13 +289,21 @@ func _build_top_bar() -> HBoxContainer:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(spacer)
-	bar.add_child(_icon("star", MARK_ICON_SIZE))
+	var chip := PanelContainer.new()
+	chip.name = "StarChip"
+	chip.theme_type_variation = &"ChipPanel"
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chip.custom_minimum_size.y = TOP_BUTTON_SIZE.y
+	var stars: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	chip.add_child(stars)
+	stars.add_child(_icon("star", MARK_ICON_SIZE))
 	var total := Label.new()
 	total.name = "StarTotal"
 	total.theme_type_variation = &"HeadingLabel"
 	total.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	total.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	bar.add_child(total)
+	stars.add_child(total)
+	bar.add_child(chip)
 	return bar
 
 
@@ -194,18 +312,20 @@ func _rebuild() -> void:
 		_groups.remove_child(c)
 		c.queue_free()
 	_tiles.clear()
+	_panels.clear()
+	_packed_for = 0
 	var total: Label = find_child("StarTotal", true, false) as Label
 	var earned: int = 0
 	for c: StageCard in _cards:
 		earned += c.best_stars
 	if total != null:
 		total.text = "%d/%d" % [earned, 3 * _cards.size()]
-	_hint.set_key("")
+	_say("")
 	if _cards.is_empty():
 		_groups.add_child(UiBuild.wrap_label("core.ui.notice.no_world", &"BodyLabel"))
 		return
 	if not _world_open:
-		_hint.set_key("core.module.resting.title")
+		_say("core.module.resting.title")
 	var w: RegisteredWorld = _services.worlds.get_world(_world_id) if _services.worlds != null else null
 	var order: Array[StringName] = []
 	var by_mission: Dictionary = {}
@@ -215,42 +335,102 @@ func _rebuild() -> void:
 			order.append(c.mission_id)
 		(by_mission[c.mission_id] as Array).append(c)
 	for mid: StringName in order:
-		_groups.add_child(_mission_group(mid, by_mission[mid] as Array, w))
+		_panels.append(_mission_group(mid, by_mission[mid] as Array, w))
+	_pack()
+
+
+## 미션 묶음을 줄에 담는다(순서 그대로): 한 줄 칸 수 = 화면 너비 ÷ 바라는 타일 너비. 두 칸 넘게 남는 줄은 짝수째 줄이면 오른쪽에 붙인다(굽이치는 길)
+func _pack() -> void:
+	var width: float = size.x if size.x > 0.0 else 1280.0
+	var room: int = clampi(int((width - 2.0 * UiTokens.GAP_XL) / float(TILE_WANT[_compact])), ROW_TILES_MIN, ROW_TILES_MAX)
+	if _panels.is_empty() or room == _packed_for:
+		return
+	_packed_for = room
+	var owner_c: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if owner_c != null and not _groups.is_ancestor_of(owner_c):
+		owner_c = null
+	for p: PanelContainer in _panels:
+		if p.get_parent() != null:
+			p.get_parent().remove_child(p)
+	for old: Node in _groups.get_children():
+		_groups.remove_child(old)
+		old.queue_free()
+	var line: Array[PanelContainer] = []
+	var used: int = 0
+	for p2: PanelContainer in _panels:
+		var n: int = int(p2.get_meta(&"tiles", 1))
+		if not line.is_empty() and used + n > room:
+			_add_line(line, room - used)
+			line = []
+			used = 0
+		line.append(p2)
+		used += n
+	_add_line(line, room - used)
+	if owner_c != null:
+		owner_c.grab_focus()
+
+
+func _add_line(line: Array[PanelContainer], left: int) -> void:
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	row.name = "Line%d" % _groups.get_child_count()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var to_right: bool = _groups.get_child_count() % 2 == 1
+	for p: PanelContainer in line:
+		row.add_child(p)
+	if left > 1:
+		var gap := Control.new()
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gap.size_flags_stretch_ratio = float(left)
+		row.add_child(gap)
+		if to_right:
+			row.move_child(gap, 0)
+	_groups.add_child(row)
 
 
 ## 미션 묶음: 머리(미션 제목 · 상태 배지 아이콘 + 글) + 타일 흐름
 func _mission_group(mission_id: StringName, cards: Array, w: RegisteredWorld) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.name = "Mission_" + (String(mission_id).replace(".", "_") if mission_id != &"" else "none")
-	panel.theme_type_variation = &"CardPanel"
-	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	panel.theme_type_variation = &"SlimPanel"
+	panel.set_meta(&"tiles", cards.size())
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_stretch_ratio = float(cards.size())
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S + 4)
 	panel.add_child(col)
 	if mission_id != &"":
-		var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+		var head := BoxContainer.new()
+		head.add_theme_constant_override("separation", UiTokens.GAP_S if cards.size() > 1 else 0)
+		head.vertical = cards.size() == 1            # 타일 하나짜리 좁은 묶음 = 이름 아래에 상태(낱말이 쪼개지지 않게)
 		head.name = "Head"
 		var m: MissionDefinition = w.world.find_mission(mission_id) if w != null and w.world != null else null
-		var title: Label = UiBuild.label(m.title_key if m != null else String(mission_id), &"HeadingLabel")
+		var title: Label = UiBuild.wrap_label(m.title_key if m != null else String(mission_id), &"MessageLabel")
 		title.name = "MissionTitle"
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		head.add_child(title)
 		var state: StringName = _services.missions.mission_state(mission_id) if _services.missions != null else &"locked"
 		if state != &"none":
 			var badge_icon: String = {&"locked": "lock", &"completed": "check", &"accepted": "play"}.get(state, "mission") as String
-			head.add_child(_icon(badge_icon, MARK_ICON_SIZE))
-			var badge: Label = UiBuild.label("core.ui.mission.state." + String(state), &"BodyLabel")
+			var status: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+			head.add_child(status)
+			status.add_child(_icon(badge_icon, STATE_ICON_SIZE))
+			var badge: Label = UiBuild.label("core.ui.mission.state." + String(state), &"CaptionLabel")
 			badge.name = "MissionState"
 			badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			head.add_child(badge)
+			status.add_child(badge)
 		col.add_child(head)
-	var flow := HFlowContainer.new()
+	var flow := BridgeRow.new()
 	flow.name = "Tiles"
-	flow.add_theme_constant_override("h_separation", UiTokens.GAP_M)
-	flow.add_theme_constant_override("v_separation", UiTokens.GAP_M)
+	flow.add_theme_constant_override("separation", UiTokens.GAP_L)
+	flow.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(flow)
 	for c: Variant in cards:
 		var card: StageCard = c as StageCard
 		var tile: Button = _make_tile(card)
 		flow.add_child(tile)
+		flow.crossed.append(card.completed)
 		_tiles[card.stage_id] = tile
 	return panel
 
@@ -261,13 +441,18 @@ func _make_tile(c: StageCard) -> Button:
 	b.name = "Tile_" + String(c.stage_id).get_slice(".", 1)
 	b.focus_mode = Control.FOCUS_ALL
 	b.custom_minimum_size = TILE_COMPACT if _compact else TILE_REGULAR
-	b.theme_type_variation = &"SelectedButton" if c.kind == &"challenge" and enterable else &"SecondaryButton"
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.size_flags_vertical = Control.SIZE_FILL
+	var fresh: bool = enterable and not c.completed
+	b.theme_type_variation = &"LockedButton" if not enterable else &"NextButton" if fresh or c.kind == &"challenge" else &"SecondaryButton"   # 도전 = 금테
 	b.pressed.connect(_on_tile_pressed.bind(c.stage_id))
 	b.focus_entered.connect(_on_tile_focused.bind(c.stage_id))
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	col.name = "Content"
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	UiBuild.full_rect(col)
+	col.offset_top = TILE_PAD
+	col.offset_bottom = -TILE_PAD
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
 	col.minimum_size_changed.connect(_fit_tile.bind(b))
@@ -285,13 +470,10 @@ func _make_tile(c: StageCard) -> Button:
 		top.add_child(_mark("cap"))
 	elif c.kind == &"challenge":
 		top.add_child(_mark("crown"))
-	var number := Label.new()
-	number.name = "Number"
-	number.theme_type_variation = &"TitleLabel"
-	number.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	number.text = str(c.number)
-	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(number)
+	var badge: RoundBadge = RoundBadge.with_number(c.number, float(BADGE_PX[_compact]), &"disabled_bg" if not enterable else &"go_green" if c.completed else &"brand_yellow",
+			&"line" if not enterable else &"line_green" if c.completed else &"line_yellow", &"HeadingLabel" if _compact else &"TitleLabel")
+	badge.name = "NumberBadge"
+	top.add_child(badge)
 	if c.kind == &"challenge":
 		# (D-090) 「도전」 = 번호 아래 제 줄(줄바꿈 — 한 낱말이 타일 폭보다 길어도 타일 밖으로 넘치지 않게)
 		var ch: Label = UiBuild.wrap_label("core.ui.stage.challenge", &"CaptionLabel")
@@ -299,7 +481,7 @@ func _make_tile(c: StageCard) -> Button:
 		ch.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ch.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(ch)
-	var title: Label = UiBuild.wrap_label(c.title_key, &"CaptionLabel")
+	var title: Label = UiBuild.wrap_label(c.title_key, &"MessageLabel" if not _compact else &"BodyLabel" if enterable else &"CaptionLabel")
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.max_lines_visible = -1                 # (D-090) 다 보인다 — 타일이 높이를 맞춘다
@@ -310,14 +492,14 @@ func _make_tile(c: StageCard) -> Button:
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if enterable and not c.completed:
-		var nw: Label = UiBuild.label("core.ui.stage.new", &"CaptionLabel")
+		var nw: Label = UiBuild.label("core.ui.stage.new", &"ChipLabel")
 		nw.name = "Mark_new"
 		nw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stars.add_child(nw)
 	else:
 		for i: int in range(3):
 			var filled: bool = i < c.best_stars
-			var s: TextureRect = _icon("star" if filled else "star_outline", STAR_ICON_SIZE)
+			var s: TextureRect = _icon("star" if filled else "star_outline", Vector2.ONE * float(STAR_PX[_compact]))
 			s.name = "Star%d" % i
 			s.set_meta(&"filled", filled)
 			stars.add_child(s)
@@ -332,9 +514,15 @@ func _fit_tile(b: Button) -> void:
 	var base: Vector2 = TILE_COMPACT if _compact else TILE_REGULAR
 	var col: Control = b.get_node_or_null(^"Content") as Control
 	var need: float = col.get_combined_minimum_size().y if col != null else 0.0
-	var want := Vector2(base.x, maxf(base.y, ceilf(need)))
+	var want := Vector2(base.x, maxf(base.y, ceilf(need + 2.0 * TILE_PAD)))
 	if not b.custom_minimum_size.is_equal_approx(want):
 		b.custom_minimum_size = want
+
+
+## 아래 안내 줄(빈 글이면 칸까지 숨긴다)
+func _say(key: String, args: Dictionary = {}, key_args: PackedStringArray = PackedStringArray()) -> void:
+	_hint.set_key(key, args, key_args)
+	_hint_card.visible = not key.is_empty()
 
 
 func _mark(icon: String) -> TextureRect:
@@ -390,19 +578,19 @@ func _on_tile_focused(stage_id: StringName) -> void:
 	if c != null and not (c.unlocked and _world_open):
 		_show_lock_hint(c)
 	elif _world_open:
-		_hint.set_key("")
+		_say("")
 
 
 ## 잠긴 타일의 남은 조건 한 줄(섬이 쉬는 중이면 그 안내)
 func _show_lock_hint(c: StageCard) -> void:
 	if not _world_open:
-		_hint.set_key("core.module.resting.title")
+		_say("core.module.resting.title")
 		return
 	if c.unlock != null and not c.unlock.unmet.is_empty():
 		var ul: Dictionary = WorldMapModel.unlock_line(c.unlock.unmet[0], _services.worlds)
-		_hint.set_key(String(ul["key"]), ul["args"] as Dictionary, ul["key_args"] as PackedStringArray)
+		_say(String(ul["key"]), ul["args"] as Dictionary, ul["key_args"] as PackedStringArray)
 	else:
-		_hint.set_key("core.ui.map.state.locked")
+		_say("core.ui.map.state.locked")
 
 
 func _on_back() -> void:
@@ -420,9 +608,14 @@ func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	if compact == _compact:
 		return
 	_compact = compact
+	# 타일 글 · 별 · 번호 크기가 배치마다 다르다 — 다시 만들고, 초점이 타일에 있었으면 같은 스테이지의 새 타일로
+	var focused: StringName = &""
 	for k: Variant in _tiles.keys():
-		(_tiles[k] as Button).custom_minimum_size = TILE_COMPACT if _compact else TILE_REGULAR
-		_fit_tile(_tiles[k] as Button)
+		if (_tiles[k] as Button).has_focus():
+			focused = StringName(k)
+	_rebuild()
+	if focused != &"" and _tiles.has(focused):
+		(_tiles[focused] as Button).grab_focus()
 
 
 func _icon(icon: String, sz: Vector2) -> TextureRect:

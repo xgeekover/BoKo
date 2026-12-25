@@ -13,6 +13,7 @@ const SPEC_HC: Dictionary = {
 	"HC_PROGRAM_BG": "#FFFFFF", "HC_PROGRAM_GRID": "#595959", "HC_SKY_TOP": "#FFFFFF", "HC_SKY_BOTTOM": "#FFFFFF", "HC_BRAND_BLUE": "#0A3D8F",
 	"HC_BRAND_YELLOW": "#FFD43B", "HC_WARN_YELLOW": "#FFD43B", "HC_GO_GREEN": "#3DDC84", "HC_OOPS_ORANGE": "#FFA24C", "HC_OOPS_LINE": "#B34700",
 	"HC_DANGER": "#9E1B1B", "HC_DISABLED_BG": "#E6E6E6", "HC_GLOW_STAR": "#FFE066",
+	"HC_PAPER_WARM": "#FFFFFF", "HC_PAPER_SKY": "#FFFFFF", "HC_LINE": "#000000",
 }
 ## §7.1 고대비 대비 실측(정본 괄호 값) — [글자, 바탕, 값]
 const SPEC_HC_RATIOS: Array = [
@@ -21,11 +22,12 @@ const SPEC_HC_RATIOS: Array = [
 ]
 const LABELS: Array[String] = ["Label", "DisplayLabel", "TitleLabel", "HeadingLabel", "MessageLabel", "BodyLabel", "CaptionLabel", "ChipLabel",
 		"NumberLabel"]
-const BUTTONS: Array[String] = ["Button", "PrimaryButton", "SecondaryButton", "SelectedButton", "RunButton", "ControlBarButton", "IconButton",
-		"ChipButton"]
-const PANELS: Array[String] = ["PanelContainer", "CardPanel", "ModalPanel", "ToastPanel", "ChipPanel", "BubblePanel", "FailurePanel",
-		"WarningPanel", "HintPanel", "BannerPanel"]
-const FRAMED: Array[String] = ["CardPanel", "ModalPanel", "ToastPanel", "ChipPanel", "BubblePanel", "WarningPanel", "HintPanel", "BannerPanel"]
+const BUTTONS: Array[String] = ["Button", "PrimaryButton", "SecondaryButton", "SelectedButton", "NextButton", "RunButton", "ControlBarButton",
+		"IconButton", "ChipButton"]
+const PANELS: Array[String] = ["PanelContainer", "CardPanel", "SlimPanel", "InsetPanel", "SunnyPanel", "ModalPanel", "ToastPanel", "ChipPanel", "BubblePanel",
+		"FailurePanel", "WarningPanel", "HintPanel", "BannerPanel"]
+const FRAMED: Array[String] = ["CardPanel", "SlimPanel", "InsetPanel", "SunnyPanel", "ModalPanel", "ToastPanel", "ChipPanel", "BubblePanel", "WarningPanel",
+		"HintPanel", "BannerPanel"]
 const BUTTON_STATES: Array[String] = ["normal", "hover", "pressed", "hover_pressed", "disabled"]
 const FONT_STATES: Array[String] = ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color",
 		"font_disabled_color"]
@@ -125,7 +127,8 @@ func test_hc_does_not_change_layout() -> void:
 		assert_array(Array(b.get_stylebox_type_list())).contains_exactly_in_any_order(Array(a.get_stylebox_type_list()))
 
 
-## 보통 테마는 P6 전 값 그대로(회귀 — 고대비 분기가 보통 값을 바꾸지 않았다)
+## 보통 테마 값(회귀 — 고대비 분기가 보통 값을 바꾸지 않았다). (그림 다듬기 D-193) 흰 단추 = 네 변 테두리 + 옆면(line), 카드 = 따뜻한 종이 —
+## 전에는 옆면뿐이라 흰 카드 위 흰 단추가 아래 줄만 보였다
 func test_normal_theme_is_unchanged() -> void:
 	var t: Theme = _theme(false)
 	assert_object(t.get_color(&"font_color", &"BodyLabel")).is_equal(UiTokens.INK)
@@ -133,15 +136,26 @@ func test_normal_theme_is_unchanged() -> void:
 	assert_object(t.get_color(&"font_disabled_color", &"Button")).is_equal(UiTokens.INK_DISABLED)
 	var n: StyleBoxFlat = t.get_stylebox(&"normal", &"Button") as StyleBoxFlat
 	assert_object(n.bg_color).is_equal(UiTokens.PAPER)
-	assert_int(n.border_width_left).is_equal(0)
+	assert_int(n.border_width_left).is_equal(UiTokens.BORDER)
+	assert_int(n.border_width_top).is_equal(UiTokens.BORDER)
 	assert_int(n.border_width_bottom).is_equal(UiTokens.LIP)
-	assert_object(n.border_color).is_equal(UiTokens.DISABLED_BG)
+	assert_object(n.border_color).is_equal(UiTokens.LINE)
+	# 상태마다 다른 꼴: 누름 = 윗면이 내려앉고 옆면이 얇다 · 못 누름 = 옆면 없이 눌린 채. 네 상태의 최소 크기는 같다(누를 때 단추가 커지지 않는다)
+	for bt: String in BUTTONS:
+		var rest: StyleBoxFlat = t.get_stylebox(&"normal", bt) as StyleBoxFlat
+		for st: String in ["hover", "pressed", "disabled"]:
+			var sb: StyleBoxFlat = t.get_stylebox(StringName(st), bt) as StyleBoxFlat
+			assert_vector(sb.get_minimum_size()).override_failure_message("%s.%s size" % [bt, st]).is_equal(rest.get_minimum_size())
+			assert_bool(sb.bg_color == rest.bg_color and sb.border_width_bottom == rest.border_width_bottom) \
+					.override_failure_message("%s.%s looks like normal" % [bt, st]).is_false()
+		assert_int((t.get_stylebox(&"pressed", bt) as StyleBoxFlat).border_width_bottom).is_equal(UiTokens.LIP_PRESSED)
 	var focus: StyleBoxFlat = t.get_stylebox(&"focus", &"Button") as StyleBoxFlat
 	assert_int(focus.border_width_top).is_equal(3)
 	assert_float(focus.expand_margin_top).is_equal(3.0)
 	var card: StyleBoxFlat = t.get_stylebox(&"panel", &"CardPanel") as StyleBoxFlat
 	assert_int(card.border_width_left).is_equal(UiTokens.BORDER)
 	assert_object(card.border_color).is_equal(UiTokens.BORDER_SOFT)
+	assert_object(card.bg_color).is_equal(UiTokens.PAPER_WARM)
 	var fail: StyleBoxFlat = t.get_stylebox(&"panel", &"FailurePanel") as StyleBoxFlat
 	assert_object(fail.border_color).is_equal(UiTokens.OOPS_ORANGE)
 	assert_object(fail.bg_color).is_equal(UiTokens.PAPER_CREAM)

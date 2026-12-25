@@ -200,8 +200,9 @@ func test_reward_buttons_stay_on_screen_after_the_screen_shrinks() -> void:
 ## 실제 W1 첫 스테이지 보상(🎬 다시 보기 줄 포함 — 아래에 퍼즐 화면, screen_tour W1 흐름)을 Compact 1280×720 · xx에서 연 뒤(창 시험 IT-LO-08
 ## `test_pseudo_locale_xx_no_overflow`에서 보상이 열리는 순간과 같음) 창 · 배율 · 언어 · 글자 크기를 바꿔도 단추 줄이 화면 안 · UX-A03 판정 몸통 0 ·
 ## 누를 것의 보이는 크기 ≥ 64(IT-LO-08과 같은 `UiCheck.min_size_problems` — 보이는 사각형). 다시 잰 몸통 한도가 🎬 줄을 가로지르면 그 줄 위에서 끊는다
-## (reward_screen.gd _cut_above_pressable). 조건이 실제로 섰다: 1920×1080 · xx · 보통 글자에서 내용이 한도(1080 − 216)보다 길고 한도가 🎬 줄을 가로지른다.
-## 변이(메모 3절): 끊기를 빼면(다시 재기만) 1920×1080 줄 `Replay hit area 305.0x7.0 < 64x64`로 실패한다(창 폴더 IT-LO-08 실패 줄과 같음).
+## (reward_screen.gd _cut_above_pressable).
+## (그림 다듬기 D-193) 🎬 줄은 이제 몸통 맨 아래가 아니라 별 바로 아래(블록 · 걸음 비교 옆)다: ko · en은 모든 조합에서 🎬 단추가 넘기지 않고 다 보이고, 한도가 그 줄에
+## 닿는 것은 xx · 큰 글자뿐이다 — 조건이 실제로 섰다: 한도가 🎬 줄을 가로지르는 조합이 하나 이상(전에는 1920×1080 · xx · 보통 글자 — 줄이 맨 아래일 때의 조합).
 func test_reward_replay_row_is_not_cut_to_a_sliver() -> void:
 	await _sh.close()
 	_sh = await ScreenTour.open_shell(self)
@@ -210,7 +211,8 @@ func test_reward_replay_row_is_not_cut_to_a_sliver() -> void:
 	await _sh.frames(2)
 	var problems: Array = []
 	var judged: Array[int] = [0]
-	var sliced: Array[bool] = [false]
+	var hidden: PackedStringArray = PackedStringArray()
+	var crossed: PackedStringArray = PackedStringArray()
 	var tour := ScreenTour.new()
 	var at_stop := func(stop: Dictionary) -> void:
 		if String(stop["id"]) != "reward":
@@ -231,14 +233,20 @@ func test_reward_replay_row_is_not_cut_to_a_sliver() -> void:
 						problems.append_array(Array(_buttons_outside(reward, view, where)))
 						problems.append_array(Array(Windowed.clip_problems(reward, view, where)))
 						problems.append_array(Array(UiCheck.min_size_problems(UiCheck.hit_controls(reward), reward, where, {})))
-						if win == Vector2i(1920, 1080) and manual == 0.0 and text_size == "normal" and lang == "xx":
-							var limit: float = view.size.y - REWARD_OUTSIDE_BODY
-							var content: Control = replay.get_parent() as Control
-							sliced[0] = content.get_combined_minimum_size().y > limit and replay.position.y < limit and replay.position.y + replay.size.y > limit
+						var body: Control = reward.find_child("Body", true, false) as Control
+						if lang != "xx" and not body.get_global_rect().grow(0.5).encloses(reward.get_replay_button().get_global_rect()):
+							hidden.append(where)
+						var content: Control = body.find_child("Content", false, false) as Control
+						var limit: float = view.size.y - REWARD_OUTSIDE_BODY
+						var top: float = replay.get_global_rect().position.y - content.get_global_rect().position.y
+						if content.get_combined_minimum_size().y > limit and top < limit and top + replay.size.y > limit:
+							crossed.append(where)
 						judged[0] += 1
 	await tour.walk(_sh, at_stop, ["w1"] as Array[String])
 	assert_array(Array(tour.open_failures)).override_failure_message("W1 states that did not open: %s" % str(tour.open_failures)).is_empty()
 	assert_int(judged[0]).is_equal(REWARD_THEN.size() * Layout.UI_SCALES.size() * Layout.TEXT_SIZES.size() * Layout.LANGS.size())
-	assert_bool(sliced[0]).override_failure_message("1920×1080 xx: the body limit did not cross the replay row — the test lost its case").is_true()
+	assert_array(Array(hidden)).override_failure_message("the replay button is not in the part that shows without scrolling:\n%s" % "\n".join(hidden)).is_empty()
+	assert_int(crossed.size()).override_failure_message("the body limit never crossed the replay row — the test lost its case").is_greater(0)
+	print("REWARD_REPLAY crossed: %s" % ", ".join(crossed))
 	Layout.report_problems(problems)
 	assert_array(problems).override_failure_message(Layout.summary(problems)).is_empty()
