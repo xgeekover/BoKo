@@ -2,7 +2,7 @@
   "format": "boko.manifest",
   "schema_version": 1,
   "module_id": "robo_factory",
-  "module_version": "1.1.0",
+  "module_version": "1.1.1",
   "minimum_core_version": "0.3.0",
   "display_name": "robo_factory.world.name",
   "description": "robo_factory.world.description",

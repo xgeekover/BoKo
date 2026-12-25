@@ -29,6 +29,7 @@
              { "node": "ConveyorRunning", "visible_when": { "mode": "all", "requires": [ { "type": "mission_completed", "mission_id": "robo_factory.m04" } ] } },
              { "node": "ConveyorCrate", "visible_when": { "mode": "all", "requires": [ { "type": "mission_completed", "mission_id": "robo_factory.m04" } ] } },
              { "node": "WindRoadRibbon", "visible_when": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "robo_factory.s09" } ] } },
+             { "node": "ForestIsland", "visible_when": { "mode": "all", "requires": [ { "type": "stage_completed", "stage_id": "robo_factory.s09" } ] } },
              { "node": "GearStill", "hidden_when": { "mode": "all", "requires": [ { "type": "mission_completed", "mission_id": "robo_factory.m05" } ] } },
              { "node": "GearSpin", "visible_when": { "mode": "all", "requires": [ { "type": "mission_completed", "mission_id": "robo_factory.m05" } ] } }
            ],
@@ -63,7 +64,10 @@
              { "marker": "RocksSmall", "asset": "core.mesh.rock_small", "variant": "0", "collide": false },
              { "marker": "GroundPatches", "asset": "core.mesh.ground_cover", "variant": "0/3.2", "collide": false },
              { "marker": "SkyClouds", "asset": "core.mesh.cloud", "variant": "0", "collide": false },
-             { "marker": "FarIslands", "asset": "core.mesh.island_chunk", "variant": "1", "collide": false }
+             { "marker": "FarIslands", "asset": "core.mesh.island_chunk", "variant": "1", "collide": false },
+             { "marker": "ForestChunk", "asset": "core.mesh.island_chunk", "variant": "1", "collide": false },
+             { "marker": "ForestMushrooms", "asset": "core.mesh.forest_mushroom_giant", "variant": "0/3.2", "collide": false },
+             { "marker": "ForestFog", "asset": "core.mesh.cloud", "variant": "0", "collide": false }
            ],
            "collectibles": [
              { "collectible_id": "robo_factory.bell_01", "marker": "Bell01", "coins": 5 },
