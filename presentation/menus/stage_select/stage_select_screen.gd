@@ -16,7 +16,7 @@ extends Control
 ##   더 줄일 수 없다) · 타일 높이 = 기본(200 · Compact 168) 이상, 안 내용(번호·「도전」·제목·별)이 다 들어가는 높이(타일 밖으로 넘쳐 그려지지 않게 — _fit_tile).
 ##   보통 제목(ko ≤ 12 · en ≤ 28자)은 기본 높이 안 — 길어지는 것은 큰 글자·의사 로캘에서만.
 ## **지도처럼(그림 다듬기 — D-193)**: 배경 = 그 섬의 하늘과 언덕(WorldBackdrop) · 미션 묶음을 한 줄에 여럿 채워 화면 너비를 다 쓴다(_pack — 묶음 순서 그대로, 한 줄 칸 수는
-##   너비로, 남는 줄은 왼쪽 → 오른쪽으로 번갈아 붙어 길이 굽이친다) · 타일은 칸을 채우고 사이를 다리로 잇는다(깬 곳까지 초록 — BridgeRow) · 번호는 동그란 표(초록 = 깸,
+##   너비로, 모든 줄은 왼쪽에서 시작) · 타일은 칸을 채우고 사이를 다리로 잇는다(깬 곳까지 초록 — BridgeRow) · 번호는 동그란 표(초록 = 깸,
 ##   노랑 = 지금, 회색 = 잠김 — 표식 · 별 · 「새로」가 함께 있어 색만으로 가르지 않는다).
 
 const TILE_REGULAR := Vector2(200.0, 224.0)
@@ -24,6 +24,7 @@ const TILE_COMPACT := Vector2(160.0, 176.0)
 const GROUP_ROW_MAX: int = 6                   # 미션 묶음 한 줄의 타일 수 상한(1280 폭에 들어가는 수)
 const TILE_WANT: Dictionary = {false: 290.0, true: 232.0}     # 한 칸에 바라는 너비(Compact = true) — 한 줄 칸 수 = 화면 너비 ÷ 이것
 const TILE_PAD: float = 12.0                                  # 타일 안쪽 위아래 여백
+const TILE_SIDE: float = 10.0                                 # 타일 안쪽 양옆 여백 — 긴 이름이 테두리에 닿지 않고 다음 줄로 간다
 const ROW_TILES_MIN: int = 4
 const ROW_TILES_MAX: int = 9
 const STAR_PX: Dictionary = {false: 48.0, true: 36.0}
@@ -340,7 +341,7 @@ func _rebuild() -> void:
 	_pack()
 
 
-## 미션 묶음을 줄에 담는다(순서 그대로): 한 줄 칸 수 = 화면 너비 ÷ 바라는 타일 너비. 두 칸 넘게 남는 줄은 짝수째 줄이면 오른쪽에 붙인다(굽이치는 길)
+## 미션 묶음을 줄에 담는다(순서 그대로): 한 줄 칸 수 = 화면 너비 ÷ 바라는 타일 너비. 남는 칸은 언제나 오른쪽에 비운다(모든 줄이 왼쪽에서 시작 — 잇는 선 없이 엇갈리면 어긋나 보인다)
 func _pack() -> void:
 	var width: float = size.x if size.x > 0.0 else 1280.0
 	var room: int = clampi(int((width - 2.0 * UiTokens.GAP_XL) / float(TILE_WANT[_compact])), ROW_TILES_MIN, ROW_TILES_MAX)
@@ -375,7 +376,6 @@ func _add_line(line: Array[PanelContainer], left: int) -> void:
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	row.name = "Line%d" % _groups.get_child_count()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var to_right: bool = _groups.get_child_count() % 2 == 1
 	for p: PanelContainer in line:
 		row.add_child(p)
 	if left > 1:
@@ -384,8 +384,6 @@ func _add_line(line: Array[PanelContainer], left: int) -> void:
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		gap.size_flags_stretch_ratio = float(left)
 		row.add_child(gap)
-		if to_right:
-			row.move_child(gap, 0)
 	_groups.add_child(row)
 
 
@@ -457,6 +455,8 @@ func _make_tile(c: StageCard) -> Button:
 	UiBuild.full_rect(col)
 	col.offset_top = TILE_PAD
 	col.offset_bottom = -TILE_PAD
+	col.offset_left = TILE_SIDE
+	col.offset_right = -TILE_SIDE
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
 	col.minimum_size_changed.connect(_fit_tile.bind(b))

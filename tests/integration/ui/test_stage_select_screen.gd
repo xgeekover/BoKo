@@ -166,3 +166,24 @@ func test_long_mission_wraps_into_several_rows() -> void:
 			rows.append(n.get_child_count())
 	assert_array(rows).is_equal([6, 6, 2])
 	assert_int(int(panel.get_meta(&"tiles"))).is_equal(StageSelectScreen.GROUP_ROW_MAX)
+
+
+## 칸이 남는 줄도 모두 왼쪽에서 시작한다(전에는 짝수째 줄이 오른쪽에 붙어 어긋나 보였다) · 타일 이름은 테두리에서 떨어진다
+func test_every_row_starts_at_the_left_and_names_keep_off_the_edge() -> void:
+	_rig = Rig.open_rig(self, ["w1"])
+	Rig.to_world_map(_rig["services"])
+	var screen: StageSelectScreen = _open()
+	for i: int in range(2):
+		var one: Array[PanelContainer] = [PanelContainer.new()]
+		screen.call(&"_add_line", one, 3)                                     # 세 칸이 남는 줄 둘(홀 · 짝)
+	for i: int in range(3):
+		await get_tree().process_frame
+	var groups: Control = screen.get(&"_groups") as Control
+	for row: Node in groups.get_children():
+		assert_float((row.get_child(0) as Control).position.x).override_failure_message("%s does not start at the left" % row.name).is_equal(0.0)
+		assert_bool(row.get_child(0) is PanelContainer).override_failure_message("%s starts with an empty gap" % row.name).is_true()
+	for id: StringName in screen.get_tile_ids():
+		var tile: Control = groups.find_child("Tile_" + String(id).get_slice(".", 1), true, false) as Control
+		var title: Control = tile.find_child("Title", true, false) as Control
+		assert_float(title.global_position.x - tile.global_position.x).is_greater_equal(8.0)
+		assert_float(tile.get_global_rect().end.x - title.get_global_rect().end.x).is_greater_equal(8.0)
