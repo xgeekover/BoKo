@@ -51,6 +51,12 @@
       "mode": "modify",
       "module": "space_adventure",
       "reason": "P6 단계 2 G-1′ W4 — s12 다시 만들기(덫 스위치 셋 · 손·만약 한도) · 바람방울 8 · theme.music · 0.3.0 · 1.1.0, 데이터만 (D-117)"
+    },
+    {
+      "merge": "c1e653f2100dc8337e065f12afe7c5c768a16a8b",
+      "mode": "modify",
+      "module": "adventure_island,mystery_forest,robo_factory,space_adventure",
+      "reason": "그림 다듬기 G-1′ 네 모듈 1.1.1 — 이야기 카메라와 배우 자리 · 엔딩 소품(기존 Core 생성기만) · 친구와 게시판의 방향 · 섬 아이콘 · 배지 · 모자 그림, 공개된 Core 0.4.0 위 모듈만 · minimum_core_version 0.3.0 그대로 (D-196 · D-198)"
     }
   ]
 }
