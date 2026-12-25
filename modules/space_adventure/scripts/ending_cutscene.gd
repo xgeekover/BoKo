@@ -26,6 +26,7 @@ func play(cutscene: CutsceneFacade, _context: CutsceneContext) -> void:
 func _scene_two() -> void:
 	_cs.move_camera_to(&"CamEndingNest", 1.5)
 	_cs.move_actor_to(BOKO, &"BokoNestSpot", 2.0)
+	_cs.move_actor_to(NOVA, &"NovaNestSpot", 1.2)                 # 배를 보던 노바도 탱글이 쪽으로 돌아선다
 	_cs.move_actor_to(TANGLY, &"TanglyNestSpot", 2.0)
 	_cs.play_actor_state(TANGLY, &"idle")
 	_cs.show_line(TANGLY, "space_adventure.cutscene.ending.2")
@@ -45,13 +46,28 @@ func _scene_four() -> void:
 
 
 func _scene_five() -> void:
-	_cs.move_camera_to(&"CamEndingSky", 2.5)
+	_cs.fade(true, 0.3)
+	_cs.schedule(0.4, _scene_five_sky)
+
+
+func _scene_five_sky() -> void:
+	_cs.move_camera_to(&"CamEndingSky", 0.0)
+	_cs.fade(false, 0.6)
 	_cs.show_line(NARRATOR, "space_adventure.cutscene.ending.5")
 	_cs.schedule(LINE_SEC, _scene_six)
 
 
 func _scene_six() -> void:
-	_cs.move_camera_to(&"CamEndingFar", 2.0)
+	_cs.fade(true, 0.3)
+	_cs.schedule(0.4, _scene_six_far)
+
+
+func _scene_six_far() -> void:
+	_cs.move_camera_to(&"CamEndingFar", 0.0)
+	_cs.move_actor_to(NOVA, &"NovaFarSpot", 0.0)
+	_cs.move_actor_to(BOKO, &"BokoFarSpot", 0.0)
+	_cs.move_actor_to(TANGLY, &"TanglyFarSpot", 0.0)
+	_cs.fade(false, 0.6)
 	_cs.play_actor_state(NOVA, &"success")
 	_cs.show_line(NOVA, "space_adventure.cutscene.ending.6")
 	_cs.schedule(LINE_SEC, _ending)
