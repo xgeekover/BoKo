@@ -191,6 +191,33 @@ func test_outside_input_is_told_apart_from_script_input() -> void:
 	assert_str(String(P4Flow.OWN_INPUT_META)).is_equal(String(PcInputScript.OWN_INPUT_META))
 
 
+## (2026-12-26) 같은 키로 다른 쪽에 가야 할 때 도구는 한 틱 뗐다가 다시 누른다. 게임은 누른 키가 바뀔 때만 기준 yaw를 새로 잡으므로(PlayerController._input_view_yaw — A-02),
+## 떼지 않으면 도구가 아는 방향과 보코가 가는 방향이 어긋난다: 카메라가 17° → 62°로 돌아온 뒤 50° 꺾을 때 W+A를 그대로 눌러 옛 방향으로 2초 더 걷고 다리 옆으로 떨어졌다
+func test_pc_input_lifts_the_keys_when_the_same_keys_must_mean_a_new_direction() -> void:
+	var inp: RefCounted = PcInputScript.new()
+	var game_keys: String = ""                  # 게임 쪽 흉내: 누른 키가 바뀐 틱의 카메라 yaw를 기준으로 잡는다
+	var game_yaw: float = 0.0
+	var worst: float = 0.0
+	var lifted: int = 0
+	for tick: int in range(120):
+		var cam_yaw: float = deg_to_rad(lerpf(17.0, 62.0, minf(float(tick) / 40.0, 1.0)))     # 자동 정렬로 도는 카메라
+		var want_deg: float = 62.0 if tick < 60 else 112.0                                        # 60틱째에 다음 길목 쪽으로 꺾는다
+		var want: float = deg_to_rad(want_deg)
+		inp.steer(Vector3(-sin(want), 0.0, -cos(want)), false, cam_yaw)
+		var keys: String = inp.move_combo()
+		if keys != game_keys:
+			game_yaw = cam_yaw
+			game_keys = keys
+		if keys == "":
+			lifted += 1
+			continue
+		var going: float = game_yaw - float(PcInputScript.SECTORS.find(keys)) * PI * 0.25
+		worst = maxf(worst, absf(rad_to_deg(angle_difference(going, want))))
+	inp.release_all()
+	assert_float(worst).override_failure_message("Boko walks %.1f° away from where the script wants to go" % worst).is_less_equal(PcInputScript.KEEP_DEG + 0.5)
+	assert_int(lifted).override_failure_message("keys were up for %d ticks" % lifted).is_between(1, 3)
+
+
 ## (P5-RF) PcInput(키 — Input.parse_input_event, 엔진 창 길)로 넣은 키는 노드 _input에 표식을 단 채 닿는다(대본 걷기 W·A·S·D를 점검 노드가 먹지 않는다)
 func test_pc_input_keys_keep_the_script_mark_through_the_engine() -> void:
 	var probe := _InputProbe.new()

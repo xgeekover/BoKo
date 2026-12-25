@@ -136,9 +136,13 @@ func _style() -> void:
 func _draw() -> void:
 	if not _dashed:
 		return
-	var r: Rect2 = picture_rect()
-	draw_style_box(StudioLook.box(_sky, _sky, 0, UiTokens.RADIUS_S), r)
+	var r: Rect2 = picture_rect().grow(-3.0)
+	var round_: float = float(UiTokens.RADIUS_M)
+	draw_style_box(StudioLook.box(_sky, _sky, 0, UiTokens.RADIUS_M), r)
 	var c: Color = StudioLook.color(self, &"ink_soft")
-	var pts: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
-	for i: int in range(4):
-		draw_dashed_line(pts[i], pts[i + 1], c, 2.0, 7.0)
+	for i: int in range(4):                                           # 둥근 모서리의 점선 칸(네모나게 잘린 조각으로 보이지 않게)
+		var corner: Vector2 = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)][i]
+		var next: Vector2 = [Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position][i]
+		var way: Vector2 = (next - corner).normalized()
+		draw_dashed_line(corner + way * round_, next - way * round_, c, 2.0, 7.0)
+		draw_arc(corner + (way + way.rotated(PI * 0.5)) * round_, round_, way.angle() + PI, way.angle() + PI * 1.5, 6, c, 2.0, true)

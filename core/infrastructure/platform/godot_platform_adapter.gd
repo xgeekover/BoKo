@@ -51,6 +51,10 @@ func get_user_args() -> PackedStringArray:
 
 ## window_mode ∈ {windowed, fullscreen, exclusive_fullscreen}(DATA_MODEL §12.4), max_fps 0 = 무제한.
 ## headless 디스플레이(테스트·CLI)에서는 창을 건드리지 않고 max_fps만 적용한다.
+func get_refresh_rate() -> float:
+	return maxf(DisplayServer.screen_get_refresh_rate(), 0.0)
+
+
 func apply_display(window_mode: StringName, vsync: bool, max_fps: int) -> void:
 	Engine.max_fps = maxi(max_fps, 0)
 	if DisplayServer.get_name() == "headless":

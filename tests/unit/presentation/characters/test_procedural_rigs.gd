@@ -213,7 +213,7 @@ func test_apply_cosmetics_attaches_to_sockets_and_recolors_body() -> void:
 	assert_str(rig.get_body_color().to_html(false)).is_equal("4d8bff")
 	# 손 소켓 + 모자 색 물들이기, 다시 입히면 이전 장식은 사라진다(쌓이지 않음)
 	rig.apply_cosmetics({&"accessory": {"kind": "procedural", "key": "core.mesh.acc_flag"},
-			&"hat": {"kind": "procedural", "key": "core.mesh.hat_leaf", "color": "#5FBF4A"}})
+			&"hat": {"kind": "procedural", "key": "core.mesh.cloud", "color": "#5FBF4A"}})
 	assert_object(rig.get_cosmetic_node(&"accessory").get_parent()).is_same(rig.get_socket(&"hand_r"))
 	assert_object(rig.get_cosmetic_node(&"outfit")).is_null()
 	var tinted: MeshInstance3D = rig.get_cosmetic_node(&"hat") as MeshInstance3D
@@ -233,9 +233,11 @@ func test_cosmetic_colour_keeps_glass_surfaces_transparent() -> void:
 	var mi: MeshInstance3D = rig.get_cosmetic_node(&"hat") as MeshInstance3D
 	assert_int(mi.mesh.get_surface_count()).is_equal(2)
 	assert_object(mi.material_override).override_failure_message("whole-mesh override paints the glass").is_null()
-	var body: Material = mi.get_surface_override_material(0)
-	assert_object(body).override_failure_message("opaque surface not tinted").is_not_null()
-	assert_str((body as StandardMaterial3D).albedo_color.to_html(false)).is_equal(Color("#E46F9C").to_html(false))
+	# (D-193 검토 — 옛 기대는 "표면 0 = 그 색"이었다) 우주 헬멧은 여러 색을 스스로 지녀 색을 곱하지 않는다. 물들이기 자체는 유리를 비켜 간다
+	assert_object(mi.get_surface_override_material(0)).is_null()
+	var tint: StandardMaterial3D = LowPolyPalette.make_vertex_material(Color("#E46F9C"))
+	ProceduralRig._tint_opaque_surfaces(mi, tint)
+	assert_object(mi.get_surface_override_material(0)).is_same(tint)
 	assert_object(mi.get_surface_override_material(1)).override_failure_message("glass surface was tinted").is_null()
 	var glass: Material = mi.mesh.surface_get_material(1)
 	assert_bool(glass is BaseMaterial3D and (glass as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED) \
@@ -245,6 +247,19 @@ func test_cosmetic_colour_keeps_glass_surfaces_transparent() -> void:
 	var plain: MeshInstance3D = rig.get_cosmetic_node(&"hat") as MeshInstance3D
 	assert_object(plain.get_surface_override_material(0)).is_null()
 	assert_object(plain.get_surface_override_material(1)).is_null()
+	await _despawn(rig)
+
+
+## (D-193 검토) 색을 스스로 지닌 꾸미기는 visual.color를 곱하지 않는다 — 톱니 헬멧의 강철 · 청록이 흙빛 · 풀빛으로, 잎사귀 모자가 시커먼 풀빛으로 변했다. 출시 모듈의
+## 월드 모자 넷과 Core 모자 모두가 그런 메시다(그려진 색 = 메시의 색 그대로). 흰 바탕 메시(구름)는 전처럼 물든다
+func test_a_colour_never_muddies_a_hat_that_has_its_own_colours() -> void:
+	var rig: ProceduralRig = _spawn()
+	for key: String in ["hat_gear", "hat_leaf", "hat_mushroom", "hat_bubble", "hat_explorer", "hat_straw", "hat_captain", "hat_crown"]:
+		rig.apply_cosmetics({&"hat": {"kind": "procedural", "key": "core.mesh." + key, "color": "#D9A441"}})
+		var hat: MeshInstance3D = rig.get_cosmetic_node(&"hat") as MeshInstance3D
+		assert_object(hat.get_surface_override_material(0)).override_failure_message(key + " is tinted all over").is_null()
+	rig.apply_cosmetics({&"hat": {"kind": "procedural", "key": "core.mesh.cloud", "color": "#D9A441"}})
+	assert_object((rig.get_cosmetic_node(&"hat") as MeshInstance3D).get_surface_override_material(0)).is_not_null()
 	await _despawn(rig)
 
 

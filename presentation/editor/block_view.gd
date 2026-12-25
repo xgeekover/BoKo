@@ -44,6 +44,7 @@ const GLOW_TIMES: int = 2                   # "빛" 두 번(1.2 s — 1초 3번 
 # --- (P8-L — BUG-0131, §6.14) 집기 · 끼움 반응
 const LIFT_SHADOW: float = 20.0             # 끄는 블록의 그림자 번짐(놓인 블록의 옆면 6보다 훨씬 크다 — 들려 있다)
 const LIFT_DROP: float = 14.0               #   그림자가 아래로 떨어진 거리
+const RIM: float = 2.0                     # 블록 · 도구의 네 변 테두리(옆면과 같은 색 — 바탕이 비슷한 색이어도 또렷하게)
 const SPARK_SEC: float = 0.35               # 끼운 자리의 레일 점 반짝
 ## 판단하는 문장(다음이면 "다음: 확인하기" — 어느 쪽으로 갈지는 판단한 뒤에야 안다). 디버거가 조건 설명을 만드는 블록과 같다
 const JUDGE_BLOCKS: Array[StringName] = [&"if", &"if_else", &"repeat_until"]
@@ -287,11 +288,13 @@ class Part:
 			face = face.lerp(BlockView.pal(self, &"disabled_bg"), 0.6)
 		var veil: float = 1.0 if hc else 0.55               # 고대비 = 투명도 효과 끔(§7.1)
 		match style:
-			&"tile", &"tail", &"start", &"end", &"tool", &"palette":
+			&"tool":
+				_draw_tool(r, face, edge_c, hc)
+			&"tile", &"tail", &"start", &"end", &"palette":
 				var lip: float = 6.0 if not pressed_look else 2.0
-				draw_style_box(BlockView.box(face.lightened(0.06) if hover and role != &"head" else face, edge_c, 14.0, lip), r)
+				draw_style_box(BlockView.box(face.lightened(0.12) if hover and role != &"head" else face, edge_c, 14.0, lip, RIM), r)
 			&"hat":
-				var b: StyleBoxFlat = BlockView.box(face, edge_c, 14.0, 6.0)
+				var b: StyleBoxFlat = BlockView.box(face, edge_c, 14.0, 6.0, RIM)
 				b.corner_radius_top_left = 30
 				b.corner_radius_top_right = 30
 				draw_style_box(b, r)
@@ -355,6 +358,20 @@ class Part:
 			BlockView.outline(self, r.grow(GLOW_GROW - GLOW_WIDTH), paper, 2.0)
 		if has_focus() and role != &"head" and role != &"palette":
 			BlockView.outline(self, r.grow(3.0), ink, float(UiTokens.HC_FOCUS_OUTER) if hc else 3.0)
+
+	## (그림 다듬기 — D-193) 흰 도구 단추(되돌리기 · ▲▼ · ⋯ …): 테마 단추와 같은 말 — 네 변 테두리 + 옆면 · 올리면 하늘빛 · 못 누르면 눌린 채 회색(옆면 없음)
+	func _draw_tool(r: Rect2, face: Color, edge_c: Color, hc: bool) -> void:
+		var down: bool = dim or pressed_look
+		var b: StyleBoxFlat = BlockView.box(face, edge_c, float(UiTokens.RADIUS_M), float(UiTokens.LIP_PRESSED if down else UiTokens.LIP), RIM)
+		if down and not hc:                                         # 고대비 = 둘레 선(_hc_edge)이 조각 사각형 그대로라 내려앉히지 않는다
+			b.expand_margin_top = -float(UiTokens.LIP - UiTokens.LIP_PRESSED)
+		if not hc:
+			if dim:
+				b.border_color = UiTokens.DISABLED_LINE
+			elif hover and fill_token == &"paper":
+				b.bg_color = UiTokens.PRESS_BG if pressed_look else UiTokens.HOVER_BG
+				b.border_color = UiTokens.HOVER_LINE
+		draw_style_box(b, r)
 
 	## (P8-L — §6.8) 실패한 블록의 테두리: 종이 선 · 굵은 주황 · 잉크 선(고대비 = 진한 주황 + 검정 3 px). 실행 중 강조(흰 테두리 + ▶ 별 점)와 굵기 · 색 · 배지가
 	## 모두 다르다. 빛 = 주황 번짐이 바깥으로(두 번)
@@ -1706,7 +1723,10 @@ func _socket(node: ProgramNode, s: StringName, ctx: Ctx) -> Part:
 	else:
 		p.style = &"socket_hex" if expects == &"boolean" else &"socket_round"
 		p.min_size = Vector2(m.socket_hex_w if expects == &"boolean" else m.socket_round_w, m.expr_h)
-		p.add_child(plain_label("?", UiTokens.INK_SOFT, 26))
+		var q: Label = plain_label("?", UiTokens.INK_SOFT, 26)
+		q.size_flags_horizontal = Control.SIZE_EXPAND_FILL            # 칸 가운데(전에는 왼쪽 끝 점선에 걸쳤다)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		p.add_child(q)
 		if ctx.interactive:
 			p.add_to_group(AUX_GROUP)
 	ctx.parts.append(p)

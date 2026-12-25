@@ -31,7 +31,7 @@ extends Control
 
 const TAB_SIZE_REGULAR := Vector2(280.0, 80.0)
 const TAB_SIZE_COMPACT := Vector2(240.0, 64.0)
-const CARD_SIZE := Vector2(400.0, 160.0)
+const CARD_SIZE := Vector2(372.0, 128.0)   # (그림 다듬기) 두 언어 카드가 나란히(Compact 카드 안 폭)
 const SLIDER_WIDTH: float = 480.0
 ## 게임 탭 실행 속도 슬라이더(소리 슬라이더의 3/4)
 const SPEED_SLIDER_WIDTH: float = SLIDER_WIDTH * 0.75
@@ -54,7 +54,8 @@ const PARENT_BUTTON_SIZE := Vector2(320.0, 72.0)
 ## 「기본값으로」가 돌리는 값(탭 → [절, 키]) — 그 탭에 보이는 것만
 const DEFAULT_KEYS: Dictionary = {
 	&"sound": [["audio", "master"], ["audio", "music"], ["audio", "sfx"], ["audio", "voice"], ["audio", "mute_when_unfocused"]],
-	&"display": [["display", "window_mode"], ["display", "ui_scale_auto"], ["display", "ui_scale"], ["display", "quality"],
+	&"display": [["display", "window_mode"], ["display", "ui_scale_auto"], ["display", "ui_scale"],
+			["display", "quality"], ["display", "quality_auto"],   # 자동을 뒤에 — quality를 쓰면 자동이 꺼진다(SettingsData.ends_auto)
 			["display", "vsync"], ["display", "max_fps"]],
 	&"accessibility": [["accessibility", "reduce_motion"], ["accessibility", "text_size"], ["accessibility", "high_contrast"],
 			["accessibility", "color_patterns"], ["accessibility", "read_aloud"]],   # read_aloud = 보일 때만(_apply_defaults)
@@ -403,9 +404,10 @@ func _build_display() -> Control:
 	_at_least_auto.name = "AtLeastAuto"
 	v.add_child(_at_least_auto)
 	_choice_row(v, "display", "quality", "core.settings.quality", [
+			{"value": "auto", "key": "core.settings.quality.auto", "icon": "auto"},
 			{"value": "low", "key": "core.settings.quality.low", "icon": "level_1"},
 			{"value": "medium", "key": "core.settings.quality.medium", "icon": "level_2"},
-			{"value": "high", "key": "core.settings.quality.high", "icon": "level_3"}])
+			{"value": "high", "key": "core.settings.quality.high", "icon": "level_3"}], _read_quality, Callable(), _write_quality)
 	_choice_row(v, "display", "vsync", "core.settings.vsync", _on_off(), Callable(), _apply_display)
 	var fps: Array = []
 	for f: int in FPS_CHOICES:
@@ -660,6 +662,19 @@ func _read_ui_scale() -> String:
 		if is_equal_approx(f, v):
 			return str(f)
 	return str(UI_SCALES[0])
+
+
+## (D-194) 화질: 자동 · 낮음 · 보통 · 높음
+func _read_quality() -> String:
+	var s: SettingsData = _services.settings.get_settings()
+	return "auto" if bool(s.get_value("display", "quality_auto")) else String(s.get_value("display", "quality"))
+
+
+func _write_quality(value: String) -> void:
+	if value == "auto":
+		_report_write_failure(_services.settings.set_value(&"display", &"quality_auto", true))
+	else:
+		_report_write_failure(_services.settings.set_value(&"display", &"quality", value))      # 고르면 자동이 꺼진다(SettingsData.ends_auto)
 
 
 ## 수동 값이 이 창의 자동 배율보다 작아 실제로는 자동 크기인가(WF-11 "이 창에서는 이미 이 크기예요")

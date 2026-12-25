@@ -94,7 +94,7 @@ static func fog_height(radius: float) -> float:
 
 
 # ================================================================================================ 거대 버섯
-## 거대 버섯(버섯 광장 둘레): 이끼 깃(tile_top) + 넓게 퍼진 밑동 + 위로 조금 가늘어지는 줄기 + 갓(테 + 반구) + 아랫면 주름(밝은 분홍) + 흰 점.
+## 거대 버섯(버섯 광장 둘레): 이끼 깃(tile_top) + 넓게 퍼진 밑동 + 위로 조금 가늘어지는 줄기(결) + 턱받이 치마 + 갓(테 + 반구 — 위로 갈수록 밝다) + 아랫면 주름(밝고 어두운 부채) + 흰 점.
 ## 모양 0 = 둥근 갓 · 1 = 납작하고 넓은 갓(더 높이) · 2 = 둥근 갓을 옆(+X)으로 기울임. size = 키(m, 기본 MUSHROOM_DEFAULT_HEIGHT)
 static func mushroom_giant(p: LowPolyPalette, shape: int = 0, size: float = 0.0) -> LowPolyMeshBuilder:
 	var h: float = size if size > 0.0 else MUSHROOM_DEFAULT_HEIGHT
@@ -108,7 +108,14 @@ static func mushroom_giant(p: LowPolyPalette, shape: int = 0, size: float = 0.0)
 	b.color = stem.darkened(0.08)
 	b.add_cylinder(rs * 1.45, rs, flare_h, 8, Vector3(0.0, 0.06, 0.0), false, false, PI / 8.0)
 	b.color = stem
+	var from: int = b.vertex_count()
 	b.add_cylinder(rs, rs * 0.82, under - flare_h - 0.06 + 0.04, 8, Vector3(0.0, 0.06 + flare_h, 0.0), false, false, PI / 8.0)
+	b.grade_height(from, 0.06, under, Color(0.86, 0.84, 0.94), Color.WHITE)
+	# 턱받이 치마(갓 바로 밑, 줄기를 두른 얇은 고깔 — 밑동 충돌 원 안쪽)
+	b.color = stem.lightened(0.18)
+	b.add_cylinder(rs * 1.62, rs * 0.86, h * 0.055, 8, Vector3(0.0, under - h * 0.12, 0.0), false, false, PI / 8.0)
+	b.color = stem.darkened(0.16)
+	b.add_fan_facing(_ring_at(rs * 1.62, 8, under - h * 0.12, PI / 8.0), Vector3.DOWN)
 	var cap_r: float = h * (0.5 if shape == 1 else 0.42)
 	var cap_h: float = h * (0.16 if shape == 1 else 0.32)
 	var rim: float = h * 0.04
@@ -116,28 +123,31 @@ static func mushroom_giant(p: LowPolyPalette, shape: int = 0, size: float = 0.0)
 		b.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(-MUSHROOM_TILT_DEG)), Vector3(0.0, under, 0.0)) \
 				* Transform3D(Basis.IDENTITY, Vector3(0.0, -under, 0.0))
 	var cap_col: Color = MUSHROOM if shape == 0 else (MUSHROOM.lightened(0.1) if shape == 1 else MUSHROOM.darkened(0.06))
-	_cap(b, cap_col, cap_r, cap_h, rim, under, 10, 3)
+	_cap(b, cap_col, cap_r, cap_h, rim, under, 12, 3)
 	b.color = LowPolyPalette.WHITE_SOFT
-	var spots: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(0.55, 0.3), Vector2(0.62, 2.0), Vector2(0.5, 3.4), Vector2(0.7, 4.6),
-			Vector2(0.45, 5.6)]
-	for s: Vector2 in spots:
-		LowPolyCosmetics.spot_on_dome(b, Vector3(cap_r, cap_h, cap_r), Vector3(0.0, under + rim, 0.0), s.x, s.y + 0.4 * float(shape), cap_r * 0.13)
+	var spots: Array[Vector3] = [Vector3(0.10, 0.6, 0.15), Vector3(0.52, 0.3, 0.13), Vector3(0.66, 1.35, 0.09), Vector3(0.58, 2.3, 0.14), Vector3(0.78, 3.1, 0.08), Vector3(0.50, 3.9, 0.10),
+			Vector3(0.70, 4.75, 0.13), Vector3(0.46, 5.6, 0.08)]
+	for s: Vector3 in spots:
+		LowPolyCosmetics.spot_on_dome(b, Vector3(cap_r, cap_h, cap_r), Vector3(0.0, under + rim, 0.0), s.x, s.y + 0.4 * float(shape), cap_r * s.z)
 	b.transform = Transform3D.IDENTITY
 	return b
 
 
-## 갓 = 테(세운 띠) + 반구 + 아랫면 주름(아래를 보는 원판). 현재 변환 적용
+## 갓 = 테(세운 띠) + 반구(꼭대기 줄은 밝게) + 아랫면 주름(아래를 보는 부채 — 한 장 건너 어둡다). 현재 변환 적용
 static func _cap(b: LowPolyMeshBuilder, col: Color, r: float, hgt: float, rim: float, under: float, radial: int, rings: int) -> void:
-	b.color = col.darkened(0.08)
+	b.color = col.darkened(0.12)
 	b.add_cylinder(r, r * 0.985, rim, radial, Vector3(0.0, under, 0.0), false, false)
 	b.color = col
 	b.add_dome(Vector3(r * 0.985, hgt, r * 0.985), radial, rings, Vector3(0.0, under + rim, 0.0), false)
-	b.color = col.lightened(0.35)
-	var ring := PackedVector3Array()
-	for i: int in range(radial):
-		var a: float = TAU * float(i) / float(radial)
-		ring.append(Vector3(cos(a) * r, under, sin(a) * r))
-	b.add_fan_facing(ring, Vector3.DOWN)
+	var steps: int = radial * 2
+	for i: int in range(steps):
+		var a0: float = TAU * float(i) / float(steps)
+		var a1: float = TAU * float(i + 1) / float(steps)
+		# 주름 끝은 갓 테(radial각형) 변 위에 — 홀수 점은 이웃 꼭짓점의 가운데
+		var p0: Vector3 = _on_polygon(a0, i, r, radial, under)
+		var p1: Vector3 = _on_polygon(a1, i + 1, r, radial, under)
+		b.color = col.lightened(0.35) if i % 2 == 0 else col.lightened(0.12)
+		b.add_triangle_facing(Vector3(0.0, under, 0.0), p0, p1, Vector3.DOWN)
 
 
 # ================================================================================================ 작은 버섯 무더기
@@ -231,14 +241,13 @@ static func firefly_lantern(p: LowPolyPalette, shape: int = 0) -> LowPolyMeshBui
 # ================================================================================================ 안개 덩어리
 ## 안개 덩어리(미션마다 한 구역씩 걷힘 = 덩어리마다 `hidden_when`): 뭉게구름처럼 — 바닥이 평평한 몸 덩어리 + 땅에 닿는 둘레 뭉게(바깥으로 불룩 —
 ## 볼록 껍질 충돌의 옆면이 곧거나 바깥으로 기울어 점프로 올라서지 못한다) + 위 뭉게 + 꼭대기 뭉게. 불투명(반투명 없음 — §9.8), 색 = fog에서 흰빛
-## 쪽으로 3단. 키 = fog_height(반지름) ≥ FOG_MIN_HEIGHT(점프한 보코보다 높다). 좁고 높은 기둥 무리(유령처럼 읽힘)가 되지 않게 위가 둥글게 뭉친다.
+## 쪽으로(위가 밝다 — 바위가 아니라 안개로 읽히게 법선도 위로 눕힌다). 키 = fog_height(반지름) ≥ FOG_MIN_HEIGHT(점프한 보코보다 높다). 좁고 높은 기둥 무리(유령처럼 읽힘)가 되지 않게 위가 둥글게 뭉친다.
 ## 모양 0 = 둥근 언덕 · 1 = 옆(X)으로 긴 둑 · 2 = 봉우리 둘. size = 반지름(m, 기본 FOG_DEFAULT_RADIUS — 가장 먼 꼭짓점이 이 원 안)
 static func fog_bank(p: LowPolyPalette, shape: int = 0, size: float = 0.0) -> LowPolyMeshBuilder:
 	var r: float = size if size > 0.0 else FOG_DEFAULT_RADIUS
 	var h: float = fog_height(r)
 	var rng := _rng(4101, shape)
 	var b := LowPolyMeshBuilder.new()
-	var tones: Array[Color] = [p.fog, p.fog.lerp(LowPolyPalette.WHITE_SOFT, 0.18), p.fog.lerp(LowPolyPalette.WHITE_SOFT, 0.36)]
 	# 몸(바닥 평평한 반구) [x, z, 반지름 x(× r), 반지름 z(× r), 키(× h)]
 	var body: Array[Array] = []
 	# 뭉게(구) [x(× r), 가운데 높이(× h), z(× r), 가로 반지름(× r), 세로 반지름(× h)] — 둘레 뭉게는 가운데 높이 = 세로 반지름(맨 아래 = 땅)
@@ -270,23 +279,30 @@ static func fog_bank(p: LowPolyPalette, shape: int = 0, size: float = 0.0) -> Lo
 				var a5: float = TAU * float(k5) / 5.0 + 0.8
 				puffs.append([cos(a5) * 0.33, 0.6 + 0.04 * float(k5 % 2), sin(a5) * 0.33, 0.27, 0.24])
 			puffs.append([0.0, 0.82, 0.0, 0.28, 0.18])
+	b.color = p.fog
 	for k6: int in range(body.size()):
 		var d: Array = body[k6]
-		b.color = tones[k6 % tones.size()]
 		b.add_dome(Vector3(float(d[2]) * r, float(d[4]) * h, float(d[3]) * r), 10, 3, Vector3(float(d[0]) * r, 0.0, float(d[1]) * r), true)
 	var last: int = puffs.size() - 1
 	for k7: int in range(puffs.size()):
 		var q: Array = puffs[k7]
-		b.color = tones[(k7 + 1) % tones.size()]
 		var grow: float = 1.0 if k7 == last else 1.0 + rng.randf_range(-0.05, 0.05)    # 꼭대기 뭉게는 그대로(맨 위 = 키)
-		var radii := Vector3(float(q[3]) * r * grow, float(q[4]) * h, float(q[3]) * r * grow)
-		b.add_sphere(radii, 10 if k7 == last else 8, 4, Vector3(float(q[0]) * r, float(q[1]) * h, float(q[2]) * r), rng.randf_range(0.0, 0.6))
+		var wide: float = float(q[3]) * r * grow * 0.985          # 면을 늘린 만큼 살짝 줄여 막는 자리(볼록 껍질)를 처음 크기에 맞춘다
+		var radii := Vector3(wide, float(q[4]) * h, wide)
+		var at := Vector3(float(q[0]) * r, float(q[1]) * h, float(q[2]) * r)
+		var from: int = b.vertex_count()
+		b.add_sphere(radii, 9, 6, at, rng.randf_range(0.0, 0.6))
+		# 뭉게마다 아래 = fog, 위 = 흰빛 쪽(높은 뭉게일수록 더) — 사이 색만 쓴다
+		var bright: float = lerpf(0.34, 0.50, clampf(float(q[1]) * 1.15, 0.0, 1.0))
+		LowPolyKit.paint_height(b, from, at.y - radii.y * 0.75, at.y + radii.y * 0.7, p.fog, p.fog.lerp(LowPolyPalette.WHITE_SOFT, bright))
+	b.soften_normals(0, Vector3.UP, 0.42)
 	return b
 
 
 # ================================================================================================ 거북 바위
 ## 거북 바위(모스 — 올라설 수 있음, 충돌 = 삼각형 그대로): 넓고 낮은 등딱지 바위(윗면 TURTLE_SHELL.y — 점프로 닿는 높이, 위는 완만해 선다) +
-## 이끼 판(tile_top — 등딱지 무늬) + 앞(−Z) 머리 돌(디딤돌 — 땅 → 머리 → 등) + 발 돌 넷 + 짧은 꼬리 돌. 눈·얼굴 없음(바위 — NPC 모스와 다르게)
+## 이끼 판(tile_top — 등딱지 무늬, 밝은 테) + 앞(−Z) 머리 돌(디딤돌 — 땅 → 머리 → 등) + 발 돌 넷 + 짧은 꼬리 돌. 눈·얼굴 없음(바위 — NPC 모스와 다르게).
+## (D-193) 걷는 모양은 그대로 — 색(아래 그늘 · 줄마다 다른 돌빛 · 윗면 이끼)과 판 무늬만 더했다
 static func turtle_rock(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	var shell_c := Vector3(0.0, 0.0, TURTLE_SHELL_Z)
@@ -303,38 +319,53 @@ static func turtle_rock(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilde
 				q.z / (TURTLE_SHELL.z * TURTLE_SHELL.z)).normalized()
 		b.transform = Transform3D(Basis(Quaternion(Vector3.UP, n)), shell_c + q - n * 0.03)
 		b.color = p.tile_top if k % 2 == 0 else p.tile_top.darkened(0.1)
-		b.add_cylinder(0.36 if k == 0 else 0.3, 0.33 if k == 0 else 0.27, 0.07, 6, Vector3.ZERO, false, true)
+		var r0: float = 0.36 if k == 0 else 0.3
+		b.add_cylinder(r0, r0 - 0.03, 0.07, 6, Vector3.ZERO, false, true)
+		b.color = p.tile_top.lightened(0.16)                                 # 판 가운데 밝은 이끼 + 꽃 하나
+		b.add_fan_facing(_ring_at(r0 * 0.62, 6, 0.073, 0.0), Vector3.UP)
+		b.color = p.accent if k % 2 == 1 else MUSHROOM.lightened(0.2)
+		b.add_fan_facing(_ring_at(0.05, 5, 0.077, 0.4 * float(k)), Vector3.UP)
 	b.transform = Transform3D.IDENTITY
 	var rng := _rng(4201, 0)
+	var from: int = b.vertex_count()
 	b.color = p.rock().lightened(0.06)
 	b.add_blob(Vector3(0.52, 0.42, 0.55), 8, 4, TURTLE_HEAD, 0.06, rng)
 	b.color = p.rock().darkened(0.08)
 	for f: Vector3 in [Vector3(-1.3, 0.0, -0.85), Vector3(1.3, 0.0, -0.85), Vector3(-1.2, 0.0, 1.25), Vector3(1.2, 0.0, 1.25)]:
 		b.add_dome(Vector3(0.45, 0.22, 0.32), 6, 2, f, true)
+	LowPolyKit.dust(b, from, Vector3.UP, 0.86, p.tile_top.lightened(0.05), 0.72)
 	b.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.2, TURTLE_SHELL_Z + TURTLE_SHELL.z - 0.15))
+	b.color = p.rock().darkened(0.08)
 	b.add_cylinder(0.2, 0.0, 0.45, 6, Vector3.ZERO, true, false)
 	b.transform = Transform3D.IDENTITY
 	return b
 
 
 # ================================================================================================ 덩굴 아치
-## 덩굴 아치(쌍둥이 갈림길·정거장 앞 — 지나갈 수 있는 입구, 충돌 = 삼각형 그대로): 나무 기둥 둘 + 반원 아치(덩굴 줄기) + 기둥을 감는 덩굴 +
-## 잎(foliage 두 톤) + 작은 꽃(accent · 버섯 분홍 · 반딧불 색). 가운데 통로 = 기둥 사이 · 아치 아래(시험이 빈 공간을 본다). 앞 = −Z(통로 방향 = Z)
+## 덩굴 아치(쌍둥이 갈림길·정거장 앞 — 지나갈 수 있는 입구, 충돌 = 삼각형 그대로): 나무 기둥 둘(밑동 이끼) + 반원 아치(덩굴 줄기) + 기둥을 감는 덩굴 · 잎 +
+## 빽빽한 잎(foliage 세 톤) + 꽃 송이(accent · 버섯 분홍 · 반딧불 색). 가운데 통로 = 기둥 사이 · 아치 아래(시험이 빈 공간을 본다). 앞 = −Z(통로 방향 = Z)
 static func vine_arch(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
-	var vine_wood: Color = p.wood().lerp(p.foliage(), 0.3)
+	var bark: Color = p.wood().lightened(0.20)
+	var vine_wood: Color = bark.lerp(p.foliage_light(), 0.25)
 	for sx: float in [-1.0, 1.0]:
-		b.color = p.wood()
+		b.color = bark
+		var from: int = b.vertex_count()
 		b.add_cylinder(ARCH_PILLAR_RADIUS, ARCH_PILLAR_RADIUS * 0.82, ARCH_SPRING_Y + 0.05, 6, Vector3(sx * ARCH_PILLAR_X, 0.0, 0.0), true, false)
-		# 기둥을 감아 오르는 덩굴(지그재그 막대 4)
-		b.color = p.foliage()
+		b.grade_height(from, 0.0, 0.7, Color(0.62, 0.78, 0.66), Color.WHITE)
+		# 기둥을 감아 오르는 덩굴(지그재그 막대 4) + 마디마다 잎
 		for k: int in range(4):
 			var y0: float = 0.15 + 0.4 * float(k)
 			var a0: float = 1.3 * float(k)
 			var r0: float = ARCH_PILLAR_RADIUS + 0.03
 			var pa := Vector3(sx * ARCH_PILLAR_X + cos(a0) * r0, y0, sin(a0) * r0)
 			var pb := Vector3(sx * ARCH_PILLAR_X + cos(a0 + 1.3) * r0, y0 + 0.4, sin(a0 + 1.3) * r0)
+			b.color = p.foliage()
 			LowPolyCosmetics.rod(b, pa, pb, 0.06)
+			b.color = p.foliage_light() if k % 2 == 0 else p.foliage()
+			for z: float in [-1.0, 1.0]:                                             # 앞뒤 벽면의 잎(통로 쪽은 비운다)
+				var at := Vector3(sx * (ARCH_PILLAR_X + 0.05), y0 + 0.06 + 0.12 * z, z * (ARCH_PILLAR_RADIUS + 0.02))
+				LowPolyKit.leaf(b, at, at + Vector3(sx * 0.12, 0.16, z * 0.05), Vector3(0.07, -0.03, 0.0))
 	# 아치(반원, 9 마디)
 	var segs: int = 9
 	var pts: Array[Vector3] = []
@@ -344,25 +375,31 @@ static func vine_arch(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder:
 	for i2: int in range(segs):
 		b.color = vine_wood if i2 % 2 == 0 else vine_wood.darkened(0.08)
 		LowPolyCosmetics.rod(b, pts[i2], pts[i2 + 1], ARCH_THICK)
-	# 잎: 아치 바깥 · 앞뒤로(통로 안으로 늘어지지 않게 바깥 쪽으로만)
-	var leaf := PackedVector2Array([Vector2(0.0, -0.02), Vector2(0.12, 0.12), Vector2(0.0, 0.32), Vector2(-0.12, 0.12)])
-	for k2: int in range(14):
-		var t: float = (float(k2) + 0.5) / 14.0
+	# 잎: 아치 바깥 · 앞뒤로 세 줄(통로 안으로 늘어지지 않게 바깥 쪽으로만)
+	var greens: Array[Color] = [p.foliage(), p.foliage_light(), p.foliage_light().lightened(0.16)]
+	for k2: int in range(39):
+		var t: float = (float(k2) + 0.5) / 39.0
 		var a2: float = PI * t
 		var out := Vector3(cos(a2), sin(a2), 0.0)
-		var base: Vector3 = Vector3(cos(a2) * (ARCH_RADIUS + ARCH_THICK * 0.4), ARCH_SPRING_Y + sin(a2) * (ARCH_RADIUS + ARCH_THICK * 0.4), 0.0)
-		var side: float = -1.0 if k2 % 2 == 0 else 1.0
-		var spin: float = atan2(-out.x, out.y) + side * 0.35
-		b.color = p.foliage() if k2 % 3 != 1 else p.foliage_light()
-		b.transform = Transform3D(Basis(Vector3.BACK, spin) * Basis(Vector3.RIGHT, side * 0.5), base + Vector3(0.0, 0.0, side * 0.12))
-		LowPolyCosmetics.slab(b, leaf, 0.03)
-	b.transform = Transform3D.IDENTITY
-	# 꽃(아치 앞면 −Z)
-	var flowers: Array[Color] = [p.accent, MUSHROOM, FIREFLY, p.accent, MUSHROOM]
+		var side: float = [-1.0, 0.0, 1.0][k2 % 3]
+		var base: Vector3 = Vector3(0.0, ARCH_SPRING_Y, 0.0) + out * (ARCH_RADIUS + ARCH_THICK * (0.42 if side == 0.0 else 0.18)) + Vector3(0.0, 0.0, side * ARCH_THICK * 0.52)
+		var along := Vector3(-out.y, out.x, 0.0) * (1.0 if (k2 / 3) % 2 == 0 else -1.0)
+		b.color = greens[(k2 + k2 / 3) % 3]
+		LowPolyKit.leaf(b, base, base + out * 0.24 + along * 0.12 + Vector3(0.0, 0.0, side * 0.1), along * 0.085 + Vector3(0.0, 0.0, 0.05 * (1.0 if side == 0.0 else 0.0)))
+	# 꽃 송이(아치 앞뒤 면)
+	var flowers: Array[Color] = [p.accent, MUSHROOM, FIREFLY, MUSHROOM.lightened(0.3), p.accent, MUSHROOM, FIREFLY]
 	for k3: int in range(flowers.size()):
-		var a3: float = PI * (0.12 + 0.19 * float(k3))
+		var a3: float = PI * (0.08 + 0.14 * float(k3))
+		var z3: float = -ARCH_THICK * 0.56 if k3 % 2 == 0 else ARCH_THICK * 0.56
+		var c := Vector3(cos(a3) * ARCH_RADIUS, ARCH_SPRING_Y + sin(a3) * ARCH_RADIUS, z3)
 		b.color = flowers[k3]
-		b.add_sphere(Vector3(0.07, 0.07, 0.05), 5, 2, Vector3(cos(a3) * ARCH_RADIUS, ARCH_SPRING_Y + sin(a3) * ARCH_RADIUS, -ARCH_THICK * 0.55))
+		for i3: int in range(5):
+			var u: float = TAU * float(i3) / 5.0
+			var tip: Vector3 = c + Vector3(cos(u) * 0.10, sin(u) * 0.10, signf(z3) * 0.03)
+			var w := Vector3(-sin(u), cos(u), 0.0) * 0.04
+			b.add_triangle_facing(c, tip + w, tip - w, Vector3(0.0, 0.0, z3))
+		b.color = LowPolyPalette.WHITE_SOFT
+		b.add_sphere(Vector3(0.03, 0.03, 0.025), 4, 2, c + Vector3(0.0, 0.0, signf(z3) * 0.02))
 	return b
 
 
@@ -374,7 +411,7 @@ static func arch_clearance() -> Vector2:
 
 # ================================================================================================ 갈림길 표지
 ## 갈림길 표지(포리와 소리): 이끼 둔덕 + 나무 기둥 + 꼭대기 작은 버섯 갓 + 화살표 판 둘(왼쪽 −X 위 · 오른쪽 +X 아래, 기둥 앞 −Z — 글자 없음,
-## 색이 다르다: accent · 버섯 분홍). 예산 = hub_rock
+## 색이 다르다: accent · 버섯 분홍 — 나무 테 · 못). 예산 = hub_rock
 static func signpost(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	var post_h: float = 1.5
@@ -385,55 +422,84 @@ static func signpost(p: LowPolyPalette, _shape: int = 0) -> LowPolyMeshBuilder:
 	b.color = MUSHROOM
 	b.add_dome(Vector3(0.15, 0.1, 0.15), 6, 2, Vector3(0.0, post_h, 0.0), true)
 	var arrow := PackedVector2Array([Vector2(-0.56, 0.0), Vector2(-0.36, -0.15), Vector2(0.14, -0.15), Vector2(0.14, 0.15), Vector2(-0.36, 0.15)])
-	b.color = p.accent
-	b.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-12.0)), Vector3(-0.06, 1.18, -0.1))
-	LowPolyCosmetics.slab(b, arrow, 0.04)
-	b.color = MUSHROOM.lightened(0.15)
-	b.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)) * Basis(Vector3.UP, PI), Vector3(0.06, 0.86, -0.1))
-	LowPolyCosmetics.slab(b, arrow, 0.04)
+	var inner := PackedVector2Array([Vector2(-0.50, 0.0), Vector2(-0.34, -0.115), Vector2(0.105, -0.115), Vector2(0.105, 0.115), Vector2(-0.34, 0.115)])
+	var faces: Array[Color] = [p.accent, MUSHROOM.lightened(0.15)]
+	for k: int in range(2):
+		b.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-12.0)), Vector3(-0.06, 1.18, -0.1)) if k == 0 \
+				else Transform3D(Basis(Vector3.UP, deg_to_rad(12.0)) * Basis(Vector3.UP, PI), Vector3(0.06, 0.86, -0.1))
+		b.color = faces[k]
+		LowPolyCosmetics.slab(b, arrow, 0.04)
+		b.color = faces[k].lightened(0.34)                                     # 앞뒤 밝은 속판 + 나무 못
+		for z: float in [-0.023, 0.023]:
+			var face := PackedVector3Array()
+			for q: Vector2 in inner:
+				face.append(Vector3(q.x, q.y, z))
+			b.add_fan_facing(face, Vector3(0.0, 0.0, z))
+		b.color = p.trunk()
+		for y: float in [-0.07, 0.07]:                                               # 못 둘은 위아래로(나란하면 눈처럼 읽힌다)
+			LowPolyKit.pane(b, 0.046, y - 0.014, 0.074, y + 0.014, -0.026)
 	b.transform = Transform3D.IDENTITY
 	return b
 
 
 # ================================================================================================ 쓰러진 통나무
-## 쓰러진 통나무(길 가장자리): 옆으로 누운 팔각 통나무(길이 = X — 앞에서 보면 길게, 밑면이 평평해 구르지 않음) + 양 끝 나이테 + 윗면 이끼 띠 +
-## 부러진 가지 그루 + 작은 버섯 하나. size = 길이(m, 기본 LOG_DEFAULT_LENGTH). 반지름 = 길이에 따라 0.26~0.45 m
+## 쓰러진 통나무(길 가장자리): 옆으로 누운 팔각 통나무(길이 = X — 앞에서 보면 길게, 밑면이 평평해 구르지 않음 · 나무껍질 골 두 톤) + 양 끝 나이테 셋 + 윗면 이끼 자락 +
+## 부러진 가지 그루 + 작은 버섯 셋. size = 길이(m, 기본 LOG_DEFAULT_LENGTH). 반지름 = 길이에 따라 0.26~0.45 m
 static func fallen_log(p: LowPolyPalette, _shape: int = 0, size: float = 0.0) -> LowPolyMeshBuilder:
+	var rng := _rng(4301, 0)
 	var length: float = size if size > 0.0 else LOG_DEFAULT_LENGTH
 	var r: float = log_radius(length)
 	var hl: float = length * 0.5
 	var axis_y: float = r * cos(PI / 8.0)          # 팔각 밑면(평평한 변)이 땅(y = 0)에 닿는다
 	var b := LowPolyMeshBuilder.new()
-	b.color = p.wood()
-	b.transform = Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(-hl, axis_y, 0.0))
-	# 축을 따라 돌린 원기둥: 꼭짓점 각 = π/8 + kπ/4 → 아래(−Y)를 보는 변이 평평하다
-	b.add_cylinder(r, r * 0.96, length, 8, Vector3.ZERO, false, false, PI / 8.0)
-	b.transform = Transform3D.IDENTITY
-	for sx: float in [-1.0, 1.0]:
-		var ring := PackedVector3Array()
-		var core := PackedVector3Array()
-		var rr: float = r if sx < 0.0 else r * 0.96
+	# 축을 따라 토막 셋 × 여덟 면 — 면마다 껍질 색을 조금씩(원기둥 지역 각 = π/8 + kπ/4 → 아래를 보는 변이 평평하다)
+	for s: int in range(3):
 		for i: int in range(8):
-			var a: float = PI / 8.0 + TAU * float(i) / 8.0
-			# 원기둥 지역 (cos a, 0, sin a) → 세계 (x, y, z) = (축, −cos a, sin a)
-			ring.append(Vector3(sx * (hl + 0.004), axis_y - cos(a) * rr, sin(a) * rr))
-			core.append(Vector3(sx * (hl + 0.008), axis_y - cos(a) * rr * 0.5, sin(a) * rr * 0.5))
-		b.color = p.wood().lightened(0.35)
-		b.add_fan_facing(ring, Vector3(sx, 0.0, 0.0))
-		b.color = p.wood().lightened(0.15)
-		b.add_fan_facing(core, Vector3(sx, 0.0, 0.0))
+			var a0: float = PI / 8.0 + TAU * float(i) / 8.0
+			var a1: float = PI / 8.0 + TAU * float(i + 1) / 8.0
+			var x0: float = lerpf(-hl, hl, float(s) / 3.0)
+			var x1: float = lerpf(-hl, hl, float(s + 1) / 3.0)
+			var r0: float = r * lerpf(1.0, 0.96, float(s) / 3.0)
+			var r1: float = r * lerpf(1.0, 0.96, float(s + 1) / 3.0)
+			b.color = p.wood() if (i + s) % 2 == 0 else p.wood().darkened(0.13)
+			b.add_quad_facing([Vector3(x0, axis_y - cos(a0) * r0, sin(a0) * r0), Vector3(x1, axis_y - cos(a0) * r1, sin(a0) * r1),
+					Vector3(x1, axis_y - cos(a1) * r1, sin(a1) * r1), Vector3(x0, axis_y - cos(a1) * r0, sin(a1) * r0)], Vector3(0.0, -cos((a0 + a1) * 0.5), sin((a0 + a1) * 0.5)))
+	for sx: float in [-1.0, 1.0]:
+		var rr: float = r if sx < 0.0 else r * 0.96
+		var bands: Array = [[1.0, 0.004, p.wood().darkened(0.10)], [0.84, 0.008, p.wood().lightened(0.35)], [0.52, 0.012, p.wood().lightened(0.18)], [0.22, 0.016, p.wood().lightened(0.38)]]
+		for band: Array in bands:
+			var ring := PackedVector3Array()
+			for i2: int in range(8):
+				var a: float = PI / 8.0 + TAU * float(i2) / 8.0
+				# 원기둥 지역 (cos a, 0, sin a) → 세계 (x, y, z) = (축, −cos a, sin a)
+				ring.append(Vector3(sx * (hl + float(band[1])), axis_y - cos(a) * rr * float(band[0]), sin(a) * rr * float(band[0])))
+			b.color = band[2]
+			b.add_fan_facing(ring, Vector3(sx, 0.0, 0.0))
+	# 이끼 자락: 윗면 판 + 앞뒤로 들쭉날쭉 늘어진 끝
+	var moss_x0: float = -length * 0.355
+	var moss_x1: float = length * 0.195
+	var top: float = axis_y + r * 0.955
 	b.color = p.tile_top
-	b.add_box(Vector3(length * 0.55, 0.05, r * 0.9), Vector3(-length * 0.08, axis_y + r * 0.93, 0.0))
+	b.add_quad_facing([Vector3(moss_x0, top, -r * 0.45), Vector3(moss_x1, top, -r * 0.45), Vector3(moss_x1, top, r * 0.45), Vector3(moss_x0, top, r * 0.45)], Vector3.UP)
+	for z: float in [-1.0, 1.0]:
+		for k: int in range(6):
+			var u0: float = lerpf(moss_x0, moss_x1, float(k) / 6.0)
+			var u1: float = lerpf(moss_x0, moss_x1, float(k + 1) / 6.0)
+			b.color = p.tile_top if k % 2 == 0 else p.tile_top.lightened(0.10)
+			var drop: float = rng.randf_range(0.35, 0.95)
+			b.add_triangle_facing(Vector3(u0, top, z * r * 0.45), Vector3(u1, top, z * r * 0.45),
+					Vector3((u0 + u1) * 0.5, lerpf(top, axis_y + r * 0.38, drop), z * lerpf(r * 0.45, r * 0.955, drop)), Vector3(0.0, 1.0, z))
 	b.color = p.trunk().darkened(0.1)
 	b.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(35.0)), Vector3(length * 0.22, axis_y + r * 0.7, r * 0.3))
 	b.add_cylinder(0.08, 0.06, 0.32, 5, Vector3.ZERO, false, true)
 	b.transform = Transform3D.IDENTITY
-	# 작은 버섯(앞면 −Z 아래쪽에서 비스듬히)
-	b.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)), Vector3(-length * 0.3, axis_y - r * 0.1, -r * 0.92))
-	b.color = stem_color(p)
-	b.add_cylinder(0.035, 0.03, 0.12, 5, Vector3.ZERO, false, false)
-	b.color = MUSHROOM
-	b.add_dome(Vector3(0.09, 0.05, 0.09), 6, 2, Vector3(0.0, 0.11, 0.0), true)
+	# 작은 버섯 셋(앞면 −Z 아래쪽에서 비스듬히)
+	for m: Vector3 in [Vector3(-0.3, 1.0, 0.0), Vector3(-0.24, 0.72, 0.12), Vector3(0.06, 0.8, 0.05)]:
+		b.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-40.0)).scaled(Vector3.ONE * m.y), Vector3(length * m.x, axis_y - r * 0.1 + m.z, -r * (0.92 if m.z <= 0.0 else 0.86)))
+		b.color = stem_color(p)
+		b.add_cylinder(0.035, 0.03, 0.12, 5, Vector3.ZERO, false, false)
+		b.color = MUSHROOM if m.y > 0.75 else p.accent
+		b.add_dome(Vector3(0.09, 0.05, 0.09), 6, 2, Vector3(0.0, 0.11, 0.0), true)
 	b.transform = Transform3D.IDENTITY
 	return b
 
@@ -446,3 +512,16 @@ static func _rng(salt: int, shape: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = salt * 7919 + shape * 104729
 	return rng
+
+
+static func _ring_at(r: float, n: int, y: float, off: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i: int in range(n):
+		var a: float = off + TAU * float(i) / float(n)
+		out.append(Vector3(cos(a) * r, y, sin(a) * r))
+	return out
+
+
+static func _on_polygon(ang: float, index: int, r: float, n: int, y: float) -> Vector3:
+	var k: float = r * (1.0 if index % 2 == 0 else cos(PI / float(n)))
+	return Vector3(cos(ang) * k, y, sin(ang) * k)

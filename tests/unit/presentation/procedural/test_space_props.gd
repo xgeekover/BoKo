@@ -21,9 +21,10 @@ const SPEC: Dictionary = {
 }
 const SIZE_SPEC: Dictionary = {&"space_deck_panel": [5.0, 1.5, 12.0], &"space_planet_orb": [0.8, 0.3, 3.0],
 		&"space_training_ring": [1.5, 1.0, 4.0]}
+## 디자인 목표(삼각형 — 검사 상한보다 낮게). (D-193) 명소 세공(돌쌓기 · 창틀 · 기와 …)을 더하며 목표를 다시 잡았다 — 검사 상한(budgets.json)은 그대로
 const DESIGN_TARGET: Dictionary = {
-	&"space_deck_panel": 360, &"space_starship": 360, &"space_telescope": 220, &"space_constellation": 120, &"space_blackboard": 340,
-	&"space_signal_light": 110, &"space_planet_orb": 220, &"space_antenna": 220, &"space_training_ring": 260,
+	&"space_deck_panel": 460, &"space_starship": 740, &"space_telescope": 390, &"space_constellation": 120, &"space_blackboard": 340,
+	&"space_signal_light": 140, &"space_planet_orb": 450, &"space_antenna": 320, &"space_training_ring": 440,
 }
 ## 별항구 theme.palette(GAME_DESIGN §9.2 W4 행)
 const W4_THEME: Dictionary = {"sky_top": "#3B3F9E", "sky_bottom": "#8A7BE0", "tile_top": "#D3DCEB", "tile_side": "#7A86A8",
@@ -44,7 +45,7 @@ func test_space_keys_follow_the_core_020_table() -> void:
 	assert_int(j.parse(FileAccess.get_file_as_string(BUDGETS_FILE))).is_equal(OK)
 	var budgets: Dictionary = j.data
 	var by_gen: Dictionary = budgets["generators"]
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	var gens: Array[StringName] = []
 	for key: String in SPEC.keys():
 		var row: Array = SPEC[key]
@@ -73,7 +74,7 @@ func test_space_keys_follow_the_core_020_table() -> void:
 
 
 func test_space_props_meet_design_targets_at_every_shape_and_size() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		var limit: int = int(DESIGN_TARGET[gen])
 		for s: float in _sizes(gen):
@@ -84,8 +85,8 @@ func test_space_props_meet_design_targets_at_every_shape_and_size() -> void:
 
 
 func test_space_props_are_deterministic_and_unknown_shapes_draw_shape_0() -> void:
-	var lib_a := ProceduralAssetLibrary.new()
-	var lib_b := ProceduralAssetLibrary.new()
+	var lib_a := ProceduralAssetLibrary.raw()
+	var lib_b := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		var n: int = int(LowPolySpace.SHAPE_COUNT[gen])
 		for s: float in _sizes(gen):
@@ -105,7 +106,7 @@ func test_space_props_are_deterministic_and_unknown_shapes_draw_shape_0() -> voi
 
 
 func test_space_props_are_flat_shaded_and_stand_on_their_origin() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		for s: float in _sizes(gen):
 			for v: int in range(int(LowPolySpace.SHAPE_COUNT[gen])):
@@ -138,7 +139,7 @@ func test_space_props_are_flat_shaded_and_stand_on_their_origin() -> void:
 
 
 func test_constellation_pieces_join_into_one_map() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	var union := AABB()
 	var seen_stars: Dictionary = {}
 	var all_faces: Dictionary = {}
@@ -175,7 +176,7 @@ func test_constellation_pieces_join_into_one_map() -> void:
 
 func test_state_pairs_differ_in_shape_not_only_colour() -> void:
 	var p := LowPolyPalette.from_theme(W4_THEME)
-	var lib := ProceduralAssetLibrary.new(p)
+	var lib := ProceduralAssetLibrary.raw(p)
 	var sail: Color = LowPolyPalette.WHITE_SOFT.lerp(LowPolySpace.STAR, 0.4)
 	# 별돛배: 고친 배 = 반듯한 돛대(꼭대기 별이 배 가운데 위) + 높이 펼친 돛 · 고장 = 기운 돛대 + 활대에 말린 돛(낮다)
 	var broken: ArrayMesh = lib.build_mesh(&"space_starship", 0)
@@ -199,7 +200,7 @@ func test_state_pairs_differ_in_shape_not_only_colour() -> void:
 
 func test_front_is_minus_z() -> void:
 	var p := LowPolyPalette.from_theme(W4_THEME)
-	var lib := ProceduralAssetLibrary.new(p)
+	var lib := ProceduralAssetLibrary.raw(p)
 	# 망원경: 렌즈(accent)가 앞(−Z) 위 · 접안경 쪽은 뒤
 	var scope: ArrayMesh = lib.build_mesh(&"space_telescope")
 	var lens: AABB = _colour_box(scope, p.accent)
@@ -255,12 +256,12 @@ func test_deck_is_walkable_floor_and_ring_can_be_passed_through() -> void:
 			assert_int(_blockers(space2, Vector3(0.0, 2.0 * m, z))).override_failure_message("ring r%.1f blocks at z %.1f" % [r2, z]).is_equal(0)
 		assert_int(_blockers(space2, Vector3(r2, r2 + m - 0.6, 0.0))).override_failure_message("ring r%.1f side open" % r2).is_greater(0)
 		# 고리 바깥 아래 끝 = 땅
-		assert_float(ProceduralAssetLibrary.new().build_mesh_sized(&"space_training_ring", 0, r2).get_aabb().position.y).is_equal_approx(0.0, 0.001)
+		assert_float(ProceduralAssetLibrary.raw().build_mesh_sized(&"space_training_ring", 0, r2).get_aabb().position.y).is_equal_approx(0.0, 0.001)
 		scene2.queue_free()
 
 
 func test_collision_follows_the_recommended_shape_via_hub_props() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for key: String in SPEC.keys():
 		var row: Array = SPEC[key]
 		var gen: StringName = StringName(key.trim_prefix("core.mesh."))
@@ -302,7 +303,7 @@ func test_world_palette_roles_and_fixed_helper_colours() -> void:
 	var w4 := LowPolyPalette.from_theme(W4_THEME)
 	var w1 := LowPolyPalette.new()
 	for pal: LowPolyPalette in [w4, w1]:
-		var lib := ProceduralAssetLibrary.new(pal)
+		var lib := ProceduralAssetLibrary.raw(pal)
 		# 달빛 패널 = tile_top · 옆·받침 = tile_side · 신호 = accent
 		assert_int(_count_colour(lib.build_mesh(&"space_deck_panel"), pal.tile_top)).is_greater(40)
 		assert_int(_count_colour(lib.build_mesh(&"space_deck_panel"), pal.tile_side)).is_greater(40)
@@ -313,7 +314,7 @@ func test_world_palette_roles_and_fixed_helper_colours() -> void:
 		assert_int(_count_colour(lib.build_mesh(&"space_planet_orb"), LowPolySpace.PLANET)).is_greater(200)
 		assert_int(_count_colour(lib.build_mesh(&"space_starship", 1), LowPolySpace.PLANET)).is_greater(40)
 		assert_int(_count_colour(lib.build_mesh(&"space_constellation", 0), LowPolySpace.STAR)).is_greater(60)
-	assert_int(_count_colour(ProceduralAssetLibrary.new(w1).build_mesh(&"space_deck_panel"), w4.tile_top)).is_equal(0)
+	assert_int(_count_colour(ProceduralAssetLibrary.raw(w1).build_mesh(&"space_deck_panel"), w4.tile_top)).is_equal(0)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -354,7 +355,7 @@ func _scene_with(key: String, variant: String, collide: bool) -> Node3D:
 	var m := Marker3D.new()
 	m.name = "Spot"
 	root.add_child(m)
-	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.new()).apply(
+	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.raw()).apply(
 			[{"marker": "Spot", "asset": key, "variant": variant, "collide": collide}], root)
 	assert_array(r["warnings"] as PackedStringArray).is_empty()
 	return root

@@ -4,10 +4,10 @@ extends GdUnitTestSuite
 ## 끊긴/고친 다리 나눔, 붙일 자리 상수와 실제 모양, 동상 색, 효과 입자 수(한 화면 ≤ 200 — PERFORMANCE_PLAN §5.5)·스스로 지움. 실물만(대역 없음).
 
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
-## 디자인 목표(삼각형 — 검사 상한 hub_building 2,500보다 낮게: 로우폴리 실루엣 유지). 크기 인수 생성기는 최대 크기에서도
+## 디자인 목표(삼각형 — 검사 상한 hub_building 2,500보다 낮게: 로우폴리 실루엣 유지). 크기 인수 생성기는 최대 크기에서도. (D-193) 명소 세공(돌쌓기 · 창틀 · 기와 …)을 더하며 목표를 다시 잡았다(동상 = 매끈해진 보코 부품을 그대로 모아 2,500) — 검사 상한(budgets.json)은 그대로
 const DESIGN_TARGET: Dictionary = {
-	&"map_tower": 400, &"tower_map": 150, &"mission_board": 250, &"wind_gate": 500, &"wind_ribbon": 200, &"boko_statue": 800,
-	&"bridge_span": 1400, &"fountain": 200, &"stepping_stone": 60, &"pond": 120, &"flag_pole": 80, &"flag_cloth": 60, &"plaza": 150,
+	&"map_tower": 1750, &"tower_map": 150, &"mission_board": 560, &"wind_gate": 1300, &"wind_ribbon": 200, &"boko_statue": 2500,
+	&"bridge_span": 2100, &"fountain": 450, &"stepping_stone": 60, &"pond": 620, &"flag_pole": 160, &"flag_cloth": 80, &"plaza": 620,
 	&"ground_cover": 2000,
 }
 const SCREEN_PARTICLE_LIMIT: int = 200
@@ -31,6 +31,8 @@ func test_landmarks_meet_design_targets_even_at_max_size() -> void:
 func test_landmarks_are_flat_shaded() -> void:
 	var lib := ProceduralAssetLibrary.new()
 	for gen: StringName in DESIGN_TARGET.keys():
+		if gen == &"boko_statue":
+			continue                     # (D-193) 동상 = 보코 부품 — 캐릭터는 매끈하다(받침만 면이 보인다)
 		var arrays: Array = lib.build_mesh(gen).surface_get_arrays(0)
 		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var bad: int = 0

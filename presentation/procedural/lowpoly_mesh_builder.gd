@@ -6,6 +6,10 @@ extends RefCounted
 ## 입력 규칙: 삼각형 꼭짓점은 **바깥에서 볼 때 반시계**(오른손 법칙 법선 = 바깥). Godot 앞면은 시계 방향이라 내보낼 때 뒤집는다.
 ## 모든 add_* 는 현재 변환(`transform`)을 적용한다.
 
+const BAKE_WARM: Color = Color(1.03, 1.0, 0.95)      # 위를 보는 면(햇볕)
+const BAKE_COOL: Color = Color(0.70, 0.76, 0.96)     # 아래를 보는 면(하늘빛 그늘)
+const BAKE_CONTACT: float = 0.72                      # 바닥에 닿는 곳의 밝기
+
 var transform: Transform3D = Transform3D.IDENTITY
 var color: Color = Color.WHITE
 
@@ -347,6 +351,78 @@ func tint(target: Color, lo: float = 0.55, hi: float = 1.2) -> void:
 		_colors[i] = Color(clampf(target.r * k, 0.0, 1.0), clampf(target.g * k, 0.0, 1.0), clampf(target.b * k, 0.0, 1.0), 1.0)
 
 
+## (그림 다듬기 — D-193) **구운 빛**: 정점 색에 부드러운 명암을 미리 칠한다 — 실행 중 비용 0, 그림자를 끈 낮음 품질에서도 입체로 보인다.
+##   · 위를 보는 면 = 따뜻하게 · 아래를 보는 면 = 푸른 그늘(BAKE_WARM · BAKE_COOL — 세로 방향만 보므로 소품을 돌려 놓아도 맞다)
+##   · contact > 0 = 바닥(y = 0)에서 contact m까지 살짝 어둡게(땅에 붙어 보인다)
+##   · strength 0 = 그대로 · 1 = 표준. 알파는 그대로 둔다
+func bake_light(contact: float = 0.0, strength: float = 1.0) -> LowPolyMeshBuilder:
+	for i: int in range(_colors.size()):
+		var k: float = smoothstep(-1.0, 0.9, _normals[i].y)
+		var t: Color = BAKE_COOL.lerp(BAKE_WARM, k)
+		var ao: float = 1.0 if contact <= 0.0 else lerpf(BAKE_CONTACT, 1.0, smoothstep(0.0, contact, _positions[i].y))
+		var c: Color = _colors[i]
+		_colors[i] = Color(clampf(c.r * lerpf(1.0, t.r * ao, strength), 0.0, 1.0), clampf(c.g * lerpf(1.0, t.g * ao, strength), 0.0, 1.0),
+				clampf(c.b * lerpf(1.0, lerpf(ao, 1.0, 0.25) * t.b, strength), 0.0, 1.0), c.a)
+	return self
+
+
+## (D-193) from번째 정점부터 높이로 물들인다: y0 = low 색을 곱하고 y1 = high 색을 곱함(나무 잎 아래쪽 그늘 · 구름 밑면). 정점 번호 = vertex_count()
+func grade_height(from: int, y0: float, y1: float, low: Color, high: Color) -> void:
+	for i: int in range(from, _colors.size()):
+		var g: Color = low.lerp(high, smoothstep(y0, y1, _positions[i].y))
+		var c: Color = _colors[i]
+		_colors[i] = Color(clampf(c.r * g.r, 0.0, 1.0), clampf(c.g * g.g, 0.0, 1.0), clampf(c.b * g.b, 0.0, 1.0), c.a)
+
+
+## (D-193) from번째 정점부터 y0 아래를 y0으로 눌러 바닥을 납작하게(구름 밑면)
+func flatten_below(from: int, y0: float) -> void:
+	for i: int in range(from, _positions.size()):
+		if _positions[i].y < y0:
+			_positions[i].y = y0
+
+
+## (D-193) from번째 정점부터 법선을 toward 쪽으로 눕힌다(구름 · 잎 뭉치 — 그늘진 면이 덜 거칠어 폭신하다)
+func soften_normals(from: int, toward: Vector3, amount: float) -> void:
+	for i: int in range(from, _normals.size()):
+		_normals[i] = _normals[i].lerp(toward, amount).normalized()
+
+
+## (D-193) from번째 정점부터 **매끈한 법선**: 같은 자리 정점의 면 법선을 넓이로 섞는다(사이 각이 max_angle_deg보다 크면 모서리로 남긴다) —
+## 캐릭터처럼 둥글어야 귀여운 것만. 땅 · 나무 · 바위는 면이 보이는 로우폴리 그대로(GAME_DESIGN 9.1절 A1)
+func smooth_normals(from: int, max_angle_deg: float = 70.0) -> void:
+	var limit: float = cos(deg_to_rad(max_angle_deg))
+	var at: Dictionary = {}   # 자리(0.1 mm) → 정점 번호들
+	for i: int in range(from, _positions.size()):
+		var key := Vector3i((_positions[i] * 10000.0).round())
+		if not at.has(key):
+			at[key] = PackedInt32Array()
+		var list: PackedInt32Array = at[key]
+		list.append(i)
+		at[key] = list
+	var face := PackedVector3Array()       # 면 법선 × 넓이(정점마다)
+	face.resize(_positions.size() - from)
+	for t: int in range(from, _positions.size(), 3):
+		var n: Vector3 = (_positions[t + 2] - _positions[t]).cross(_positions[t + 1] - _positions[t])
+		for k: int in range(3):
+			face[t - from + k] = n
+	var out: PackedVector3Array = _normals.duplicate()
+	for key: Vector3i in at:
+		var list: PackedInt32Array = at[key]
+		for i: int in list:
+			var sum := Vector3.ZERO
+			for j: int in list:
+				if _normals[i].dot(_normals[j]) >= limit:
+					sum += face[j - from]
+			if sum.length_squared() > 1e-18:
+				out[i] = sum.normalized()
+	_normals = out
+
+
+## 지금까지 넣은 정점 수(grade_height · smooth_normals의 from)
+func vertex_count() -> int:
+	return _positions.size()
+
+
 ## 표면 1개짜리 ArrayMesh. 비었으면 빈 ArrayMesh(표면 0).
 func commit(material: Material = null) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
@@ -396,6 +472,17 @@ func add_quad_facing(q: Array, outward: Vector3) -> void:
 	var d: Vector3 = q[3]
 	add_triangle_facing(a, b, c, outward)
 	add_triangle_facing(a, c, d, outward)
+
+
+## 꼭짓점마다 색이 다른 사각형(빛 띠 — 가장자리 · 끝이 옅어진다). shades = q와 같은 차례
+func add_quad_shaded(q: Array, shades: Array[Color], outward: Vector3) -> void:
+	for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+		var from: int = _positions.size()
+		add_triangle_facing(q[tri[0]], q[tri[1]], q[tri[2]], outward)
+		for i: int in range(from, _positions.size()):
+			for k: int in tri:
+				if _positions[i].is_equal_approx(transform * (q[k] as Vector3)):
+					_colors[i] = shades[k]
 
 
 func add_fan_facing(points: PackedVector3Array, outward: Vector3) -> void:

@@ -21,10 +21,10 @@ const SPEC: Dictionary = {
 ## §9.8 크기 인수 칸(기본 · 최소 · 최대 m)
 const SIZE_SPEC: Dictionary = {&"forest_mushroom_giant": [2.4, 1.2, 5.0], &"forest_fog_bank": [4.0, 2.0, 12.0],
 		&"forest_log": [3.0, 1.5, 8.0]}
-## 디자인 목표(삼각형 — 검사 상한보다 낮게). 크기 인수 생성기는 최대 크기에서도
+## 디자인 목표(삼각형 — 검사 상한보다 낮게). 크기 인수 생성기는 최대 크기에서도. (D-193) 명소 세공(돌쌓기 · 창틀 · 기와 …)을 더하며 목표를 다시 잡았다 — 검사 상한(budgets.json)은 그대로
 const DESIGN_TARGET: Dictionary = {
-	&"forest_mushroom_giant": 200, &"forest_mushroom_cluster": 150, &"forest_firefly_lantern": 145, &"forest_fog_bank": 720,
-	&"forest_turtle_rock": 380, &"forest_vine_arch": 560, &"forest_signpost": 120, &"forest_log": 130,
+	&"forest_mushroom_giant": 250, &"forest_mushroom_cluster": 150, &"forest_firefly_lantern": 145, &"forest_fog_bank": 1200,
+	&"forest_turtle_rock": 380, &"forest_vine_arch": 580, &"forest_signpost": 130, &"forest_log": 240,
 }
 ## 숲 월드 theme.palette(GAME_DESIGN §9.2 W3 행)
 const W3_THEME: Dictionary = {"sky_top": "#7B6FD6", "sky_bottom": "#F6C6E0", "tile_top": "#5DB88A", "tile_side": "#7A5C8C",
@@ -45,7 +45,7 @@ func test_forest_keys_follow_the_core_020_table() -> void:
 	assert_int(j.parse(FileAccess.get_file_as_string(BUDGETS_FILE))).is_equal(OK)
 	var budgets: Dictionary = j.data
 	var by_gen: Dictionary = budgets["generators"]
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	var gens: Array[StringName] = []
 	for key: String in SPEC.keys():
 		var row: Array = SPEC[key]
@@ -81,7 +81,7 @@ func test_forest_keys_follow_the_core_020_table() -> void:
 
 
 func test_forest_props_meet_design_targets_at_every_shape_and_size() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		var limit: int = int(DESIGN_TARGET[gen])
 		for s: float in _sizes(gen):
@@ -92,8 +92,8 @@ func test_forest_props_meet_design_targets_at_every_shape_and_size() -> void:
 
 
 func test_forest_props_are_deterministic_and_unknown_shapes_draw_shape_0() -> void:
-	var lib_a := ProceduralAssetLibrary.new()
-	var lib_b := ProceduralAssetLibrary.new()
+	var lib_a := ProceduralAssetLibrary.raw()
+	var lib_b := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		var n: int = int(LowPolyForest.SHAPE_COUNT[gen])
 		for s: float in _sizes(gen):
@@ -113,7 +113,7 @@ func test_forest_props_are_deterministic_and_unknown_shapes_draw_shape_0() -> vo
 
 
 func test_forest_props_are_flat_shaded_and_stand_on_their_origin() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		for s: float in _sizes(gen):
 			for v: int in range(int(LowPolyForest.SHAPE_COUNT[gen])):
@@ -138,7 +138,7 @@ func test_forest_props_are_flat_shaded_and_stand_on_their_origin() -> void:
 
 func test_firefly_lantern_states_differ_in_shape_not_only_colour() -> void:
 	var p := LowPolyPalette.from_theme(W3_THEME)
-	var lib := ProceduralAssetLibrary.new(p)
+	var lib := ProceduralAssetLibrary.raw(p)
 	var off: ArrayMesh = lib.build_mesh(&"forest_firefly_lantern", 0)
 	var on: ArrayMesh = lib.build_mesh(&"forest_firefly_lantern", 1)
 	var jar_top: float = LowPolyForest.LANTERN_JAR_BOTTOM + LowPolyForest.LANTERN_JAR_HEIGHT
@@ -159,7 +159,7 @@ func test_firefly_lantern_states_differ_in_shape_not_only_colour() -> void:
 
 
 func test_giant_mushroom_shapes_size_and_walk_under_the_cap() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	# 크기 = 키(범위로 자름)
 	for h: float in [1.2, 2.4, 3.6, 5.0]:
 		for v: int in range(3):
@@ -200,7 +200,7 @@ func test_giant_mushroom_shapes_size_and_walk_under_the_cap() -> void:
 
 func test_fog_bank_is_opaque_fog_that_blocks_its_area() -> void:
 	var p := LowPolyPalette.from_theme(W3_THEME)
-	var lib := ProceduralAssetLibrary.new(p)
+	var lib := ProceduralAssetLibrary.raw(p)
 	for v: int in range(3):
 		for r: float in [2.0, 4.0, 12.0]:
 			var mesh: ArrayMesh = lib.build_mesh_sized(&"forest_fog_bank", v, r)
@@ -297,14 +297,14 @@ func test_vine_arch_is_a_passable_doorway() -> void:
 	var clear: Vector2 = LowPolyForest.arch_clearance()
 	assert_float(clear.x).is_greater(PlayerTuning.BODY_RADIUS * 2.0)
 	assert_float(clear.y).is_greater(PlayerTuning.BODY_HEIGHT + PlayerTuning.JUMP_HEIGHT + 0.1)
-	var inside: int = _count_where(ProceduralAssetLibrary.new().build_mesh(&"forest_vine_arch"),
+	var inside: int = _count_where(ProceduralAssetLibrary.raw().build_mesh(&"forest_vine_arch"),
 			func(q: Vector3) -> bool: return absf(q.x) < 0.6 and q.y < 2.2 and absf(q.z) < 0.5)
 	assert_int(inside).is_equal(0)
 	scene.queue_free()
 
 
 func test_collision_follows_the_recommended_shape_via_hub_props() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for key: String in SPEC.keys():
 		var row: Array = SPEC[key]
 		var gen: StringName = StringName(key.trim_prefix("core.mesh."))
@@ -350,7 +350,7 @@ func test_world_palette_roles_and_fixed_helper_colours() -> void:
 	var w3 := LowPolyPalette.from_theme(W3_THEME)
 	var w1 := LowPolyPalette.new()
 	for pal: LowPolyPalette in [w3, w1]:
-		var lib := ProceduralAssetLibrary.new(pal)
+		var lib := ProceduralAssetLibrary.raw(pal)
 		# 이끼 = tile_top(버섯 깃 · 거북 등 무늬 · 통나무 이끼) · 등불 빛 = accent · 안개 = fog · 흙·나무 = tile_side 계산색
 		assert_int(_count_colour(lib.build_mesh(&"forest_mushroom_giant"), pal.tile_top, -INF)).is_greater(10)
 		assert_int(_count_colour(lib.build_mesh(&"forest_turtle_rock"), pal.tile_top, -INF)).is_greater(30)
@@ -362,9 +362,9 @@ func test_world_palette_roles_and_fixed_helper_colours() -> void:
 		# 보조색(버섯 분홍 · 반딧불)은 팔레트와 무관하게 그대로
 		assert_int(_count_colour(lib.build_mesh(&"forest_mushroom_giant"), LowPolyForest.MUSHROOM, -INF)).is_greater(30)
 		assert_int(_count_colour(lib.build_mesh(&"forest_signpost"), LowPolyForest.MUSHROOM, -INF)).is_greater(10)
-	assert_int(_count_colour(ProceduralAssetLibrary.new(w1).build_mesh(&"forest_turtle_rock"), w3.tile_top, -INF)).is_equal(0)
+	assert_int(_count_colour(ProceduralAssetLibrary.raw(w1).build_mesh(&"forest_turtle_rock"), w3.tile_top, -INF)).is_equal(0)
 	# 갈림길 표지: 화살표 둘이 서로 반대(−X · +X)를 가리킨다(글자 없이 방향만)
-	var post: ArrayMesh = ProceduralAssetLibrary.new(w3).build_mesh(&"forest_signpost")
+	var post: ArrayMesh = ProceduralAssetLibrary.raw(w3).build_mesh(&"forest_signpost")
 	assert_float(_colour_box(post, w3.accent).position.x).is_less(-0.45)
 	assert_float(_colour_box(post, LowPolyForest.MUSHROOM.lightened(0.15)).end.x).is_greater(0.45)
 
@@ -413,7 +413,7 @@ func _scene_with(key: String, variant: String, collide: bool) -> Node3D:
 	var m := Marker3D.new()
 	m.name = "Spot"
 	root.add_child(m)
-	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.new()).apply(
+	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.raw()).apply(
 			[{"marker": "Spot", "asset": key, "variant": variant, "collide": collide}], root)
 	assert_array(r["warnings"] as PackedStringArray).is_empty()
 	return root
@@ -422,7 +422,7 @@ func _scene_with(key: String, variant: String, collide: bool) -> Node3D:
 ## 실물 배치기가 만든 충돌 모양 하나(트리 밖)
 func _place_shape(key: String, variant: String) -> Shape3D:
 	var scene: Node3D = _marker_scene()
-	HubProps.from_key_table(_table, ProceduralAssetLibrary.new()).apply([{"marker": "Spot", "asset": key, "variant": variant, "collide": true}],
+	HubProps.from_key_table(_table, ProceduralAssetLibrary.raw()).apply([{"marker": "Spot", "asset": key, "variant": variant, "collide": true}],
 			scene)
 	var holder: Node = scene.get_node(^"Spot").get_child(0)
 	var body := holder.get_node_or_null(^"Body") as StaticBody3D

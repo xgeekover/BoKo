@@ -1,7 +1,7 @@
 extends GdUnitTestSuite
 ## P4-FH(Phase 4 단계 6 — 허브 화면) **판별력 시험(계획 ID 없음)**: 반박 검토 R-β 변이 R22·R23·R26과 지적 RB-04(클릭 말하기)·RB-11(추적 카드 문장)·
 ## R-α RA-08(잠긴 미션은 스테이지 완료로 진행하지 않음 — DATA_MODEL §8.3)을 **그려진 값 · 실제 입력 길**로 본다(PHASE4_STEP6_BRIEF §1):
-##   · NPC 머리 위 Label3D 글자: 새 미션 ! · 진행 중 ? · 모두 끝 …(R22 — WF-04 모양이 모두 다름) · 허브 안에서 진행이 바뀌면 다시 그림(R23)
+##   · NPC 머리 위 그림: 새 미션 ! · 진행 중 ? · 모두 끝 …(R22 — WF-04 모양이 모두 다름) · 허브 안에서 진행이 바뀌면 다시 그림(R23)
 ##   · 탐험 HUD 미션 추적 카드의 그려진 「스테이지 n / m」 글(R26) · 줄 미션이 없으면 "! 친구" 문장을 쓰지 않음(RB-11)
 ##   · NPC를 **실제 마우스 클릭**(Viewport.push_input → 허브 _unhandled_input → 카메라 시선 · 물리 질의) → 가까우면 대화, 멀면 (P6-EX OD-11)
 ##     걸어가서 대화 · 빈 땅 = 그 자리로 걷기 · 말풍선 "E · 클릭 말하기" 클릭도 말 걸기(RB-04 — WF-04 "E·Enter·클릭")
@@ -127,35 +127,39 @@ func _npc_screen_point(hub: WorldHubController, npc_id: StringName) -> Vector2:
 
 
 # ================================================================================================ 머리 위 표시(R22 · R23)
-## R22(WF-04 "! 새 미션 · ? 진행 중 · … 완료" — 모양이 모두 다름): 그려진 Label3D 글자
+func _mark(hub: WorldHubController) -> String:
+	var view: Sprite3D = hub.get_npc(LUMI).get_mark_view()
+	return view.texture.resource_path.get_file() if view.visible else ""
+
+
+## R22(WF-04 "! 새 미션 · ? 진행 중 · … 완료" — 모양이 모두 다름): 그려진 그림
 func test_indicator_glyph_differs_for_new_in_progress_and_done() -> void:
 	var hub: WorldHubController = _hub()
 	await get_tree().process_frame
-	assert_str(hub.get_indicator_label(LUMI).text).is_equal("!")
+	assert_str(_mark(hub)).is_equal("mark_new.svg")
 	hub.teardown()
 	assert_bool(_services.missions.accept(M01).ok).is_true()
 	var hub2: WorldHubController = _hub()
 	await get_tree().process_frame
-	var l2: Label3D = hub2.get_indicator_label(LUMI)
-	assert_bool(l2.visible).is_true()
-	assert_str(l2.text).is_equal("?")
+	assert_str(_mark(hub2)).is_equal("mark_progress.svg")
 	hub2.teardown()
 	_complete(["m01", "m02", "m05"])                                         # 루미의 미션 셋 모두 끝
 	var hub3: WorldHubController = _hub()
 	await get_tree().process_frame
-	var l3: Label3D = hub3.get_indicator_label(LUMI)
-	assert_bool(l3.visible).is_true()
-	assert_str(l3.text).is_equal("…")
+	hub3.get_player().place_at(hub3.get_npc(LUMI).global_position + Vector3(0.0, 0.0, 3.0), Vector3.FORWARD)      # `…`는 가까이에서만 보인다
+	hub3.get_camera_controller().snap(true)
+	await _settle(2)
+	assert_str(String(hub3.get_npc_indicator(LUMI))).is_equal("done")
+	assert_str(_mark(hub3)).is_equal("mark_chat.svg")
 
 
 ## R23: 허브 안에 있는 채로 진행이 바뀌면(미션 수락 → progress_changed) 머리 위 표시를 다시 그린다(! → ?) — 다시 들어오지 않아도
 func test_indicator_redraws_when_progress_changes_inside_the_hub() -> void:
 	var hub: WorldHubController = _hub()
 	await get_tree().process_frame
-	var label: Label3D = hub.get_indicator_label(LUMI)
-	assert_str(label.text).is_equal("!")
+	assert_str(_mark(hub)).is_equal("mark_new.svg")
 	assert_bool(_services.missions.accept(M01).ok).is_true()
-	assert_str(label.text).override_failure_message("indicator was not redrawn after accept").is_equal("?")
+	assert_str(_mark(hub)).override_failure_message("indicator was not redrawn after accept").is_equal("mark_progress.svg")
 	assert_str(String(hub.get_npc_indicator(LUMI))).is_equal("in_progress")
 
 

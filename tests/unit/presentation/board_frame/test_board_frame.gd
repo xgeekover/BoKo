@@ -4,7 +4,7 @@ extends GdUnitTestSuite
 ## UI_UX_SPEC §4.2 배치 식으로 이 파일이 계산하고(창·UI 배율 → 논리 화면 → Regular/Compact → BoardFrame 칸), 캔버스 최종 배율은
 ## BoardFrame.canvas_scale_override로 준다(headless 창은 크기를 흉내 낼 수 없다 — UIManager.window_size_override와 같은 이유).
 
-const QUALITY_CAPS_MP: Dictionary = {&"low": 1.0, &"medium": 2.1, &"high": 3.7}   # PERFORMANCE_PLAN §5.10 SV-1·§6 표
+const QUALITY_CAPS_MP: Dictionary = {&"low": 1.6, &"medium": 2.1, &"high": 3.7}   # PERFORMANCE_PLAN §5.10 SV-1·§6 표
 
 
 ## D-036 캔버스 최종 배율 = min(창W/1920, 창H/1080) × max(자동, 수동)
@@ -134,7 +134,7 @@ func test_frame_structure_own_world_and_no_stretch_container() -> void:
 	f.set_quality(&"medium")
 	assert_int(vp.msaa_3d).is_equal(Viewport.MSAA_2X)
 	f.set_quality(&"low")
-	assert_int(vp.msaa_3d).is_equal(Viewport.MSAA_DISABLED)
+	assert_int(vp.msaa_3d).is_equal(Viewport.MSAA_2X)     # 낮음도 2×(D-194 — 가벼운 낮음만 끔)
 	# 움직임 줄이기: 편집 중에는 상태가 바뀔 때 한 번만(프레임이 지나도 교대하지 않음)
 	f.set_reduce_motion(true)
 	f.set_render_state(&"editing")

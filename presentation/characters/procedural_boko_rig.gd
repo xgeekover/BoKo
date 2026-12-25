@@ -27,6 +27,10 @@ func _star_burst_origin() -> Vector3:
 	return BokoParts.POUCH_CENTER + Vector3(0.0, 0.2, 0.04)
 
 
+func _make_shut_eyes() -> Array[Mesh]:
+	return [BokoParts.eye_happy(BokoParts.EYE_HALF).commit(), BokoParts.eye_happy(BokoParts.EYE_HALF).commit()]
+
+
 func _build_model() -> void:
 	name = "BokoRig" if name.is_empty() else name
 	var vmat: StandardMaterial3D = library.material()
@@ -35,14 +39,16 @@ func _build_model() -> void:
 
 	_model = _node(self, "Model")
 	_body = _node(_model, "Body", Vector3(0.0, BokoParts.BODY_BOTTOM_Y, 0.0))
-	_mesh(_body, "BodyMesh", BokoParts.body(), _body_material)
+	_mesh(_body, "BodyMesh", BokoParts.body(26, 15), _body_material)      # 화면 가까이 보는 리그는 동상보다 촘촘하게
 	var face: Node3D = _node(_body, "Face")
 	_mesh(face, "FacePlate", BokoParts.face(), vmat)
-	_eye_l = _mesh(face, "EyeL", BokoParts.eye(), vmat, Vector3(-0.09, 0.335, BokoParts.plate_front_z(-0.09, 0.335) - 0.004))
-	_eye_r = _mesh(face, "EyeR", BokoParts.eye(), vmat, Vector3(0.09, 0.335, BokoParts.plate_front_z(0.09, 0.335) - 0.004))
+	var eye_at := Vector3(BokoParts.EYE_X, BokoParts.EYE_Y, BokoParts.plate_front_z(BokoParts.EYE_X, BokoParts.EYE_Y) - 0.001)
+	_eye_l = _mesh(face, "EyeL", BokoParts.eye(-1.0), vmat, eye_at * Vector3(-1.0, 1.0, 1.0))
+	_eye_r = _mesh(face, "EyeR", BokoParts.eye(1.0), vmat, eye_at)
+	_eye_open = [(_eye_l as MeshInstance3D).mesh, (_eye_r as MeshInstance3D).mesh]
 	for e: StringName in EXPRESSIONS:
 		_mouth_meshes[e] = BokoParts.mouth(e).commit()
-	_mouth = _mesh(face, "Mouth", BokoParts.mouth(&"smile"), vmat, Vector3(0.0, 0.235, BokoParts.plate_front_z(0.0, 0.235) + 0.002))
+	_mouth = _mesh(face, "Mouth", BokoParts.mouth(&"smile"), vmat, Vector3(0.0, BokoParts.MOUTH_Y, BokoParts.plate_front_z(0.0, BokoParts.MOUTH_Y) + 0.002))
 	_mouth.mesh = _mouth_meshes[&"smile"]
 
 	_mesh(_body, "Pouch", BokoParts.pouch(), vmat)

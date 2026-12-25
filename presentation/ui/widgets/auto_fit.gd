@@ -8,6 +8,7 @@ extends RefCounted
 const META_OK: StringName = &"autofit_ok"
 const META_SIZE: StringName = &"autofit_size"
 const STEP_PX: int = 2
+const KO_BREAK_AT_SPACES: String = "ko@lw=phrase"
 
 
 ## 그 컨트롤의 테마 글자 크기(덮어쓰기를 뺀 값)
@@ -140,15 +141,23 @@ static func fit_wrapped_label(l: Label, width: float, max_lines: int) -> bool:
 	return ok or text.is_empty()
 
 
-## 글을 width 폭에서 size 크기로 줄바꿈하면 몇 줄인가(Label AUTOWRAP_WORD_SMART와 같은 끊기 깃발). 빈 글 = 0
+## 줄바꿈 규칙이 든 언어 표시(Control.language · TextParagraph). 엔진의 낱말 끊기(ICU)는 한글을 글자 사이에서도 끊는다("받았/어" · "눌/러 봐") — ICU의 구절 규칙(lw=phrase)을
+## 고르면 띄어쓰기에서만 끊고, 한 낱말이 줄보다 길 때만 낱말 안에서 끊는다(WORD_SMART). 다른 언어는 "" = 엔진 기본(지금 언어).
+## 출시 빌드에는 ICU 자료가 없어 엔진이 저절로 띄어쓰기에서만 끊는다 — 이것으로 개발 실행 · 시험 · 출시가 같은 모양이 된다
+static func line_language() -> String:
+	return KO_BREAK_AT_SPACES if TranslationServer.get_locale().begins_with("ko") else ""
+
+
+## 글을 width 폭에서 size 크기로 줄바꿈하면 몇 줄인가(Label AUTOWRAP_WORD_SMART와 같은 끊기 깃발 · 같은 언어 규칙). 빈 글 = 0
 static func wrapped_lines(c: Control, text: String, size: int, width: float) -> int:
 	var font: Font = c.get_theme_font(&"font")
 	if font == null or text.is_empty() or width <= 0.0:
 		return 0
-	var flags: int = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
-	var h: float = font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, size, -1, flags).y
-	var line: float = font.get_height(size)
-	return maxi(1, roundi(h / line)) if line > 0.0 else 1
+	var para := TextParagraph.new()
+	para.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	para.width = width
+	para.add_string(text, font, size, line_language())
+	return maxi(1, para.get_line_count())
 
 
 ## (P8-J · P8-M) 낱말 사이에서만 줄을 바꾼 글(엔진은 한글을 글자 사이에서도 끊는다 — "대장'이라 / 고"). 한 낱말이 폭보다 길면 그 낱말은 엔진 줄바꿈에 맡긴다

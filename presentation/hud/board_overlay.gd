@@ -36,6 +36,10 @@ extends Control
 ##   처음 자리로가 먼저 오면 하지 않는다. 튜토리얼이 실패를 숨긴 실행은 show_failure가 불리지 않으므로 아무것도 없다.
 ## (P8-M — BUG-0133 · §6.9) **경고 칸 테두리**: show_warning이 말풍선과 함께 그 경고의 칸(mark_cells)에 노란 네모를 두른다 — 실행 중에도, "⚠ n" 칩이 다시 보여 줄 때도. 말풍선과 같은
 ##   1.2 s ÷ 배속, 한 단계 모드에서는 다음 단계까지. 칸만 따로 부르려면 show_warning_cells(칸들).
+## (D-193 검토) **카드가 뜨면 보드가 비킨다**: 힌트 카드 · 실패 패널이 떠 있는 동안 판 그림을 옮기고(모자라면 조금 줄여) 가리지 않은 자리에 다 보이게 한다(BoardRoom —
+##   _make_room). 카드 · 패널의 자리나 시점이 바뀔 때만 다시 정한다 — 실행 중에는 그대로. 그래서 실패 패널은 언제나 아래 가장자리다(3D 판이 없을 때만 칸의 반대쪽).
+## (0.5.0 검토) 실패한 뒤 **언제나 다 보여야 하는 것 = 어디서 잘못됐는지**(실패 고리와 그 그림 — 판 밖의 칸이어도). 떨어진 보코는 자리가 되면 함께 보인다(BoardRoom.solve).
+##   보코가 그려지는 자리(_boko_circles — 실제 보코의 자리에서 잰 원들)는 칸 표시도 쓴다: 고리 · 구슬 · 번호가 보코를 덮지 않는다(OverlayMarks.set_body).
 
 signal hint_requested()
 signal try_step_requested()
@@ -56,6 +60,7 @@ const ACTOR_ITEMS: Array[String] = ["gem", "key", "package", "coin", "fuel_cell"
 const ACTOR_ICONS: Dictionary = {"gem": "gem", "key": "key", "package": "package", "coin": "star_outline", "fuel_cell": "fuel", "fuel": "fuel"}
 ## 실패 패널 높이 상한(WF-08 §2 · U-UX-19)
 const FAILURE_MAX_H: Dictionary = {"regular": 200, "compact": 176}
+const FAILURE_MAX_PART: float = 0.62
 const PATTERN_KEY: String = "core.mechanic.timed_platform.pattern"
 const PATTERN_MAX_W: float = 420.0         # (P8-H) 리듬 말풍선 글 너비 상한(넘으면 줄바꿈)
 const SUCCESS_BANNER_KEY: String = "core.ui.success.header"
@@ -66,6 +71,9 @@ const MISSED_ON_FOLD_SEC: float = 0.1       # 패널이 접힌 다음 — "⚠ n
 const MISSED_AFTER_SEC: float = 0.6         # 실패 패널(200 ms 페이드)과 끝 칸 고리를 본 다음
 const FUEL_BLINKS: int = 3
 const FUEL_BLINK_SEC: float = 0.25          # 켜짐 · 꺼짐 각각(한 번 = 0.5 s — 1초 3회 안)
+const BOKO_BODY: Array[Vector2] = [Vector2(0.08, 0.27), Vector2(0.3, 0.41), Vector2(0.52, 0.45), Vector2(0.72, 0.43)]      # (0.5.0) 보코의 그림 = 원들(발에서 높이 m, 반지름 m)
+const BOKO_STEP: float = 0.1
+const FALLEN_Y: float = -1.0                # 보코 발이 이보다 낮으면 판 아래로 떨어진 것(가장 낮은 타일 윗면 = 0)
 const SUCCESS_TOP_Y: float = 140.0          # 말풍선이 위로 갈 때의 자리 — 성공과 함께 뜨는 업적 토스트(화면 위 가운데)가 말을 덮지 않게 그 아래
 
 var marks: OverlayMarks = null
@@ -92,7 +100,7 @@ var _warning_icon: TextureRect = null
 var _banner_icon: TextureRect = null
 var _banner_text: LocText = null
 var _confetti: CPUParticles2D = null
-var _success_face: TextureRect = null       # 보코 얼굴(말하는 이 = 보코)
+var _success_face: HintCard.NpcBadge = null # 보코 얼굴(말하는 이 = 보코)
 var _success_badge: HintCard.NpcBadge = null
 var _success_name: LocText = null
 var _success_text: LocText = null
@@ -135,6 +143,13 @@ var _border_due: bool = false
 var _missed_tween: Tween = null             # (P8-M — BUG-0132) 못 이룬 목표를 알리기까지의 기다림
 var _missed_hidden: Array[Vector2i] = []    # 패널 · 힌트 카드에 가려 아직 반짝이지 못한 못 이룬 목표의 칸
 var _missed_fold_tween: Tween = null
+var _boko_drawn: Vector3 = Vector3.INF      # (0.5.0) 칸 표시를 마지막으로 그렸을 때의 보코 자리 · 지난 틀의 자리
+var _boko_last: Vector3 = Vector3.INF
+var _room: BoardRoom = BoardRoom.new()      # (D-193 검토) 카드를 비키는 보드 그림 — 지금 값 · 갈 값
+var _room_now: Vector2 = BoardRoom.NONE
+var _room_goal: Vector2 = BoardRoom.NONE
+var _room_key: Array = []                   # 갈 값을 정한 조건(가린 자리 · 시점) — 같으면 다시 정하지 않는다
+var _room_tween: Tween = null
 
 
 func _init() -> void:
@@ -318,6 +333,7 @@ func _enter_tree() -> void:
 	if not host.child_entered_tree.is_connected(_on_host_child):
 		host.child_entered_tree.connect(_on_host_child)
 		host.child_exiting_tree.connect(_on_host_child_left)
+		host.size_changed.connect(_reapply_room, CONNECT_DEFERRED)      # 카메라가 다시 맞추며 화각을 되돌린다
 	for c: Node in host.get_children():
 		_on_host_child(c)
 
@@ -387,7 +403,7 @@ func show_failure(explanation: FailureExplanation, counts: bool = true) -> void:
 	failure_panel.set_layout_mode(_mode)
 	failure_panel.show_explanation(explanation, repeat, _hint_preview_key)
 	failure_chip.text = explanation.cheer_key if not explanation.cheer_key.is_empty() else "core.ui.status.failed"
-	_failure_edge = _edge_away_from(explanation.mark_cells)
+	_failure_edge = &"bottom" if _room_camera() != null else _edge_away_from(explanation.mark_cells)
 	if hint_card.visible:
 		_failure_edge = &"bottom"
 	failure_chip.visible = false
@@ -508,17 +524,20 @@ func banner_key() -> String:
 
 
 ## (P8-J — §6.11-3) 성공 말풍선: line_key = 스테이지 success_key, 말하는 이 = NPC 이름 키 + 몸 색(빈 키 = 보코). 말이 없거나 이 언어에 문장이 없으면 예전 배너
-func show_success(line_key: String, npc_name_key: String = "", npc_color: Color = Color.WHITE) -> void:
+func show_success(line_key: String, npc_name_key: String = "", npc_color: Color = Color.WHITE, npc: NpcDefinition = null) -> void:
 	if line_key.is_empty() or tr(line_key) == line_key:
 		show_banner(SUCCESS_BANNER_KEY)
 		return
 	_hide_warning()
 	_hide_banners()
-	var npc: bool = not npc_name_key.is_empty()
-	_success_face.visible = not npc
-	_success_badge.visible = npc
+	var friend: bool = not npc_name_key.is_empty()
+	_success_face.visible = not friend
+	_success_badge.visible = friend
 	_success_badge.set_color(npc_color)
-	_success_name.set_key(npc_name_key if npc else BOKO_NAME_KEY, {})
+	_success_badge.set_npc(npc, _services)
+	if not friend:
+		_success_face.set_boko(_services)
+	_success_name.set_key(npc_name_key if friend else BOKO_NAME_KEY, {})
 	_success_text.set_key(line_key, {})
 	success_bubble.visible = true
 	_layout()
@@ -626,6 +645,12 @@ func show_together_offer(npc_name_key: String, body_color: Color) -> void:
 		unfold_failure()
 	_together_chip_on = false
 	_layout()
+
+
+## (D-193) 함께 풀기 친구의 3D 초상을 쓸 자리들(힌트 카드 머리 · 실패 패널 · 🤝 칩). null = 몸 색 원
+func set_together_npc(npc: NpcDefinition) -> void:
+	for face: HintCard.NpcBadge in [hint_card.badge(), failure_panel.together_face(), _together_chip_face]:
+		face.set_npc(npc, _services)
 
 
 ## 힌트 카드 머리 = 그 NPC(이름 · 몸 색 얼굴). 빈 키 = 기본 안내 얼굴
@@ -811,7 +836,9 @@ func _show_missed(goal_indices: PackedInt32Array) -> void:
 
 ## 아직 반짝이지 못한 못 이룬 칸 가운데 지금 가리지 않은 것만 반짝인다(칸마다 한 번)
 func _glint_clear_cells() -> void:
+	_apply_room(_room_goal)                     # 판이 아직 미끄러지는 중이면 다 비킨 자리로 본다
 	var clear_now: Array[Vector2i] = _missed_hidden.filter(_is_cell_clear)
+	_apply_room(_room_now)
 	_missed_hidden = _missed_hidden.filter(func(c: Vector2i) -> bool: return not clear_now.has(c))
 	marks.show_goal_cells(clear_now)
 
@@ -847,6 +874,8 @@ func _stop_missed() -> void:
 func bind_board(stage: PuzzleStage) -> void:
 	if stage == null or stage.get_camera_rig() == null:
 		return
+	if _board != stage:
+		_reset_room()
 	_board = stage
 	var cam: CameraController = stage.get_camera_rig()
 	if not cam.board_fit_changed.is_connected(_on_projection_changed):
@@ -854,6 +883,7 @@ func bind_board(stage: PuzzleStage) -> void:
 		cam.board_intro_finished.connect(_on_projection_changed)
 	marks.set_hold(cam.is_intro_playing)
 	marks.set_corner_projector(_tile_corners)
+	marks.set_body(_boko_circles)
 	var presenter: BoardPresenter = stage.get_presenter()
 	if presenter != null and not presenter.command_started.is_connected(_on_board_command):
 		presenter.command_started.connect(_on_board_command)
@@ -871,8 +901,10 @@ func _on_host_child(node: Node) -> void:
 func _on_host_child_left(node: Node) -> void:
 	if node == _board:
 		_board = null
+		_reset_room()
 		marks.set_hold(Callable())
 		marks.set_corner_projector(Callable())
+		marks.set_body(Callable())
 		marks.show_goal_cells([] as Array[Vector2i])
 		hide_pattern()
 		hide_npc_line()
@@ -881,8 +913,124 @@ func _on_host_child_left(node: Node) -> void:
 
 
 func _on_projection_changed() -> void:
+	_room_key = []                                 # 시점이 바뀌었다 — 비킬 자리도 새로(이때는 미끄러지지 않고 바로)
+	_kill(_room_tween)
+	_room_now = _room_goal
 	marks.queue_redraw()
 	_queue_layout()                                # 칸에 붙은 말풍선 자리도 새 시점으로
+
+
+# ------------------------------------------------------------------ (D-193 검토) 카드를 비키는 보드 그림
+
+func _room_camera() -> Camera3D:
+	if not is_instance_valid(_board) or not _board.is_inside_tree() or _board.get_camera_rig() == null:
+		return null
+	var cam: Camera3D = _board.get_camera_rig().get_camera()
+	return cam if cam != null and cam.is_inside_tree() and _board.get_camera_rig().get_mode() == CameraController.Mode.BOARD else null
+
+
+## 카드 · 패널이 자리를 잡은 뒤: 판이 비킬 값을 정하고 그리로 미끄러진다(움직임 줄이기 = 바로)
+func _make_room() -> void:
+	if _room_camera() == null:
+		return
+	var blocks: Array[Rect2] = _room_blocks()
+	var key: Array = [size, blocks, marks.get_hint_cells() if hint_card.visible else []]
+	if key == _room_key:
+		return
+	var cut: bool = _room_key.is_empty()
+	_room_key = key
+	var goal: Vector2 = BoardRoom.NONE
+	if not blocks.is_empty():
+		var cells: Array[Vector2i] = marks.get_hint_cells().duplicate()
+		cells.append_array(marks.get_failure_rings())
+		for c2: Variant in marks.get_path_numbers().keys():
+			cells.append(c2 as Vector2i)
+		if _actor_cell is Vector2i:
+			cells.append(_actor_cell as Vector2i)
+		_room.read(_board, size, cells, marks.get_failure_rings(), _boko_points())
+		goal = _room.solve(size, blocks, _camera_corner())
+	_go_room(goal, cut)
+
+
+## 판을 덮는 것(카드 · 패널). 소개 카메라가 움직이는 동안은 비키지 않는다
+func _room_blocks() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not _board.get_camera_rig().is_intro_playing():
+		for c: Control in [hint_card, failure_panel]:
+			if c.visible:
+				out.append(Rect2(c.position, c.size))
+	return out
+
+
+func _camera_corner() -> Rect2:
+	var out := Rect2()
+	for b: Button in [camera_top_button, camera_left_button, camera_right_button]:
+		if b.visible:
+			out = Rect2(b.position, b.size) if not out.has_area() else out.merge(Rect2(b.position, b.size))
+	return out
+
+
+## 실패 패널 옆에 친구의 말이 들어갈 자리가 없으면: 판을 가장 작게 해 보고, 그래도 없으면 판을 비키지 않은 채로 본다(까닭을 말로 알려 주는 것이 그 말뿐이다 — 판이 조금
+## 가리더라도 말이 먼저). 어디에도 없으면 패널이 접힐 때까지 숨는다
+func _find_room_for_words(bounds: Rect2) -> void:
+	if _room_camera() == null or not failure_panel.visible:
+		return
+	for v: Vector2 in [_room.solve(size, _room_blocks(), _camera_corner(), BoardRoom.KEY_MIN), BoardRoom.NONE]:
+		_apply_room(v)
+		_layout_npc(bounds)
+		if npc_bubble.visible:
+			_go_room(v, false)
+			return
+	_apply_room(_room_goal)
+
+
+func _go_room(goal: Vector2, cut: bool) -> void:
+	if goal.is_equal_approx(_room_goal) and goal.is_equal_approx(_room_now):
+		_apply_room(goal)
+		return
+	_room_goal = goal
+	_kill(_room_tween)
+	if _reduce_motion or cut:
+		_slide_room(goal)
+		return
+	_room_tween = create_tween()
+	_room_tween.tween_method(_slide_room, _room_now, goal, BoardRoom.SEC).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _slide_room(v: Vector2) -> void:
+	_room_now = v
+	_apply_room(v)
+	marks.queue_redraw()
+	var frame: BoardFrame = get_parent() as BoardFrame
+	if frame != null:
+		frame.request_redraw()
+
+
+func _apply_room(v: Vector2) -> void:
+	if _room_camera() != null and not _room.points.is_empty():
+		_room.apply(_board.get_camera_rig(), v, size.y)
+
+
+func _reapply_room() -> void:
+	_apply_room(_room_now)
+
+
+func _reset_room() -> void:
+	_kill(_room_tween)
+	_room = BoardRoom.new()
+	_room_now = BoardRoom.NONE
+	_room_goal = BoardRoom.NONE
+	_room_key = []
+
+
+static func _kill(tw: Tween) -> void:
+	if tw != null and tw.is_valid():
+		tw.kill()
+
+
+## 카드가 떠서 판이 비킨 값(배율 · 옮긴 px — 시험·진단). NONE = 그대로
+func get_board_room() -> Vector2:
+	return _room_goal
 
 
 # ------------------------------------------------------------------ (P8-M — BUG-0117 · 0119) 보드 사건 → 2D 반응
@@ -903,6 +1051,50 @@ func _tile_corners(cell: Vector2i) -> PackedVector2Array:
 			return PackedVector2Array()
 		out.append(cam.unproject_position(world) * scale_to)
 	return out
+
+
+## (0.5.0) 지금 보코가 그려지는 자리의 3D 점들(판 기준): 발에서 위로 BOKO_BODY의 높이마다. 숨었거나 모르면 빈 목록
+func _boko_points() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var actor: ActorView = _board.get_presenter().get_actor_view() if is_instance_valid(_board) and _board.is_inside_tree() and _board.get_presenter() != null else null
+	if actor != null and actor.is_visible_in_tree():
+		for part: Vector2 in BOKO_BODY:
+			out.append(actor.position + Vector3.UP * part.x)
+	return out
+
+
+## (0.5.0) 보코가 그려지는 자리의 원들(오버레이 좌표). 구멍 아래로 떨어진 보코는 타일 **뒤**에 있으므로 칸 표시가 비킬 것이 없다 = 빈 목록
+func _boko_circles() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var frame: BoardFrame = get_parent() as BoardFrame
+	var points: Array[Vector3] = _boko_points()
+	if frame == null or points.is_empty() or points[0].y < FALLEN_Y:
+		return out
+	var cam: Camera3D = _board.get_camera_rig().get_camera()
+	if cam == null or not cam.is_inside_tree():
+		return out
+	var view: BoardView = _board.get_presenter().get_board_view()
+	var scale_to: Vector2 = size / Vector2(frame.get_board_viewport().size)
+	var side: Vector3 = cam.global_transform.basis.x.normalized()
+	for i: int in range(points.size()):
+		var at: Vector3 = view.to_global(points[i])
+		if cam.is_position_behind(at):
+			return [] as Array[Vector3]
+		var p: Vector2 = cam.unproject_position(at) * scale_to
+		out.append(Vector3(p.x, p.y, p.distance_to(cam.unproject_position(at + side * BOKO_BODY[i].y) * scale_to)))
+	return out
+
+
+## (0.5.0) 보코가 걷는 동안 칸 표시(번호 · 구슬 · 고리)가 따라 비킨다: BOKO_STEP만큼 움직일 때마다와 멈춘 뒤 한 번만 다시 그린다(틀마다 그리지 않는다)
+func _process(_delta: float) -> void:
+	var points: Array[Vector3] = _boko_points()
+	if points.is_empty():
+		return
+	var moved: float = points[0].distance_to(_boko_drawn)
+	if moved > BOKO_STEP or (moved > 0.01 and points[0].is_equal_approx(_boko_last)):
+		_boko_drawn = points[0]
+		marks.queue_redraw()
+	_boko_last = points[0]
 
 
 ## 보드가 명령 하나를 그리기 시작했다: NPC가 말함 = 말풍선 · 코인을 주움 = 반짝(그 코인이 떠오르는 때) · 연료가 바닥남 = 연료 칸 깜빡
@@ -992,7 +1184,7 @@ func show_npc_line(entity_id: String, line_key: String) -> void:
 		return
 	var def: NpcDefinition = _services.worlds.get_npc(npc.npc_id) if _services != null and _services.worlds != null and npc.npc_id != &"" else null
 	var look: Variant = def.to_dict().get("appearance", null) if def != null else null
-	npc_bubble.say(line_key, def.name_key if def != null else "", HintCard.body_color_of((look as Dictionary).get("body_color", null) if look is Dictionary else null))
+	npc_bubble.say(line_key, def.name_key if def != null else "", HintCard.body_color_of((look as Dictionary).get("body_color", null) if look is Dictionary else null), def, _services)
 	_npc_cell = npc.cell
 	_npc_asks = line_key != BoardSimulation.NPC_THANKS_KEY
 	_npc_on = true
@@ -1139,10 +1331,11 @@ func unfold_failure() -> void:
 	UiMotion.panel_in(failure_panel, _reduce_motion)
 
 
-## 실패 패널 높이 상한(WF-08 Regular 200 · Compact 176 — U-UX-19). 머리말·단추 줄 + 문장 첫 줄이 그보다 크면(Compact·큰 글자·xx) 그 높이
-## (첫 줄은 넘기지 않고 보인다 — 나머지 몸통만 넘김, D-059 ②)
+## 실패 패널 높이 상한(WF-08 Regular 200 · Compact 176 — U-UX-19). 글이 다 보이는 높이가 그보다 크면 그 높이(D-193 검토 — 글을 넘김 막대 뒤에 숨기지 않는다. 보드가
+## 비켜 주므로 판을 가리지도 않는다). 그래도 보드의 FAILURE_MAX_PART는 넘지 않는다 — 글이 그보다 길면(의사 로케일) 몸통을 넘기되 원인 문장 첫 줄은 보인다(D-059 ②)
 func failure_height_cap() -> float:
-	return maxf(float(FAILURE_MAX_H[_mode]), failure_panel.fixed_height() + failure_panel.min_body_height())
+	var text: float = minf(failure_panel.height_with(failure_panel.min_body_height()), size.y * FAILURE_MAX_PART)
+	return maxf(maxf(float(FAILURE_MAX_H[_mode]), text), failure_panel.height_with(failure_panel.first_line_height()))
 
 
 ## 실패 패널이 실제로 붙은 가장자리(&"top" | &"bottom" — 위에 안 들어가면 아래)
@@ -1210,6 +1403,7 @@ func _layout() -> void:
 	if hint_card.visible:
 		var hw: float = minf(hint_card.card_width(), w - 2.0 * m - cam_w)
 		hint_card.position = Vector2(m, m)
+		hint_card.fit_width(hw)
 		hint_card.size = Vector2(hw, 0.0)
 		hint_card.size = Vector2(hw, minf(hint_card.get_combined_minimum_size().y, h - 2.0 * m))
 	# (P5-E2) 🤝 칩: 힌트 카드 자리(왼쪽 위) — 카드가 닫혀 있을 때만. 위 가장자리 실패 패널은 카메라 줄 아래라 겹치지 않는다
@@ -1224,14 +1418,23 @@ func _layout() -> void:
 	if failure_panel.visible:
 		var pw: float = w - 2.0 * m
 		failure_panel.size = Vector2(pw, failure_panel.size.y)
-		var need: float = failure_panel.content_height()
 		var top_y: float = m + b + float(UiTokens.GAP_S + 4)        # 위 가장자리 = 카메라 단추 줄 아래
 		var edge: StringName = _failure_edge
-		if edge == &"top" and top_y + need > h - m:
-			edge = &"bottom"                                        # 위에 안 들어가면 아래(가장자리 높이가 더 크다)
-		var cap: float = failure_height_cap()                     # 상한(머리말·단추 + 문장 한 줄은 늘 보이게 그보다 작지 않게)
-		var ph: float = minf(minf(need, cap), h - m - top_y)       # 어느 가장자리든 카메라 단추 줄을 덮지 않는다
-		failure_panel.set_body_fits(ph >= need - 0.5)               # 모자라면 몸통만 넘긴다(머리말·버튼은 늘 보임 — D-059 ②)
+		var ph: float = 0.0
+		# 넘치는 글은 넘김 막대 자리만큼 좁혀 잰다. 지금 꼴(넘침 · 아님)부터 재고 바뀔 때만 다른 꼴로 — 두 너비를 번갈아 재면 배치가 배치를 끝없이 부른다(BUG-0096 꼴)
+		for bar: bool in ([true, false] if failure_panel.is_body_scrolling() else [false, true]):
+			failure_panel.fit_width(pw, bar)
+			var need: float = failure_panel.content_height()
+			edge = _failure_edge
+			if edge == &"top" and top_y + need > h - m:
+				edge = &"bottom"                                    # 위에 안 들어가면 아래(가장자리 높이가 더 크다)
+			var most: float = h - m - top_y                         # 어느 가장자리든 카메라 단추 줄을 덮지 않는다
+			if edge == &"bottom" and hint_card.visible:
+				most = minf(most, maxf(failure_panel.fixed_height(), h - m - hint_card.position.y - hint_card.size.y - float(UiTokens.GAP_S + 4)))     # 힌트 카드도
+			ph = minf(minf(need, failure_height_cap()), most)       # 상한(머리말·단추 + 문장 한 줄은 늘 보이게 그보다 작지 않게)
+			if bar == (ph < need - 0.5):
+				failure_panel.set_body_fits(not bar)                # 모자라면 몸통만 넘긴다(머리말·버튼은 늘 보임 — D-059 ②)
+				break
 		failure_panel.size = Vector2(pw, ph)
 		if edge == &"top":
 			failure_panel.position = Vector2(m, top_y)
@@ -1241,6 +1444,8 @@ func _layout() -> void:
 			bottom_used = failure_panel.position.y - float(UiTokens.GAP_S + 4)
 			chips_hidden = bottom_used - b < m + b                  # 패널이 거의 다 덮으면 아래 칩을 잠깐 숨김
 		_failure_edge_used = edge
+	_make_room()
+	_apply_room(_room_goal)                                     # 아래 자리들은 판이 다 비킨 뒤의 칸 자리로 잡는다(끝에서 지금 값으로)
 	if failure_chip.visible:
 		var fw: float = maxf(b * 2.0, failure_chip.get_combined_minimum_size().x)
 		failure_chip.size = Vector2(minf(fw, w - 2.0 * m), b)
@@ -1301,7 +1506,11 @@ func _layout() -> void:
 		banner.position = Vector2((w - bw) * 0.5, (h - banner.size.y) * 0.5)
 		banner.pivot_offset = banner.size * 0.5        # 튀어 오름 중심 = 지금 크기의 가운데(크기가 정해진 뒤 다시)
 	if _npc_on and not _npc_waits:                     # 맨 나중 — 다른 표시가 자리 잡은 뒤 빈 곳에
-		_layout_npc(Rect2(m, m, w - 2.0 * m, h - 2.0 * m))
+		var bounds := Rect2(m, m, w - 2.0 * m, h - 2.0 * m)
+		_layout_npc(bounds)
+		if not npc_bubble.visible:
+			_find_room_for_words(bounds)
+	_apply_room(_room_now)
 
 
 ## (P8-M) NPC 말풍선: 보코 · 그 NPC · 떠 있는 모든 표시를 비킨 자리. 그런 자리가 없으면 날 때까지 숨긴다(배치할 때마다 다시 본다)
@@ -1425,11 +1634,18 @@ func _on_banner_input(event: InputEvent) -> void:
 
 ## 성공 연출을 누름: 닫고 화면에 알린다(보상이 기다리면 바로 연다 — 보상이 이미 끝났으면 닫히기만)
 func _skip_success() -> void:
+	dismiss_success()
+	result_skip_requested.emit()
+
+
+## 성공 말풍선 · 배너를 거둔다(알리지 않음). (0.5.0) 보상 카드가 열릴 때도 — 카드에 반쯤 덮인 말이 남지 않게
+func dismiss_success() -> void:
+	if not is_success_shown():
+		return
 	_hide_banners()
 	if bool(actor_chip.get_meta(&"hidden_by_panel", false)):
 		actor_chip.visible = true                             # 말풍선이 잠깐 숨겼던 아래 칩을 되돌린다(박자 칩은 _layout이)
 	_layout()
-	result_skip_requested.emit()
 
 
 static func _is_press(event: InputEvent) -> bool:
@@ -1451,7 +1667,7 @@ func _throw_confetti(from: Control) -> void:
 	_confetti.emitting = true
 
 
-## (P8-J) 성공 말풍선: [얼굴] [이름 / 말] [★] — 얼굴 = 보코 그림 또는 그 NPC(힌트 카드와 같은 NpcBadge — 색만으로 알리지 않게 이름이 함께)
+## (P8-J) 성공 말풍선: [얼굴] [이름 / 말] [★] — 얼굴 = 보코 또는 그 NPC의 3D 초상(힌트 카드와 같은 NpcBadge — 색만으로 알리지 않게 이름이 함께)
 func _build_success_bubble() -> void:
 	success_bubble = PanelContainer.new()
 	success_bubble.name = "SuccessBubble"
@@ -1461,12 +1677,10 @@ func _build_success_bubble() -> void:
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	success_bubble.add_child(row)
-	_success_face = _icon_rect("face", 88)
+	_success_face = HintCard.NpcBadge.new(88.0)
 	_success_face.name = "Boko"
-	var crop := AtlasTexture.new()                             # 얼굴 그림의 둘레 여백을 잘라 NPC 얼굴 원과 같은 크기로 보이게
-	crop.atlas = _success_face.texture
-	crop.region = Rect2(Vector2(10.0, 12.0), Vector2(76.0, 76.0)) if crop.atlas.get_width() == 96 else Rect2(Vector2.ZERO, crop.atlas.get_size())
-	_success_face.texture = crop
+	_success_face.set_color(LowPolyPalette.BOKO_BODY)
+	_success_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_success_face)
 	_success_badge = HintCard.NpcBadge.new(88.0)
 	_success_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER

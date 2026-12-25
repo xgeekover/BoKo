@@ -1,4 +1,4 @@
-# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.6.7, Phase 8 단계 0 — 릴리스 스모크 표식 = `override.cfg` 하네스(제품 표식 아님) · P8 성능 판정 없음(D-166 · D-164))
+# BoKo PERFORMANCE_PLAN — 성능 목표·측정·검증 계획 (v0.6.9, 그림 다듬기 — draw call 한도를 다시 맞춤(MM-8 · MM-9). 앞 판 v0.6.8 — 낮음 화질을 또렷하게 · 자동 화질(D-194) · v0.6.7, Phase 8 단계 0 — 릴리스 스모크 표식 = `override.cfg` 하네스(제품 표식 아님) · P8 성능 판정 없음(D-166 · D-164))
 
 | 항목 | 내용 |
 |---|---|
@@ -404,7 +404,7 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | 전역 조명·반사 노드 | `VoxelGI`, `LightmapGI`(v1 사용 안 함), `ReflectionProbe` | — |
 | 화면 읽기 | 셰이더의 `hint_screen_texture`·`hint_depth_texture`, UI 흐림용 `BackBufferCopy` | — |
 | 입자 | 한 화면 입자 합계 > 200, `GPUParticles3D`의 충돌·끌개 | `CPUParticles3D`/`GPUParticles3D` 소량(성공 연출 등) |
-| 안티에일리어싱 | — | MSAA: low 끔, medium 2×, high 4× (Compatibility 지원 범위 안에서 — Phase 2 확인) |
+| 안티에일리어싱 | — | MSAA: low 2×(v0.6.8 — 가벼운 낮음은 끔), medium 2×, high 4× (Compatibility 지원 범위 안에서 — Phase 2 확인) |
 
 - SSAO·SSR·SDFGI·볼류메트릭 안개는 Compatibility 렌더러에서 원래 동작하지 않는다(추정 — Godot 렌더러 기능 비교 문서 기준). 그래도 **켜 둔 채 저장하면 안 된다**: 렌더러를 바꾸는 순간 무거워지고, 검사 규칙이 단순해진다.
 - 검사: `tools/development/scene_perf_check.gd`가 `.tscn`/`.tres`의 Environment·CameraAttributes·노드 종류를 읽어 위반 0(TEST_PLAN PB-T03). Core 씬·모듈 씬 모두.
@@ -421,6 +421,8 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 | MM-5 | 색만 다른 인스턴스는 재질을 복제하지 않고 MultiMesh `use_colors`(인스턴스 색) |
 | MM-6 | 팔레트 재질은 리소스 하나를 공유한다. 장면당 고유 재질 수 ≤ 32(제안). **예외(v0.5.5 — Queen D-098)**: 안개를 켠 퍼즐 보드는 조각 MultiMesh에 안개 재질 하나를 더 건다(보드마다 하나 — 노드·MultiMesh·draw call 수 불변, P5-P 12×12 창 측정 `PHASE5_NOTES_P.md` 6절). 안개 없는 보드는 예전 그대로 |
 | MM-7 | 먼 소품은 `visibility_range_end`(품질별 거리 — §6)로 끈다 |
+| MM-8 | **(v0.6.9)** 나눠도 이득이 없는 것은 나누지 않는다: 삼각형 합 3,000 아래의 흩뿌림은 덩어리로 쪼개지 않고(밀도로 솎지도 않는다), 스스로 움직이지 않는 먼 꾸밈(곁섬 + 그 위 나무 · 먼 섬의 나무)은 `PropScatter.fuse`로 메시 하나로 굳히고, 늘 있는 소품의 접지 그림자는 섬에 메시 하나로 모은다(`HubDecor` ContactShadows — 허브 변화로 숨는 소품만 제 것을 가진다) |
+| MM-9 | **(v0.6.9)** 2D도 센다(§5.1은 화면 전체 부름): 직접 그리는 그림은 같은 글자 텍스처끼리 이어서 그리고(BrandLogo — 테두리를 몰아서, 속을 몰아서), 작은 다각형은 `CanvasBatch`로 묶는다 |
 
 ### 5.7 인터프리터·시뮬레이션 프레임 예산 (REQ-EXEC-020, CODING_ENGINE §6.7·§7.1)
 
@@ -507,22 +509,24 @@ run_bench.ps1 -Build <dir> -Bench <id> -Rep <n> -Out <dir>  # Windows
 
 ## 6. 품질 설정 값 (`settings.display.quality` — DATA_MODEL §12.4 "값은 PERFORMANCE_PLAN")
 
-| 항목 | `low` (첫 실행 기본, F-9) | `medium` (RD-NORMAL 권장) | `high` |
+| 항목 | `low` | `medium` (RD-NORMAL 권장) | `high` |
 |---|---|---|---|
 | 실시간 그림자 | 끔 + 발밑 원형 그림자(SH-4) | Directional 1개, 30 m(퍼즐 = 카메라 맞춤 거리 — §5.4 SH-3), 2048 | PSSM 2분할, 50 m(퍼즐 = 같은 규칙), 4096 |
-| 3D MSAA | 끔 | 2× | 4× |
-| 퍼즐 SubViewport `render_scale`(ADR-0020) | 0.75 | 1.0 | 1.0 |
-| 퍼즐 SubViewport **물리 픽셀 상한**(§5.10 SV-1 — 넘으면 같은 비율로 축소, 수정 라운드 2) | 1.0 MP | 2.1 MP | 3.7 MP |
+| 3D MSAA | 2×(v0.6.8 — 전에는 끔) | 2× | 4× |
+| 퍼즐 SubViewport `render_scale`(ADR-0020) | 1.0(v0.6.8 — 전에는 0.75) | 1.0 | 1.0 |
+| 퍼즐 SubViewport **물리 픽셀 상한**(§5.10 SV-1 — 넘으면 같은 비율로 축소, 수정 라운드 2) | 1.6 MP(v0.6.8 — 전에는 1.0) | 2.1 MP | 3.7 MP |
 | 퍼즐 SubViewport **편집 중 갱신**(§5.10 SV-2 — 실행 중은 언제나 매 프레임, 모달 아래·트리 일시정지 중은 멈춤) | 30 Hz | 30 Hz | 매 프레임 |
-| 허브·메뉴 3D 해상도 배율(`Viewport.scaling_3d_scale`) | 0.75 | 1.0 | 1.0 |
-| 허브 소품 밀도(MultiMesh `visible_instance_count` 비율) | 60 % | 100 % | 100 % |
+| 허브·메뉴 3D 해상도 배율(`Viewport.scaling_3d_scale`) | 1.0(v0.6.8 — 전에는 0.75) | 1.0 | 1.0 |
+| 허브 소품 밀도(MultiMesh `visible_instance_count` 비율) | 75 %(v0.6.8 — 전에는 60 %) | 100 % | 100 % |
 | 소품 보이는 거리(`visibility_range_end`) | 40 m | 60 m | 80 m |
 | glow | 끔 | 끔 | 켬(약하게) — **퍼즐 SubViewport는 품질과 상관없이 끔**(v0.5.2 — Queen D-058 Q-C1: P3-C 실측 high에서 퍼즐 화소 80.6 %가 순백, 같은 장면 glow 끔 = 0 %. 원인은 Compatibility SubViewport의 glow 합성으로 추정 — 더 파지 않음. 허브·메뉴(루트 뷰포트)는 그대로) |
 | 입자 양 | 50 % | 100 % | 100 % |
 | 프레임 제한 | vsync 켬 + `max_fps` 60 | 〃 | 〃 |
 | UI | 품질과 무관(글자 선명도 유지 — UI는 언제나 물리 해상도) | 〃 | 〃 |
 
-- 기본값이 `low`인 이유: 첫 실행에서 저사양 PC가 버벅이면 아이가 바로 지친다. 일반 PC 사용자는 설정(보호자 공간)에서 올린다. **자동 품질 감지**(첫 실행에서 몇 초 측정해 권장값 제안)는 v1 범위 밖 제안(U-PP-06).
+- **v0.6.8 — 첫 실행 기본 = 자동(D-194, U-PP-06을 앞당김)**: `display.quality_auto`(기본 참)면 `QualityAdvisor`가 그래픽 칩 이름으로 시작 화질을 고른다 — Apple · 새 외장 그래픽 = `high` · 그 밖 외장과 새 내장(Iris Xe · Radeon Graphics) = `medium` · Intel HD/UHD와 모르는 칩 = `low`. 고른 뒤 느리면 `QualityGuard`가 내린다: 3초 동안의 틀 시간 가운데값 > 26 ms가 두 번 잇따르면 한 단계(높음 → 보통 → 낮음 → **가벼운 낮음** = MSAA 끔 · 퍼즐 배율 0.75와 1.0 MP · 소품 60 %). 다시 올리지 않고 저장하지 않는다. 직접 고른 보통 · 높음은 건드리지 않는다.
+- **v0.6.8 — `low`를 또렷하게 한 근거**: 저사양 기준 PC(Intel UHD 620, Core 0.3.2의 그림)에서 허브 여유 틀 p50은 배율 0.75 = 7.0 ms · 1.0 = 4.6 ms로 줄여 그리는 쪽이 더 느렸고(M4도 같은 방향), `medium`(MSAA 2× · 그림자 · 배율 1.0)의 GPU p95가 허브 12.1 · 최악 퍼즐 14.8 ms로 예산 25 ms 안이었다(`docs/release/perf/data/2026-12-20_RD-LOW-01_P7`의 pt06). 새 `low`는 그 `medium`보다 가볍다(그림자 없음). **다만 0.5.0의 늘어난 그림으로 저사양 PC에서 다시 재지는 않았다** — 판정 불가로 적는다.
+- (v0.6.7까지) 기본값이 `low`였던 이유: 첫 실행에서 저사양 PC가 버벅이면 아이가 바로 지친다. 일반 PC 사용자는 설정(보호자 공간)에서 올린다. **자동 품질 감지**(첫 실행에서 몇 초 측정해 권장값 제안)는 v1 범위 밖 제안(U-PP-06).
 - `Viewport.scaling_3d_scale`·MSAA가 Compatibility 렌더러에서 기대대로 동작하는지는 미확인 → Phase 2 첫 주에 확인하고, 안 되면 이 표의 해당 칸을 지운다(U-PP-07). **v0.5 P2 실측(M4 — `docs/release/perf/P2_M4_2026-11-30.md`, P2-D N-D17)**: 둘 다 값이 적용된다(결과 `settings.quality_applied`) — 칸을 지우지 않는다. 다만 여유 측정 허브 1920 low에서 배율 1.0 830 FPS · **0.75(low 값) 378** · 0.5 407로 0.75가 더 느렸다(Compatibility의 배율 < 1은 중간 렌더 타깃 + 확대 복사를 더한다고 추정 — M4에서는 `gpu_bound_sweep` 판단 불가). Queen Q-D3: **Windows 기준 기기 측정 뒤 low의 `scaling_3d_scale`을 정한다 — 그때까지 0.75 유지**. 그림자를 켜는 품질의 화면 바램은 §5.4 "Compatibility 렌더러의 그림자 광원 합성"으로 고쳤다(Queen Q-D1 → 수정 라운드 V-1).
 - **적용 범위(v0.5 — P2-C N-C07)**: `QualityPresets.apply(quality, content_root, viewport)`가 이 표의 3D 칸(MSAA·`scaling_3d_scale`·그림자·소품 밀도·보이는 거리·glow·입자 양·발밑 그림자)을 그룹(§5.4)으로 적용한다. 프레임 제한(vsync·`max_fps`)은 품질과 무관하게 설정 서비스 몫이고, 퍼즐 SubViewport 칸(`render_scale`·픽셀 상한·편집 중 Hz)은 표 값만(`values()`) — 적용은 P3(PB-T10).
 - 판정 설정: RD-LOW는 `low`, RD-NORMAL은 `medium`에서 §1.1 기준을 판정한다. 다른 품질 값은 참고로 기록한다.
@@ -888,6 +892,8 @@ UI_UX_SPEC §4.5 표 + 확장. 검사 종류: **G** = 기하 검사(UX-A03 잘�
 | 2026-12-21 | 0.6.5 | **Phase 7 단계 6 — 측정 문서 정리**(D-155 — 배정 P7-P, 메모 `docs/phase-reports/PHASE7_NOTES_P.md`, 반박 검토 R-α M4 · L, **지표 정의 · 예산 값 · 반복 수 · 판정 기준 불변**): D-149 · D-154로 하지 않기로 한 약속(RD-LOW 2차 세션 · Windows `soak` · `compat`)을 §2.4 · §4.1 · §8 PT-05 · §10.1 P7 · §12.1 U-PP-01에 "D-149/D-154로 하지 않음 — 영향"으로 표시(문장은 지우지 않음) · §3.1 MC-2 무효의 도구 몫(`pt04` 부하 통제 실패 실행 무효 — `judge_perf.py` P7-P) · §3.1 **알려진 한계** Windows 검사점 `tasklist`(v1.1 — 다음 저사양 측정 전에 고침, D-154) · §8 `pt04` 행 무효 문구. `tests/performance/budgets.json` 심각도는 바꾸지 않음(확정 제안만 — P 메모 4절) | P7-P(Queen 배정) |
 | 2026-12-21 | 0.6.6 | **Phase 7 단계 6 후속 — 예산 확정**(Queen D-157 Q-P-5 · REQ-PERF-015 — 배정 P7-P, 메모 `docs/phase-reports/PHASE7_NOTES_P.md` 9절, **지표 정의 · 예산 값 · PT 판정 기준 불변**): §5.8 확정 표(16행 — 행마다 근거 파일 · 확정 값 · 심각도 · 변경 이력) — 저사양 기준선에서 달성한 10행(전환 세 · `module_discover_ms` · 냉시작 부팅 · 비디오 메모리 · `cpu_script` · `cpu_render` · `gpu_render` · `proc_cpu_pct_norm`) 경고 → **실패**, 미달 5행(온시작 부팅 — BUG-0102 · 끊김 둘 · 모달 — BUG-0097 · 0098 · 0099 · RSS 설계 상한)과 보류 1행(`vm_sim`)은 경고 그대로(P7 게이트 이름 지정 승인 목록). §1.3 예산 문단 확정 줄. §8 머리 "예산 대조" — 확정 예산은 PT 판정 밖 따로 대조(`BUDGET_CHECK` · `budget_check`, 기준 기기 등급만 — 옛 문구 "fail 항목만 판정에 든다"를 D-157대로 바꿈). `budgets.json` `transitions_severity` 새 표 · `runtime_budgets` 7행 `severity: fail` · `judge_perf.py` 확정 예산 대조(같은 커밋) |
 | 2026-12-22 | 0.6.7 | **Phase 8 단계 0 — 릴리스 스모크 표식 · P8 성능 판정 없음**(Queen D-166 결정 2 · 사용자 D-164 · D-165 — 배정 P8-S, 메모 `docs/phase-reports/PHASE8_NOTES_S.md`): T-2 행 — 제품 `--perf-marks` 릴리스 표식은 만들지 않음(Core 변경 · 판 동결) · 릴리스 스모크는 `override.cfg` 하네스가 로그 파일을 읽음 / §2.2 릴리스 빌드 행 — 5 % 대조 판정 안 함 · 맥 부팅 · RSS는 M4 참고만 / §10.1 P8 행 — P8 성능 판정 없음(P7 행 D-164 그대로) · Windows · Linux PT-04 축약 안 함 / U-PP-14 — P8에서 재지 않음. 지표 정의 · 예산 값 · 반복 수 · 판정 기준 불변 | P8-S(Queen 배정) |
+| 2026-12-25 | 0.6.8 | **그림 다듬기 — 자동 화질 · 낮음을 또렷하게**(Queen D-194): §6 `low` 칸 다섯(MSAA 2× · 퍼즐 배율 1.0 · 상한 1.6 MP · 허브 배율 1.0 · 소품 75 %) · 첫 실행 기본 = 자동(QualityAdvisor · QualityGuard) · 가벼운 낮음. 지표 · 예산 · 판정 규칙은 그대로. 저사양 PC 재측정 없음 = 판정 불가 |
+| 2026-12-25 | 0.6.9 | **그림 다듬기 — draw call 한도 되찾음**: 새 그림을 재 보니 §5.1 화질 낮음의 한도를 셋이 넘었다(메뉴 265 > 80 · 공장섬 166 · 숲섬 153 > 150, 높음 허브 319 > 300). MM-8 · MM-9로 줄임 → 메뉴 82(개발 빌드 — 출시판에 없는 단추 둘을 빼면 78) · 월드맵 95 · 허브 96 ~ 146, 높음 허브 207 ~ 293(M4, 창 없이, 광장에 선 카메라). 예산 값은 그대로. 지키는 시험 `test_the_island_and_its_decor_stay_within_the_draw_budget` |
 
 ---
 

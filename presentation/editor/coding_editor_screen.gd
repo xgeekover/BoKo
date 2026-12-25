@@ -94,6 +94,7 @@ var _controller: ExecutionController = null
 var _debugger: ExecutionDebugger = null
 var _layout: Dictionary = {}
 var _background: ColorRect = null
+var _bands: Bands = null
 var _reduce_motion: bool = false
 var _state: ExecutionController.State = ExecutionController.State.IDLE
 var _stepping_busy: bool = false
@@ -174,6 +175,7 @@ func _notification(what: int) -> void:
 		if is_inside_tree():
 			apply_layout()
 	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE) and _background != null:
+		_bands.queue_redraw()
 		_background.color = BlockView.pal(self, &"sky_bottom")     # (P6-ED 1b CR-AX-4) 바탕 = 색 묶음(고대비 = 흰색 — 오버레이 모서리와 같은 색)
 
 
@@ -225,6 +227,8 @@ func apply_layout() -> void:
 	var mode: String = _layout["mode"]
 	_background.position = Vector2.ZERO
 	_background.size = size
+	_bands.size = size
+	_bands.queue_redraw()
 	top_bar.position = Vector2.ZERO
 	top_bar.apply_layout(mode, size.x)
 	var bar_rect: Rect2 = _layout["control_bar"]
@@ -346,6 +350,28 @@ func _in_step_mode() -> bool:
 
 # ------------------------------------------------------------------ 내부: 조립
 
+## (그림 다듬기 — D-193) 위 막대 · 제어 바 바탕 띠: 위 = 따뜻한 종이, 아래 = 한 단계 진한 하늘 — 단추가 놓인 자리가 가운데 작업 칸과 갈린다.
+## 가운데 바탕(sky.bottom)은 그대로 둔다(보드 액자 모서리 색과 같아야 한다). 고대비 = 흰 띠 + 검정 줄
+class Bands:
+	extends Control
+	var screen: CodingEditorScreen = null
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if screen == null or screen._layout.is_empty():
+			return
+		var hc: bool = BlockView.is_high_contrast(self)
+		var px: float = float(UiTokens.HC_BORDER) if hc else 2.0
+		var top: Rect2 = screen._layout["top_bar"]
+		var bar: Rect2 = screen._layout["control_bar"]
+		draw_rect(top, BlockView.pal(self, &"paper_warm"))
+		draw_rect(Rect2(0.0, top.end.y - px, top.size.x, px), BlockView.pal(self, &"border"))
+		draw_rect(bar, UiTokens.HC_PAPER if hc else UiTokens.BAR_BG)
+		draw_rect(Rect2(0.0, bar.position.y, bar.size.x, px), BlockView.pal(self, &"border"))
+
+
 func _build() -> void:
 	if top_bar != null:
 		return
@@ -356,6 +382,10 @@ func _build() -> void:
 	_background.color = UiTokens.SKY_BOTTOM
 	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_background)
+	_bands = Bands.new()
+	_bands.name = "Bands"
+	_bands.screen = self
+	add_child(_bands)
 	board_frame = BoardFrame.new()
 	add_child(board_frame)
 	editor = _make_editor()
@@ -487,7 +517,7 @@ func _load_stage() -> void:
 	_update_program_empty()
 
 
-## (P5-I0 — Queen D-098 Q-C3-2 ① · UI_UX_SPEC §6.17) 스테이지 정의의 연결 — 엔티티 params.links(스위치가 보냄)마다 {from_id, from_cell, to_id, to_cell}.
+## (P5-I0 — Queen D-098 Q-C3-2 ① · UI_UX_SPEC §6.17) 스테이지 정의의 연결 — 엔티티 params.links(스위치가 보냄)마다 {from_id, from_cell, to_id, to_cell, to_type}.
 ## 받는 쪽이 보드에 없는 연결은 뺀다(검증기 STAGE_BAD_LINK가 막는 꼴 — 화면은 오류를 내지 않는다). 순서 = entities 순서 · links 순서
 static func link_marks_of(stage: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -495,8 +525,10 @@ static func link_marks_of(stage: Dictionary) -> Array[Dictionary]:
 	if not (ents is Array):
 		return out
 	var cells: Dictionary = {}
+	var types: Dictionary = {}
 	for e: Variant in ents:
 		if e is Dictionary:
+			types[String((e as Dictionary).get("id", ""))] = String((e as Dictionary).get("type", ""))
 			var c: Variant = MsgCodec.cell_from_json((e as Dictionary).get("cell", null))
 			if c is Vector2i:
 				cells[String((e as Dictionary).get("id", ""))] = c
@@ -512,7 +544,7 @@ static func link_marks_of(stage: Dictionary) -> Array[Dictionary]:
 		for target: Variant in ((params as Dictionary)["links"] as Array):
 			var to_id: String = String(target)
 			if cells.has(to_id):
-				out.append({"from_id": from_id, "from_cell": cells[from_id], "to_id": to_id, "to_cell": cells[to_id]})
+				out.append({"from_id": from_id, "from_cell": cells[from_id], "to_id": to_id, "to_cell": cells[to_id], "to_type": types[to_id]})
 	return out
 
 
@@ -880,6 +912,7 @@ func _after_terminal_failure() -> void:
 	if npc == null or _hints.is_empty():
 		return
 	var overlay: BoardOverlay = board_frame.get_overlay()
+	overlay.set_together_npc(npc)
 	if _together_on:
 		if _hint_level >= _hints.size():
 			overlay.show_together_last(npc.name_key, _npc_color(npc))
@@ -901,6 +934,7 @@ func _on_together_accepted() -> void:
 	_together_on = true
 	_together_offered = true
 	var overlay: BoardOverlay = board_frame.get_overlay()
+	overlay.set_together_npc(npc)
 	overlay.set_hint_presenter(npc.name_key, _npc_color(npc))
 	overlay.set_together_active(true)
 	_on_hint()
@@ -1177,7 +1211,7 @@ func show_success_line() -> void:
 	if npc == null:
 		overlay.show_success(line)
 	else:
-		overlay.show_success(line, npc.name_key, _npc_color(npc))
+		overlay.show_success(line, npc.name_key, _npc_color(npc), npc)
 
 
 ## 성공 말을 하는 이(§6.11 "보코/NPC"): 그 스테이지 미션을 준 NPC. null = 보코 — 미션이 없거나, 말 속에 그 NPC 이름이 나올 때("바우가 엄지척" — 바우가
@@ -1300,6 +1334,7 @@ func request_reward(generation: int = -1) -> void:
 		modal = &"studio_name" if _services.studio != null and _services.studio.play_mode == StudioService.PROVE else &"studio_result"
 	overlay_requested.emit(modal, args)
 	if _ui != null and _ui.has_screen(modal):
+		board_frame.get_overlay().dismiss_success()                     # 카드 뒤에 반쯤 가린 말이 남지 않게(§6.11-3)
 		_ui.open_modal(modal, args)
 
 
@@ -1652,7 +1687,7 @@ func _open_new_block_card(block_ids: PackedStringArray) -> void:
 func _on_new_block_closed(ids: PackedStringArray) -> void:
 	var from: Dictionary = new_block_card.preview_rects() if is_instance_valid(new_block_card) else {}
 	new_block_card = null
-	editor.welcome_blocks(ids, from, _reduce_motion)     # (P6-ED N-ED-07) "NEW" 리본 · 팔레트로 날아가기(움직임 줄이기 = 리본만)
+	editor.welcome_blocks(ids, from, _reduce_motion)     # (P6-ED N-ED-07) "새것" 별 · 팔레트로 날아가기(움직임 줄이기 = 별만)
 	_update_shortcuts()
 	start_tutorial()
 	_keep_focus(editor.palette_view)                     # (RB-01) 카드 「알았어!」에 있던 초점이 사라졌으면(튜토리얼이 초점을 주지 않았으면) 팔레트로

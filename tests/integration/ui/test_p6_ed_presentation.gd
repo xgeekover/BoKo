@@ -1,8 +1,8 @@
 extends GdUnitTestSuite
 ## (P6-ED 단계 1a — 계획 ID 없음) 새 블록 카드 연출 자리 · 🔊 끼우기 자리 · 다시 보여 주기 API를 **실제 셸 퍼즐 화면 + 실제 W1 모듈 + 실제 입력**으로 본다.
 ##   ⑥ 새 블록 카드(N-ED-07): 블록마다 그림 자리(Demo) — 그림 제공자(AR 몫, 여기서는 시험 대역 Callable)가 준 그림이 그 자리에 · 움직임 줄이기 값이 제공자에게
-##      간다 · 제공자가 없으면 자리는 숨고 카드는 예전 그대로. 「알았어!」 → 팔레트의 그 블록 타일에 "NEW" 리본 · 움직임 있으면 날아가는 그림(400 ms — 카드
-##      블록 자리에서 타일 자리로) · 움직임 줄이기면 날지 않음 · 그 블록을 처음 넣으면 리본이 사라짐(다른 새 블록 리본은 그대로).
+##      간다 · 제공자가 없으면 자리는 숨고 카드는 예전 그대로. 「알았어!」 → 팔레트의 그 블록 타일에 "새것" 별 · 움직임 있으면 날아가는 그림(400 ms — 카드
+##      블록 자리에서 타일 자리로) · 움직임 줄이기면 날지 않음 · 그 블록을 처음 넣으면 별이 사라짐(다른 새 블록 별은 그대로).
 ##   ⑦ 🔊 자리(N-ED-08 · 1b CR-AX-2): 미션 패널 · 힌트 카드 · 실패 패널마다 SpeakSlot — AX SpeakButton이 끼워져 있고 음성 포트가 없으면(셸 기본 — 조립은
 ##      I0) 단추·자리 숨김 · 읽을 문장 = 그 패널에 **지금 그려진** 번역 문장 · (따로 만든 자리에 대역 단추를 끼우면) 단추가 보일 때만 자리가 보임.
 ##      단추가 보일 때의 읽기·키보드는 test_p6_ed_1b.gd.
@@ -139,7 +139,7 @@ static func _slot_in(n: Node) -> SpeakSlot:
 # ------------------------------------------------------------------ ⑥ 새 블록 카드 연출 자리
 
 ## W1 s02(새 블록 = 왼쪽·오른쪽 돌기 둘): 그림 제공자가 있으면 블록마다 Demo 자리에 그 그림(보임 · 카드 안) · 제공자는 움직임 줄이기 값을 받음 →
-## 「알았어!」(Enter) → 두 타일에 "NEW" 리본(번역 글) · 날아가는 그림 둘이 타일 쪽으로 · 400 ms 뒤 사라짐 → 왼쪽 돌기를 넣으면 그 리본만 사라짐
+## 「알았어!」(Enter) → 두 타일에 "새것" 별(툴팁 = 번역 글) · 날아가는 그림 둘이 타일 쪽으로 · 400 ms 뒤 사라짐 → 왼쪽 돌기를 넣으면 그 별만 사라짐
 func test_new_block_card_demo_slot_ribbon_and_fly() -> void:
 	NewBlockCard.demo_provider = _demo
 	assert_bool(await _enter(S02, _all_blocks_but(["turn_left", "turn_right"]))).override_failure_message("puzzle did not open").is_true()
@@ -161,11 +161,11 @@ func test_new_block_card_demo_slot_ribbon_and_fly() -> void:
 	var pv: PaletteView = _screen.editor.palette_view
 	assert_array(Array(pv.fresh_ids())).contains_exactly_in_any_order(["turn_left", "turn_right"])
 	var tile_l: BlockView.Part = _screen.editor.palette_tile(&"turn_left") as BlockView.Part
-	var rib: Control = tile_l.get_node_or_null(^"NewRibbon") as Control
-	assert_object(rib).override_failure_message("no NEW ribbon on the turn_left tile").is_not_null()
-	var rib_label: Label = rib.find_child("*", true, false) as Label
-	assert_str(rib_label.atr(rib_label.text)).is_equal(TranslationServer.translate("core.editor.new_block.ribbon"))
-	assert_bool(tile_l.get_global_rect().encloses(rib.get_global_rect())).override_failure_message("ribbon %s outside tile %s" % [rib.get_global_rect(), tile_l.get_global_rect()]).is_true()
+	# (D-193 검토) 글자 띠가 블록 이름을 가려 작은 별로 바뀌었다 — 글 "새것"은 타일의 툴팁 앞에
+	var star: Control = tile_l.get_node_or_null(^"NewStar") as Control
+	assert_object(star).override_failure_message("no new-block star on the turn_left tile").is_not_null()
+	assert_str(tile_l.tooltip_text).starts_with(TranslationServer.translate("core.editor.new_block.ribbon"))
+	assert_bool(tile_l.get_global_rect().encloses(star.get_global_rect())).override_failure_message("star %s outside tile %s" % [star.get_global_rect(), tile_l.get_global_rect()]).is_true()
 	var ghosts: Array[Control] = _screen.editor.fly_ghosts()
 	assert_int(ghosts.size()).override_failure_message("no fly-in ghosts").is_equal(2)
 	var g0: Control = ghosts[0]
@@ -173,14 +173,14 @@ func test_new_block_card_demo_slot_ribbon_and_fly() -> void:
 	assert_bool(start.intersects((from["turn_left"] as Rect2).grow(48.0)) or start.intersects((from["turn_right"] as Rect2).grow(48.0))) \
 			.override_failure_message("ghost starts at %s, card blocks %s" % [start, from]).is_true()
 	assert_bool(await _wait(func() -> bool: return _screen.editor.fly_ghosts().is_empty())).override_failure_message("ghosts never landed").is_true()
-	# 처음 넣기 = 그 리본만 사라짐
+	# 처음 넣기 = 그 별만 사라짐
 	await _click(_screen.editor.palette_tile(&"turn_left"))
 	assert_array(Array(pv.fresh_ids())).is_equal(["turn_right"])
-	assert_object((_screen.editor.palette_tile(&"turn_left") as Control).get_node_or_null(^"NewRibbon")).is_null()
-	assert_object((_screen.editor.palette_tile(&"turn_right") as Control).get_node_or_null(^"NewRibbon")).is_not_null()
+	assert_object((_screen.editor.palette_tile(&"turn_left") as Control).get_node_or_null(^"NewStar")).is_null()
+	assert_object((_screen.editor.palette_tile(&"turn_right") as Control).get_node_or_null(^"NewStar")).is_not_null()
 
 
-## 움직임 줄이기: 제공자에게 true · 날아가는 그림 없음 · 리본은 그대로 · 그림이 없으면(제공자가 null) Demo 자리는 숨음(1b — 대역 없으면 AR 그림:
+## 움직임 줄이기: 제공자에게 true · 날아가는 그림 없음 · 별은 그대로 · 그림이 없으면(제공자가 null) Demo 자리는 숨음(1b — 대역 없으면 AR 그림:
 ## test_p6_ed_1b.gd)
 func test_new_block_card_respects_reduce_motion_and_hides_empty_slot() -> void:
 	NewBlockCard.demo_provider = _demo

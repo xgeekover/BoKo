@@ -818,6 +818,7 @@ extends RefCounted
 @abstract func get_user_args() -> PackedStringArray     # 명령줄 "--" 뒤 인수
 @abstract func apply_display(window_mode: StringName, vsync: bool, max_fps: int) -> void
 @abstract func get_user_data_dir_display() -> String    # 보호자 안내용(저장 위치 표시 — 글자만, 링크·파일 관리자 열기 없음)
+func get_refresh_rate() -> float: ...                    # (Core 0.5.0 — D-194) 모니터 주사율(Hz), 모르면 0
 @abstract func get_screen_scale() -> float              # HiDPI 배율(macOS Retina 2.0 등, 그 밖 1.0) — UI 배율 보정 판단용(ADR-0025, U-AR-16). v0.4
 @abstract func get_memory_usage_bytes() -> int          # 성능 표시(원문 §10 CPU/GPU 모니터링 보조)
 @abstract func request_quit(exit_code: int) -> void
@@ -2425,6 +2426,7 @@ func follow(target: Node3D, preset_id: StringName = &"follow_default") -> void: 
 func frame_board(preset_id: StringName, board_size: Vector2i) -> void: ...
 func rotate_board(quarter_turns: int) -> void: ...      # gameplay.allow_camera_rotate일 때만 버튼이 부른다
 func frame_two_shot(a: Node3D, b: Node3D, duration_sec: float) -> void: ...
+func set_shot_band(band: Vector2) -> void: ...         # (Core 0.5.0) 투샷이 쓸 세로 띠(화면 높이 비율: 위 끝 · 대화 상자의 위 변) — 대화 중에 바뀌면 다시 맞춘다
 func move_to(position: Vector3, look_at: Vector3, duration_sec: float) -> void: ...   # CutsceneFacade.move_camera_to의 구현
 func set_mode(mode: Mode, blend_sec: float = 0.4) -> void: ...
 func get_camera() -> Camera3D: ...
@@ -3550,7 +3552,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | Autoload | `App` 하나 | D-029 | PS-T06 |
 | 최소 창 크기 | 1280×720 — Godot 4.7.2 ProjectSettings에는 최소 창 크기 항목이 없어(`--doctool` 확인) `App._ready()`가 `get_window().min_size`로 적용한다(I/O 없음 — §4.1, v0.9 P1-A 실측) | D-017 | 창 모드 확인(W1) |
 | 입력 | 액션 목록 = ADR-0026 표, 게임패드 이벤트 0 | ADR-0026 결정 7 | PS-T(추가 요청) |
-| 3D 물리 층 이름(v0.9.4 — Queen Q-B2, P2-D) | `[layer_names]` `3d_physics/layer_1..4` = `World` · `Player` · `NPC` · `Interact` — 편집기 표시용(동작 무관). 값은 `PlayerTuning.LAYER_WORLD`·`LAYER_PLAYER`·`LAYER_NPC`·`LAYER_INTERACT`(1·2·3·4)와 같다 | P2-B Q-B2 | `tests/unit/presentation/audio/test_audio_manager.gd`(ID 없는 대조 — 층 이름 = 상수) |
+| 3D 물리 층 이름(v0.9.4 — Queen Q-B2, P2-D) | `[layer_names]` `3d_physics/layer_1..4` = `World` · `Player` · `NPC` · `Interact`, `layer_5` = `Boundary`(섬 가장자리), `layer_6` = `Camera`(Core 0.5.0 — 카메라만 막는 것) — 편집기 표시용(동작 무관). 값은 `PlayerTuning.LAYER_WORLD`·`LAYER_PLAYER`·`LAYER_NPC`·`LAYER_INTERACT`·`LAYER_BOUNDARY`·`LAYER_CAMERA`(1 ~ 6)와 같다 | P2-B Q-B2 | `tests/unit/presentation/audio/test_audio_manager.gd`(ID 없는 대조 — 층 이름 = 상수) |
 | 가칭 폐기 | 코드·데이터·빌드 메타데이터·문서에서 `genesis`(대소문자 무시) 0건 — 허용 = `docs/_shared/ORIGINAL_SPEC.md`·`docs/PRD.md`의 폐기 안내 | REQ-BRAND-002 | `tools/ci/check_brand.sh`(`grep -ri genesis`, 허용 목록 제외) — TEST_PLAN 케이스 추가 요청 |
 | 외부 서비스 | `addons/`에는 테스트 프레임워크만. 새 외부 의존(애드온·라이브러리·SDK)은 ADR로만, 네트워크·텔레메트리·광고·결제 SDK 0 | REQ-PLAT-012, REQ-SAFE-901·902, D-023 | PS-T08(대장), 리뷰 |
 

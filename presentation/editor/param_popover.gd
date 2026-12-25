@@ -104,7 +104,7 @@ func _init() -> void:
 func _step_button(t: String, delta: int, side_px: float, icon: String = "") -> BlockView.Part:
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = "Step" + str(delta)
-	b.use_tokens(&"paper", &"disabled_bg")
+	b.use_tokens(&"paper", &"line")
 	b.min_size = Vector2(side_px, side_px)
 	b.set_pad(8.0, 4.0, 8.0, 10.0)
 	b.payload = delta

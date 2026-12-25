@@ -4,13 +4,29 @@ extends Node3D
 ## 말풍선 자리(BubbleAnchor — HUD가 화면 위치로 바꿔 쓴다, P4) · 리그 자리(RigSocket — NPC 리그도 **주입**, 구체 클래스를 모른다).
 ## 상호작용 응답: 말 건 쪽으로 돌아보고(부드럽게) 리그 `interact` → interacted(npc_id). 대사·미션은 허브(P4 MissionService).
 ## 리그가 없으면 자리 표시 몸을 보인다. 가까이 와서 대상으로 골라지면 머리 위 표시(FocusCue)가 켜진다.
+## (그래픽 점검 0.5.0) 임무 표시(set_mark — WF-04 `!` 새 임무 · `?` 하는 중 · `…` 이야기만)는 **꼬리가 머리를 가리키는 말풍선 그림**이다: 전에는 키와 상관없이
+## 2.2 m에 뜬 글자라 누구 것인지 알 수 없었고 `…`는 까만 고리 셋으로 보였다. `!` · `?`는 멀어지면 조금씩 커져 멀리서도 찾고, `…`는 작고 옅게 — 가까이
+## 있을 때만. 골라진 친구의 `!` · `?`는 노란 화살표를 대신하고(말하기 말풍선은 그 위), 대화하는 동안은 숨는다.
 
 signal interacted(npc_id: StringName)
 
 const BODY_RADIUS: float = 0.35     # 자리 표시 몸(리그 없음)의 반지름 = 그때 충돌 반지름
 const BODY_HEIGHT: float = 1.3      # 충돌 원기둥 높이(보코가 점프해 올라서지 못하게 — 리그 모양과 무관)
 const MIN_BODY_RADIUS: float = 0.2  # 리그가 아주 가늘어도 이보다 작게 두지 않는다
-const BUBBLE_HEIGHT: float = 1.9
+const BUBBLE_HEIGHT: float = 1.9           # 훅 말풍선의 높이
+const CUE_GAP: float = 0.24                # 머리 꼭대기에서 노란 화살표 가운데까지
+const CUE_SIZE: float = 0.28
+## 임무 표시: 값(MissionService.npc_indicator) → [그림, 키(m), 진하기]
+const MARKS: Dictionary = {
+	&"new": ["res://assets/ui/icons/ui/mark_new.svg", 0.62, 1.0],
+	&"in_progress": ["res://assets/ui/icons/ui/mark_progress.svg", 0.62, 1.0],
+	&"done": ["res://assets/ui/icons/ui/mark_chat.svg", 0.42, 0.85],
+}
+const MARK_GAP: float = 0.10               # 머리 꼭대기에서 꼬리 끝까지
+const MARK_NEAR: float = 9.0               # 이 거리(m)까지는 제 크기 — 더 멀면 그만큼 키운다(화면에서 작아지지 않게)
+const MARK_GROW_MAX: float = 2.4
+const MARK_BOB: float = 0.035              # 새 임무 표시가 살짝 오르내리는 폭(m)
+const CHAT_RANGE: Vector2 = Vector2(9.0, 13.0)     # `…`가 또렷 → 사라지는 카메라 거리(m)
 const TURN_RATE: float = 8.0       # 1/s — 돌아보기 감쇠
 
 @export var npc_id: StringName = &""
@@ -22,6 +38,11 @@ var _placeholder: Node3D = null
 var _interactable: Interactable = null
 var _bubble: Marker3D = null
 var _cue: MeshInstance3D = null
+var _mark: Sprite3D = null
+var _mark_value: StringName = &""
+var _mark_hidden: bool = false
+var _mark_time: float = 0.0
+var _reduce: bool = false
 var _face_yaw: float = 0.0
 var _facing_active: bool = false
 
@@ -50,7 +71,7 @@ func _init() -> void:
 	add_child(_interactable)
 	_bubble = Marker3D.new()
 	_bubble.name = "BubbleAnchor"
-	_bubble.position = Vector3(0.0, BUBBLE_HEIGHT, 0.0)
+	_bubble.position = Vector3(0.0, BODY_HEIGHT + CUE_GAP, 0.0)
 	add_child(_bubble)
 	_rig_socket = Node3D.new()
 	_rig_socket.name = "RigSocket"
@@ -60,6 +81,8 @@ func _init() -> void:
 	_cue = _make_cue()
 	_cue.visible = false
 	_bubble.add_child(_cue)
+	_mark = _make_mark()
+	add_child(_mark)
 
 
 func _ready() -> void:
@@ -88,6 +111,7 @@ func set_rig(rig: CharacterRig) -> void:
 		_rig.set_locomotion(0.0)
 	_placeholder.visible = _rig == null
 	_fit_body()
+	_fit_bubble()
 
 
 ## 충돌 반지름(수정 라운드 A-04 — 예전엔 모든 NPC가 0.35 m 캡슐이라 상자 NPC 몸·팔(0.49 m)·거북(0.74 m) 속으로 보코가 들어갔다):
@@ -125,9 +149,96 @@ func get_bubble_anchor() -> Marker3D:
 	return _bubble
 
 
-## 말풍선 자리의 전역 위치(HUD가 camera.unproject_position으로 화면 좌표로)
+## 말풍선 자리의 전역 위치 = 머리 위 노란 화살표(또는 그 자리를 대신한 임무 표시) 바로 위(HUD가 camera.unproject_position으로 화면 좌표로)
 func get_bubble_position() -> Vector3:
-	return _bubble.global_position
+	if _mark.visible and not _cue.visible:
+		return _mark.global_position + Vector3.UP * _mark_height()
+	return _bubble.global_position + Vector3.UP * CUE_SIZE * 0.5
+
+
+## 임무 표시: &"new" · &"in_progress" · &"done" · 그 밖 = 없음
+func set_mark(value: StringName) -> void:
+	_mark_value = value if MARKS.has(value) else &""
+	if _mark_value != &"":
+		var spec: Array = MARKS[_mark_value]
+		_mark.texture = load(String(spec[0])) as Texture2D
+		_mark.pixel_size = float(spec[1]) / float(maxi(_mark.texture.get_height(), 1))
+		_mark.offset = Vector2(0.0, _mark.texture.get_height() * 0.5)          # 원점 = 꼬리 끝
+	_mark_time = 0.0
+	_refresh_mark()
+
+
+func get_mark() -> StringName:
+	return _mark_value
+
+
+## 대화 · 컷신 동안 숨기기(값은 그대로)
+func set_mark_hidden(on: bool) -> void:
+	_mark_hidden = on
+	_refresh_mark()
+
+
+func get_mark_view() -> Sprite3D:
+	return _mark
+
+
+## 움직임 줄이기 — 표시가 오르내리지 않는다
+func set_reduce_motion(on: bool) -> void:
+	_reduce = on
+	_refresh_mark()
+
+
+func _mark_height() -> float:
+	return float((MARKS[_mark_value] as Array)[1]) * _mark.scale.y if _mark_value != &"" else 0.0
+
+
+## 보임 · 크기 · 진하기 · 자리(머리 꼭대기 바로 위)를 지금 카메라 거리로 다시
+func _refresh_mark() -> void:
+	var quiet: bool = _mark_value == &"done"
+	var focused: bool = _interactable.is_focused()
+	var away: float = MARK_NEAR
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null:
+		away = cam.global_position.distance_to(global_position)
+	var ink: float = float((MARKS[_mark_value] as Array)[2]) if _mark_value != &"" else 0.0
+	if quiet:
+		ink *= 1.0 - smoothstep(CHAT_RANGE.x, CHAT_RANGE.y, away)
+	_mark.visible = ink > 0.02 and not _mark_hidden and not (quiet and focused)
+	_mark.modulate.a = ink
+	_mark.scale = Vector3.ONE * (1.0 if quiet else clampf(away / MARK_NEAR, 1.0, MARK_GROW_MAX))
+	var bob: float = 0.0 if _reduce or _mark_value != &"new" else MARK_BOB * (1.0 - cos(_mark_time * 3.0))
+	_mark.position = Vector3(0.0, get_head_top() + MARK_GAP + bob, 0.0)
+	_cue.visible = focused and not _mark.visible
+
+
+## 머리 꼭대기 높이(발 기준 m — 리그가 없으면 자리 표시 몸)
+func get_head_top() -> float:
+	return _bubble.position.y - CUE_GAP
+
+
+## (D-193 검토) 화살표 · 말풍선을 머리 바로 위로 — 친구들 키는 0.8 ~ 1.4 m인데 늘 1.9 m에 떠서 머리와 떨어져 보였다. 쉬는 자세의 보이는 메시로 잰다
+func _fit_bubble() -> void:
+	var top: float = BODY_HEIGHT
+	if _rig != null:
+		top = 0.0
+		for n: Node in _rig.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or mi.is_in_group(QualityPresets.BLOB_SHADOW_GROUP):
+				continue
+			var xf := Transform3D.IDENTITY
+			var shown: bool = true
+			var cur: Node = mi
+			while cur != null and cur != self:
+				if cur is Node3D:
+					shown = shown and (cur as Node3D).visible
+					xf = (cur as Node3D).transform * xf
+				cur = cur.get_parent()
+			if shown:
+				top = maxf(top, (xf * mi.mesh.get_aabb()).end.y)
+		if top <= 0.0:
+			top = BODY_HEIGHT
+	_bubble.position.y = top + CUE_GAP
+	_refresh_mark()
 
 
 func is_focused() -> bool:
@@ -146,6 +257,9 @@ func face_toward(point: Vector3, instant: bool = false) -> void:
 
 
 func _process(delta: float) -> void:
+	if _mark_value != &"":
+		_mark_time += delta
+		_refresh_mark()
 	if not _facing_active:
 		return
 	rotation.y = ExploreLocomotion.turn_toward(rotation.y, _face_yaw, TURN_RATE, delta)
@@ -168,8 +282,20 @@ func _on_rig_state_finished(_state: StringName) -> void:
 		_rig.set_locomotion(0.0)
 
 
-func _on_focus_changed(focused: bool) -> void:
-	_cue.visible = focused
+func _on_focus_changed(_focused: bool) -> void:
+	_refresh_mark()
+
+
+func _make_mark() -> Sprite3D:
+	var m := Sprite3D.new()
+	m.name = "Mark"
+	m.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	m.shaded = false
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.render_priority = 2                       # 땅 그림자 · 바람 리본보다 나중에
+	m.visible = false
+	return m
 
 
 func _make_placeholder() -> Node3D:
@@ -204,7 +330,7 @@ func _make_cue() -> MeshInstance3D:
 	var cue := MeshInstance3D.new()
 	cue.name = "FocusCue"
 	var mesh := PrismMesh.new()
-	mesh.size = Vector3(0.28, 0.28, 0.08)
+	mesh.size = Vector3(CUE_SIZE, CUE_SIZE, 0.08)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("#FFC93C")
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

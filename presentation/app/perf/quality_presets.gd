@@ -23,7 +23,7 @@ extends RefCounted
 ## 프레임 제한(vsync·max_fps)은 품질과 무관(§6 표 "〃") — 설정 서비스가 적용한다.
 
 const QUALITIES: Array[StringName] = [&"low", &"medium", &"high"]
-const DEFAULT_QUALITY: StringName = &"low"       # 첫 실행 기본(F-9)
+const DEFAULT_QUALITY: StringName = &"low"       # 모르는 값 · 그래픽 칩을 모를 때(첫 실행 기본은 자동 — D-194)
 const SUN_GROUP: StringName = &"boko_sun"         # 그림자를 맡는 주 방향광(선택 — 없으면 첫 DirectionalLight3D)
 const PROP_GROUP: StringName = &"boko_prop"       # 허브 소품(밀도·보이는 거리 대상 — 보드 타일·지형은 넣지 않는다)
 const BLOB_SHADOW_GROUP: StringName = &"boko_blob_shadow"   # 보코·NPC 발밑 원형 그림자(SH-4)
@@ -45,9 +45,9 @@ const SHADOW_SPLIT_1: float = 0.4
 const TABLE: Dictionary = {
 	&"low": {
 		"shadow_lights": 0, "shadow_mode": -1, "shadow_max_distance": 0.0, "shadow_map_size": 2048,
-		"msaa_3d": Viewport.MSAA_DISABLED, "scaling_3d_scale": 0.75,
-		"puzzle_render_scale": 0.75, "puzzle_pixel_cap_mp": 1.0, "puzzle_edit_update_hz": 30,
-		"prop_density": 0.6, "prop_visibility_range_end": 40.0, "glow": false, "particle_ratio": 0.5, "blob_shadow": true,
+		"msaa_3d": Viewport.MSAA_2X, "scaling_3d_scale": 1.0,
+		"puzzle_render_scale": 1.0, "puzzle_pixel_cap_mp": 1.6, "puzzle_edit_update_hz": 30,
+		"prop_density": 0.75, "prop_visibility_range_end": 40.0, "glow": false, "particle_ratio": 0.5, "blob_shadow": true,
 	},
 	&"medium": {
 		"shadow_lights": 1, "shadow_mode": DirectionalLight3D.SHADOW_ORTHOGONAL, "shadow_max_distance": 30.0, "shadow_map_size": 2048,
@@ -65,6 +65,43 @@ const TABLE: Dictionary = {
 }
 
 
+## (D-194) 느린 컴퓨터의 마지막 단계 — 낮음에서도 느리면 QualityGuard가 켠다: 가장자리 다듬기 없음 · 퍼즐 그림 작게 · 풀과 꽃 줄임.
+## 허브 3D 배율(scaling_3d_scale)은 줄이지 않는다 — 0.75가 1.0보다 느렸다(저사양 PC 허브 p50 7.0 대 4.6 ms · M4 378 대 830 FPS)
+const LITE: Dictionary = {"msaa_3d": Viewport.MSAA_DISABLED, "puzzle_render_scale": 0.75, "puzzle_pixel_cap_mp": 1.0, "prop_density": 0.6}
+
+static var _lite: bool = false
+static var _auto: StringName = &""
+
+
+static func set_lite(on: bool) -> void:
+	_lite = on
+
+
+static func is_lite() -> bool:
+	return _lite
+
+
+## (D-194) 자동이 고른 화질(이 실행 동안 한 번 — 그래픽 칩 이름으로, QualityAdvisor). 창 없는 실행(칩 이름 없음) = low
+static func auto_quality() -> StringName:
+	if _auto == &"":
+		_auto = QualityAdvisor.recommend(RenderingServer.get_video_adapter_name())
+	return _auto
+
+
+## 자동의 답을 바꾼다(QualityGuard가 한 단계 내릴 때 · 시험). &"" = 다시 고르기
+static func set_auto_quality(quality: StringName) -> void:
+	_auto = quality
+
+
+## 설정 → 지금 쓸 화질: quality_auto면 자동, 아니면 고른 값. 설정이 없으면 DEFAULT_QUALITY
+static func from_settings(settings: SettingsData) -> StringName:
+	if settings == null:
+		return DEFAULT_QUALITY
+	if bool(settings.get_value("display", "quality_auto")):
+		return auto_quality()
+	return normalize(StringName(String(settings.get_value("display", "quality"))))
+
+
 static func is_valid(quality: StringName) -> bool:
 	return QUALITIES.has(quality)
 
@@ -75,7 +112,10 @@ static func normalize(quality: StringName) -> StringName:
 
 
 static func values(quality: StringName) -> Dictionary:
-	return (TABLE[normalize(quality)] as Dictionary).duplicate()
+	var v: Dictionary = (TABLE[normalize(quality)] as Dictionary).duplicate()
+	if _lite and normalize(quality) == &"low":
+		v.merge(LITE, true)
+	return v
 
 
 ## 디버그·벤치 인수 `--quality=low|medium|high`(PlatformPort.get_user_args()의 "--" 뒤 인수). 없거나 모르는 값이면 fallback.
@@ -92,7 +132,7 @@ static func quality_from_args(args: PackedStringArray, fallback: StringName = DE
 ## msaa_3d, scaling_3d_scale, glow_environments, props, particles, blob_shadows}
 static func apply(quality: StringName, content_root: Node, viewport: Viewport = null) -> Dictionary:
 	var q: StringName = normalize(quality)
-	var v: Dictionary = TABLE[q]
+	var v: Dictionary = values(q)
 	var report: Dictionary = {"quality": String(q), "shadow_light": "", "shadow_lights": 0, "glow_environments": 0, "props": 0,
 			"particles": 0, "blob_shadows": 0}
 	if viewport != null:

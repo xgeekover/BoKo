@@ -16,6 +16,7 @@ var _lock_active: bool = false
 var _lock_lost_warned: bool = false
 var _next_refresh_msec: int = 0
 var _pause_log: Array[bool] = []
+var _guard: QualityGuard = null
 
 
 func _ready() -> void:
@@ -35,12 +36,37 @@ func attach(services: AppServices) -> void:
 	_lock_active = status == &"acquired" or status == &"acquired_stale"
 	_lock_lost_warned = false
 	_next_refresh_msec = services.clock.now_msec() + LOCK_REFRESH_MSEC
+	services.events.settings_changed.connect(_on_settings_changed)
+	_guard = QualityGuard.new()
+	_guard.bind(services)
+	add_child(_guard)
+
+
+## (0.5.0 — D-194) 설정의 화질을 큰 화면(메뉴 · 월드맵 3D)에 적용한다 — 허브 · 퍼즐은 자기 장면이 빛 · 소품까지 함께 적용한다.
+## 부르는 곳 = App.boot(설정을 읽은 직후) · 화면 설정이 바뀔 때
+func apply_view_quality() -> void:
+	if _services != null:
+		QualityPresets.apply(QualityPresets.from_settings(_services.settings.get_settings()), null, get_viewport())
+
+
+func quality_guard() -> QualityGuard:
+	return _guard
+
+
+func _on_settings_changed(section: StringName) -> void:
+	if section == &"display":
+		apply_view_quality()
 
 
 ## App.shutdown()(테스트 조립 해제) — 구독을 끊고 트리 일시정지를 푼다.
 func detach() -> void:
 	if _services != null and _services.game.overlay_changed.is_connected(_on_overlay_changed):
 		_services.game.overlay_changed.disconnect(_on_overlay_changed)
+	if _services != null and _services.events.settings_changed.is_connected(_on_settings_changed):
+		_services.events.settings_changed.disconnect(_on_settings_changed)
+	if _guard != null:
+		_guard.queue_free()
+		_guard = null
 	if get_tree() != null and get_tree().paused:
 		_apply_pause(false)
 	_services = null

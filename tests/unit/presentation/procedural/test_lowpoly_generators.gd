@@ -114,6 +114,29 @@ func test_prop_scatter_groups_by_generator_and_16m_chunk_into_multimeshes() -> v
 	root.free()
 
 
+## 굳히기: 모양이 여럿이어도 재질마다 표면 하나 · 삼각형은 그대로 · 자리와 법선이 옮겨진다. 나누지 않는 흩뿌림 = 모양마다 MultiMesh 하나
+func test_fuse_makes_one_mesh_and_keeps_every_triangle() -> void:
+	var lib := ProceduralAssetLibrary.new()
+	var turned := Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 2.0), Vector3(30.0, 0.0, 0.0))
+	var placements: Array[Dictionary] = [{"generator": &"tree_round", "transform": Transform3D(Basis(), Vector3(-30.0, 0.0, -30.0))},
+			{"generator": &"rock_small", "variant": 2, "transform": turned}, {"generator": &"unknown_thing", "transform": Transform3D()}]
+	var spots: Array[Transform3D] = [Transform3D(Basis(), Vector3(0.0, -5.0, 0.0)), Transform3D(Basis(), Vector3(0.0, -9.0, 0.0))]
+	var node: MeshInstance3D = auto_free(PropScatter.fuse(lib, placements, [{"mesh": lib.build_mesh(&"rock_large"), "spots": spots}]))
+	assert_int(node.mesh.get_surface_count()).is_equal(1)
+	assert_int(LowPolyMeshBuilder.count_triangles(node.mesh)).is_equal(LowPolyMeshBuilder.count_triangles(lib.build_mesh(&"tree_round"))
+			+ LowPolyMeshBuilder.count_triangles(lib.build_mesh(&"rock_small", 2)) + 2 * LowPolyMeshBuilder.count_triangles(lib.build_mesh(&"rock_large")))
+	var box: AABB = node.mesh.get_aabb()
+	assert_float(box.position.x).is_less(-29.0)
+	assert_float(box.end.x).is_greater(30.0)
+	assert_float(box.position.y).is_less(-8.9)
+	for n: Vector3 in (node.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL] as PackedVector3Array):
+		assert_float(n.length()).is_equal_approx(1.0, 0.01)
+	var far: Array[Dictionary] = [{"generator": &"tree_round", "transform": Transform3D(Basis(), Vector3(-30.0, 0.0, -30.0))},
+			{"generator": &"tree_round", "transform": Transform3D(Basis(), Vector3(30.0, 0.0, 30.0))}]
+	var whole: Node3D = auto_free(PropScatter.build(lib, far, PropScatter.ONE_CHUNK))
+	assert_int(whole.get_child_count()).is_equal(1)
+
+
 func test_scatter_disc_is_deterministic_and_keeps_clear_areas_empty() -> void:
 	var clear: Array[Vector3] = [Vector3(0, 0, 6), Vector3(10, -4, 3)]
 	var a: Array[Dictionary] = PropScatter.scatter_disc({&"tree_round": 30, &"flower": 40}, 20.0, 99, clear)

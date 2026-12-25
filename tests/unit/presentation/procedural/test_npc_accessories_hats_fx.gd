@@ -1,10 +1,11 @@
 extends GdUnitTestSuite
 ## (P5-WB — 계획 ID 없음) GAME_DESIGN §9.8 "NPC 액세서리 6 · 월드 모자 3 · 효과 3" 단위 시험: 자산 키 ↔ 생성기 ↔ 분류 ↔ 예산 행 ↔ 붙일 소켓(§9.8
-## 칸 그대로) · 디자인 목표 삼각형 · 결정성 · 플랫 셰이딩(모든 표면) · 액세서리가 맞춰 만든 NPC 몸(실물 RigFactory · ProceduralNpcRig — world.json
+## 칸 그대로) · 검사 상한 삼각형(budgets.json cosmetic_item) · 결정성 · 매끈한 바깥 법선(모든 표면 — 그림 다듬기 D-193: 꾸미기는 플랫 셰이딩이 아니다) · 액세서리가 맞춰 만든 NPC 몸(실물 RigFactory · ProceduralNpcRig — world.json
 ## appearance 길)의 소켓에 붙고 몸에 얹힌다(뜨지 않고 눈을 가리지 않음) · 셈 머리는 둥글다 · 반디 날개는 앞에서 보인다 · NPC 실루엣이 서로 다르다 ·
 ## 모자 규칙(§7.6 ① 앞 요소 · ③ 높이 ≤ 0.35 m — 보코 머리 소켓에 얹힘, 얼굴을 가리지 않음) · 우주 헬멧 반투명 구 = 두 번째 표면 + α 0.35 재질 하나 ·
 ## 효과 3(키 ↔ 효과 · 입자 상한 · 움직임 방향 · 색) — 허브 배치기로 늘 도는 효과. 실물만(대역 없음).
 
+const SmoothCheck = preload("res://tests/support/smooth_mesh_check.gd")
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
 const BUDGETS_FILE: String = "res://tests/performance/budgets.json"
 ## §9.8 표: 키 → 리그 소켓
@@ -20,7 +21,6 @@ const ACCESSORY_RIG: Dictionary = {
 }
 const HATS: Array[String] = ["core.mesh.hat_gear", "core.mesh.hat_mushroom", "core.mesh.hat_bubble"]
 const FX_KEYS: Dictionary = {"core.fx.fireflies": &"fx_fireflies", "core.fx.bubbles": &"fx_bubbles", "core.fx.stardust": &"fx_stardust"}
-const DESIGN_TARGET: int = 300
 const SCREEN_PARTICLE_LIMIT: int = 200
 const COLOR_TOL: float = 0.012
 
@@ -32,14 +32,15 @@ func before_test() -> void:
 	var j := JSON.new()
 	assert_int(j.parse(FileAccess.get_file_as_string(KEYS_FILE))).is_equal(OK)
 	_table = AssetKeyTable.from_dict(j.data).value
-	_factory = RigFactory.from_key_table(_table, ProceduralAssetLibrary.new())
+	_factory = RigFactory.from_key_table(_table, ProceduralAssetLibrary.raw())
 
 
 func test_cosmetic_keys_follow_the_core_020_table() -> void:
 	var j := JSON.new()
 	assert_int(j.parse(FileAccess.get_file_as_string(BUDGETS_FILE))).is_equal(OK)
 	var by_gen: Dictionary = (j.data as Dictionary)["generators"]
-	var lib := ProceduralAssetLibrary.new()
+	var cap: int = int(((j.data as Dictionary)["triangles"] as Dictionary)["cosmetic_item"])
+	var lib := ProceduralAssetLibrary.raw()
 	var keys: Array = ACCESSORIES.keys()
 	keys.append_array(HATS)
 	for key: String in keys:
@@ -55,17 +56,15 @@ func test_cosmetic_keys_follow_the_core_020_table() -> void:
 		assert_str(String(ProceduralAssetLibrary.default_attach(gen))).override_failure_message("%s socket" % key).is_equal(socket)
 		var mesh: ArrayMesh = lib.build_mesh(gen)
 		var tris: int = LowPolyMeshBuilder.count_triangles(mesh)
-		assert_int(tris).override_failure_message("%s = %d" % [key, tris]).is_between(1, DESIGN_TARGET)
-		# 결정성 · 플랫 셰이딩(모든 표면)
-		var again: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(gen)
+		assert_int(tris).override_failure_message("%s = %d" % [key, tris]).is_between(1, cap)
+		# 결정성 · 매끈한 바깥 법선(모든 표면)
+		var again: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(gen)
 		assert_int(again.get_surface_count()).is_equal(mesh.get_surface_count())
 		for s: int in range(mesh.get_surface_count()):
 			var a: Array = mesh.surface_get_arrays(s)
 			assert_bool(a[Mesh.ARRAY_VERTEX] == again.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]).override_failure_message(key).is_true()
-			var nrm: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-			for i: int in range(0, nrm.size(), 3):
-				assert_bool(nrm[i].is_equal_approx(nrm[i + 1]) and nrm[i].is_equal_approx(nrm[i + 2])) \
-						.override_failure_message("%s surface %d smooth triangle" % [key, s]).is_true()
+			assert_int(SmoothCheck.wrong_normals(a)).override_failure_message("%s surface %d has inside-out or broken normals" % [key, s]).is_equal(0)
+			assert_float(SmoothCheck.smooth_share(a)).override_failure_message("%s surface %d is faceted" % [key, s]).is_greater(0.5)
 	# 액세서리 ↔ 맞춘 몸 표(NpcParts)가 §9.8 쓰는 곳 칸과 같다
 	for key2: String in ACCESSORY_RIG.keys():
 		var gen2 := StringName(key2.trim_prefix("core.mesh."))
@@ -127,7 +126,7 @@ func test_npc_looks_have_distinct_silhouettes() -> void:
 
 
 func test_sem_head_is_round_not_a_box() -> void:
-	var mesh: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(&"acc_number_screen")
+	var mesh: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(&"acc_number_screen")
 	var head: AABB = _colour_box(mesh, LowPolyCosmetics.SEM_HEAD)
 	var top_band: float = 0.0
 	var mid_band: float = 0.0
@@ -145,11 +144,11 @@ func test_sem_head_is_round_not_a_box() -> void:
 	assert_float(top_band).is_less(0.8 * mid_band)
 	# 앞(−Z) 화면 + 점 셋(글자 없음)
 	assert_float(_colour_box(mesh, LowPolyCosmetics.SCREEN).position.z).is_less(head.position.z + 0.01)
-	assert_int(_count_colour(mesh, LowPolyCosmetics.SCREEN_DOT)).is_equal(3 * 4 * 3)
+	assert_int(_count_colour(mesh, LowPolyCosmetics.SCREEN_DOT)).is_equal(3 * 9 * 3)     # 점 셋 × 9각 부채(D-193 — 전에는 6각)
 
 
 func test_world_hats_follow_the_hat_rules_on_boko() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for key: String in HATS:
 		var gen := StringName(key.trim_prefix("core.mesh."))
 		var mesh: ArrayMesh = lib.build_mesh(gen)
@@ -229,7 +228,7 @@ func test_world_effects_resolve_and_stay_within_particle_budgets() -> void:
 	var m := Marker3D.new()
 	m.name = "Vent"
 	scene.add_child(m)
-	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.new()).apply(
+	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.raw()).apply(
 			[{"marker": "Vent", "asset": "core.fx.bubbles", "variant": null, "collide": false}], scene)
 	assert_array(r["warnings"] as PackedStringArray).is_empty()
 	var fx_node: Node = scene.get_node(^"Vent/HubProp0_fx_bubbles/Fx0")

@@ -5,7 +5,8 @@ extends Control
 ## 데이터 = WorldMapModel.build(services)(WorldManager.list_world_cards + 레지스트리 + 진행 읽기). **등록된 월드만** 섬 이름표가 된다.
 ## 구성(WF-03): 위 막대(← 뒤로 · 제목 · ⭐ 별 합 · 🪙 코인 · 👕 보코 · ⚙ 설정 — 📖 배움 노트는 P6 다른 일꾼 몫이라 아직 없음) · 가운데 섬 이름표 줄(섬마다 버튼 —
 ##   이름·⭐ n/m·상태 표식, 한 쪽 최대 6개 — 넘으면 ◀▶) · 아래 선택한 섬 카드(이름·태그라인·별·진행 · 섬 설명 · 상태 줄 · [🎬 이야기 보기] [📋 스테이지]
-##   [들어가기 ▶](주 행동)).
+##   [들어가기 ▶](주 행동)). (그림 다듬기 — D-193) 카드 = 왼쪽 월드 강조색 띠(AccentCard) · 큰 섬 그림 · 별 막대(StarBar) · 상태 줄은 단추 줄 왼쪽
+##   (칸이 모자라면 위로 줄바꿈) — 카드가 낮아져 3D 섬이 더 크게 보인다. ⭐ · 🪙 = 흰 칩 하나.
 ## **섬 설명(P8-K — REQ-MOD-029 Must)**: 모듈 작가가 꼭 쓰는 manifest `description`(이 섬에서 무엇을 하나 — 한 줄 소개 = 구호와 다른 글)을 머리줄 아래 **제 줄**에
 ##   카드 폭 그대로 보인다: 태그라인 칸을 좁히지 않고, 상태 줄(잠김 조건 · 완료)보다 먼저 읽힌다. 잠긴 섬에도 보인다(다음에 가고 싶게). 쉬는 중 섬은 숨김.
 ## 카드 상태: 열림 · 잠김(남은 조건 최대 2줄 — WorldMapModel.unlock_line, 들어가기 비활성) · 완료(✓) · 쉬는 중(core.module.resting.* — SV-2,
@@ -42,16 +43,18 @@ extends Control
 ##   위 막대 아래까지. 보통 카드에서는 움직이지 않는다).
 
 const TAG_BAND: float = 0.8                         # = WorldMap3D.BAND(섬 줄과 이름표 줄이 같은 칸 나누기)
-const TAG_Y: float = 0.52                           # 이름표 줄 위쪽 자리(화면 높이 비율 — 섬 줄 WorldMap3D.SCREEN_Y 바로 아래)
-const TAG_Y_COMPACT: float = 0.40                   # (CR-I2-6) Compact 이름표 줄 — 720 높이에서 288~416(카드 위보다 위)
-const ISLAND_Y_COMPACT: float = 0.30                # (CR-I2-6) Compact 3D 섬 줄(WorldMap3D.set_screen_y — 이름표 바로 위, 위 막대 아래)
-const CARD_GAP_COMPACT: int = 8                     # (CR-I2-6) Compact 카드 줄 간격(Regular = GAP_M)
+const TAG_Y: float = 0.60                           # 이름표 줄 위쪽 자리(화면 높이 비율 — 섬 줄 WorldMap3D.SCREEN_Y 바로 아래)
+const TAG_Y_COMPACT: float = 0.45                   # (CR-I2-6) Compact 이름표 줄 — 720 높이에서 324~452(카드 위보다 위)
+const ISLAND_Y_COMPACT: float = 0.35                # (CR-I2-6) Compact 3D 섬 줄(WorldMap3D.set_screen_y — 이름표 바로 위, 위 막대 아래)
+const CARD_GAP_COMPACT: int = 12                    # (CR-I2-6) Compact 카드 줄 간격(Regular = GAP_M)
 const CARD_PAD_COMPACT: int = 16                    # (CR-I2-6) Compact 카드 위·아래 안쪽 여백(Regular = 테마 CardPanel GAP_L)
 const TAG_SIZE_REGULAR := Vector2(220.0, 136.0)
 const TAG_SIZE_COMPACT := Vector2(156.0, 128.0)
 const CARD_WIDTH_REGULAR: float = 1040.0
 const CARD_WIDTH_COMPACT: float = 1184.0           # (D-090) Compact 카드 = 논리 1280 − 좌우 48(넓을수록 줄바꿈이 줄어 카드가 낮다 — 이름표 줄을 덮지 않게)
 const TAGLINE_MIN_W: float = 240.0                  # (P4-I2 결함 D5) 섬 카드 태그라인 줄바꿈 칸 최소 폭
+const STATUS_MAX_W: float = 420.0                   # (D-193) 상태 줄이 단추 옆에 설 때 바라는 폭의 상한(글이 짧으면 그만큼만) — 모자라면 단추 위 줄로
+const CARD_ICON_SIZE := Vector2(80.0, 80.0)
 const TAG_MAX_W: float = 300.0                      # (D-090) 이름표 폭 상한 — 칸이 넓으면(섬이 적으면) 이만큼까지 넓혀 이름을 2줄 안에
 const PAGE_SIZE_COMPACT: int = 4                    # (D-090) Compact 한 쪽 섬 수(1280 논리 × 0.8 / 4 = 256 칸 — 정본 최대 6 안)
 const NAME_LINES: int = 2                           # 이름표·카드 이름 최대 줄(넘치면 AutoFit이 글자를 줄인다)
@@ -105,13 +108,14 @@ var _refit_pending: bool = false            # (P6-I0) 다음 틀 위 막대 맞�
 var _new_sfx: int = 0                      # (P6-CS) 새 섬 소리: 0 = 아직 · 1 = 낼 차례(UIManager를 받으면) · 2 = 냈음
 var _stars_label: Label = null
 var _coins_label: Label = null
-var _card: PanelContainer = null
+var _card: AccentCard = null
 var _card_name: Label = null
 var _card_icon: TextureRect = null
 var _island_icons: Dictionary = {}                    # (P8-M) world_id → 카드 머리 그림(한 번만 만든다)
 var _card_tagline: Label = null
 var _card_desc: Label = null               # 섬 설명(manifest description) — 머리줄 아래 제 줄
 var _card_stars: Label = null
+var _star_bar: StarBar = null
 var _card_progress: LocText = null
 var _status_box: VBoxContainer = null
 var _replay: Button = null
@@ -271,6 +275,8 @@ func select_world(world_id: StringName) -> void:
 	_refresh_card()
 	if _map != null and is_instance_valid(_map):
 		_map.select(world_id)
+	if _ui != null:
+		_ui.replace_toast()                          # 떠 있는 알림이 새로 고른 섬의 보코를 가리지 않게
 
 
 func press_enter() -> void:
@@ -300,8 +306,17 @@ func _build_top_bar() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(spacer)
 	var summary: Dictionary = _services.progression.get_profile_summary() if _services.progression != null else {}
-	_stars_label = _counter(bar, "star", int(summary.get("stars_total", 0)), "Stars")
-	_coins_label = _counter(bar, "coin", int(summary.get("coins", 0)), "Coins")
+	var purse := PanelContainer.new()
+	purse.name = "Purse"
+	purse.theme_type_variation = &"ChipPanel"
+	purse.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	purse.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var counters: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	counters.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	purse.add_child(counters)
+	bar.add_child(purse)
+	_stars_label = _counter(counters, "star", int(summary.get("stars_total", 0)), "Stars")
+	_coins_label = _counter(counters, "coin", int(summary.get("coins", 0)), "Coins")
 	_guide = _icon_button("core.ui.guide.title", "guide", TOP_BUTTON_SIZE)
 	_guide.name = "Guide"
 	_guide.visible = false   # 목적지가 있을 때만(bind_ui)
@@ -318,7 +333,7 @@ func _build_top_bar() -> void:
 	_studio.resized.connect(_place_studio_lock)
 	_refresh_studio_lock()
 	bar.add_child(_studio)
-	_character = _icon_button(CHARACTER_KEY, "cap", TOP_BUTTON_SIZE)
+	_character = _icon_button(CHARACTER_KEY, "boko", TOP_BUTTON_SIZE)
 	_character.name = "Character"
 	_character.pressed.connect(_on_character)
 	bar.add_child(_character)
@@ -395,6 +410,7 @@ func _place_tag_row() -> void:
 func _fit_names() -> void:
 	if _tag_row == null:
 		return
+	_fit_status()
 	var tw: float = tag_width()
 	for k: Variant in _tags.keys():
 		var b: Button = _tags[k] as Button
@@ -408,6 +424,17 @@ func _fit_names() -> void:
 		var cw: float = minf(ceilf(full) + 2.0, CARD_NAME_MAX_W)
 		_card_name.custom_minimum_size.x = cw
 		AutoFit.fit_wrapped_label(_card_name, cw - 2.0, NAME_LINES)
+
+
+## (D-193) 상태 줄 칸 폭 = 가장 긴 줄(그림 + 글)만큼, STATUS_MAX_W까지 — 단추 옆에 들어가면 한 줄로 서고, 모자라면 흐름 줄(Foot)이 단추를 아래로 내린다
+func _fit_status() -> void:
+	if _status_box == null or not is_inside_tree():
+		return
+	var want: float = 0.0
+	for n: Node in _status_box.find_children("*", "Label", true, false):
+		var l := n as Label
+		want = maxf(want, AutoFit.text_width(l, AutoFit.shown_text(l), l.get_theme_font_size(&"font_size")) + ICON_SIZE.x + float(UiTokens.GAP_S) + 4.0)
+	_status_box.custom_minimum_size.x = minf(want, STATUS_MAX_W)
 
 
 ## 이름표 폭: 지금 쪽 섬 수로 나눈 칸 폭(− 간격). 기본(_tag_size) 이상 · TAG_MAX_W 이하
@@ -438,7 +465,7 @@ func _arrow(icon: String, tooltip_key: String) -> Button:
 
 
 func _build_card() -> void:
-	_card = PanelContainer.new()
+	_card = AccentCard.new()
 	_card.name = "Card"
 	_card.theme_type_variation = &"CardPanel"
 	_card.anchor_left = 0.5
@@ -454,46 +481,76 @@ func _build_card() -> void:
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	_card_col = col
 	_card.add_child(col)
-	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	# --- 머리: 섬 그림 | 이름 · 구호 / 설명 | 별 · 막대 · 스테이지
+	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
 	head.name = "Head"
 	col.add_child(head)
 	_card_icon = _icon("island")
 	_card_icon.name = "IslandIcon"
+	_card_icon.custom_minimum_size = CARD_ICON_SIZE
+	_card_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(_card_icon)
+	var words: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S / 2)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_child(words)
+	var name_row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	words.add_child(name_row)
 	_card_name = UiBuild.wrap_label("", &"HeadingLabel")
 	_card_name.name = "Name"
 	_card_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_card_name.max_lines_visible = NAME_LINES
-	head.add_child(_card_name)
-	_card_tagline = UiBuild.wrap_label("", &"BodyLabel")
+	name_row.add_child(_card_name)
+	_card_tagline = UiBuild.wrap_label("", &"ChipLabel")
 	_card_tagline.name = "Tagline"
 	_card_tagline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_card_tagline.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	# (P4-I2 결함 D5) 줄바꿈 칸의 최소 폭 — 머리줄(이름·별·진행)이 길면(xx·큰 글자) 옆 칸이 16 px로 줄어 글자마다 줄이 바뀌고 카드가 화면 위로
 	# 넘쳤다. 이 폭을 지키면 카드가 옆으로 넓어진다(가운데 기준 — Compact 1280 안). 아래 줄로 옮기면 카드가 높아져 Compact에서 이름표를 덮는다(메모)
 	_card_tagline.custom_minimum_size.x = TAGLINE_MIN_W
-	head.add_child(_card_tagline)
-	head.add_child(_icon("star"))
+	name_row.add_child(_card_tagline)
+	_card_desc = UiBuild.wrap_label("", &"BodyLabel")
+	_card_desc.name = "Description"
+	words.add_child(_card_desc)
+	var score: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S / 2)
+	score.name = "Score"
+	score.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_child(score)
+	var star_line: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
+	star_line.alignment = BoxContainer.ALIGNMENT_CENTER
+	score.add_child(star_line)
+	star_line.add_child(_icon("star"))
 	_card_stars = Label.new()
 	_card_stars.name = "CardStars"
 	_card_stars.theme_type_variation = &"HeadingLabel"
 	_card_stars.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_card_stars.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(_card_stars)
-	_card_progress = UiBuild.loc_text("core.ui.status.map_progress", {"done": 0, "total": 0}, &"BodyLabel")
+	star_line.add_child(_card_stars)
+	_star_bar = StarBar.new()
+	_star_bar.name = "StarBar"
+	score.add_child(_star_bar)
+	_card_progress = UiBuild.loc_text("core.ui.status.map_progress", {"done": 0, "total": 0}, &"CaptionLabel")
 	_card_progress.name = "Progress"
-	_card_progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(_card_progress)
-	_card_desc = UiBuild.wrap_label("", &"BodyLabel")
-	_card_desc.name = "Description"
-	col.add_child(_card_desc)
+	_card_progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	score.add_child(_card_progress)
+	# --- 발: 상태 줄(왼쪽) + 단추(오른쪽) — 칸이 모자라면 단추가 다음 줄로
+	var foot := HFlowContainer.new()
+	foot.name = "Foot"
+	foot.alignment = FlowContainer.ALIGNMENT_END
+	foot.add_theme_constant_override(&"h_separation", UiTokens.GAP_L)
+	foot.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(foot)
+	_card.watch_footer(foot)
 	_status_box = UiBuild.vbox(UiTokens.GAP_S)
 	_status_box.name = "Status"
-	col.add_child(_status_box)
+	_status_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_status_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_status_box)
 	var buttons: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
 	buttons.name = "Buttons"
 	buttons.alignment = BoxContainer.ALIGNMENT_END
-	col.add_child(buttons)
+	foot.add_child(buttons)
 	_replay = _icon_button("core.ui.map.replay_story", "story", REPLAY_SIZE)
 	_replay.name = "Replay"
 	_replay.pressed.connect(_on_replay)
@@ -550,7 +607,7 @@ func _make_tag(e: WorldMapModel.Entry) -> Button:
 	UiBuild.full_rect(col)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(col)
-	var name_label: Label = UiBuild.wrap_label(e.name_key if not e.name_key.is_empty() else RESTING_TAG_KEY, &"BodyLabel")
+	var name_label: Label = UiBuild.wrap_label(e.name_key if not e.name_key.is_empty() else RESTING_TAG_KEY, &"ChipLabel")
 	name_label.name = "Name"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.max_lines_visible = NAME_LINES
@@ -604,6 +661,8 @@ func _refresh_card() -> void:
 		_card_tagline.text = ""
 		_card_desc.visible = false
 		_card_stars.text = "0/0"
+		_star_bar.set_ratio(0.0)
+		_status_box.visible = true
 		_card_progress.visible = false
 		_status_box.add_child(UiBuild.wrap_label("core.ui.notice.no_world", &"BodyLabel"))
 		_replay.visible = false
@@ -617,6 +676,8 @@ func _refresh_card() -> void:
 	_card_desc.text = e.description_key
 	_card_desc.visible = not e.description_key.is_empty()
 	_card_stars.text = "%d/%d" % [e.stars_earned, e.stars_total]
+	_star_bar.set_ratio(float(e.stars_earned) / float(maxi(1, e.stars_total)))
+	_card.set_accent(e.accent)
 	_card_progress.visible = e.state != &"resting"
 	_card_progress.set_key("core.ui.status.map_progress", {"done": e.stages_done, "total": e.stages_total})
 	if e.is_new:
@@ -640,6 +701,8 @@ func _refresh_card() -> void:
 		&"resting":
 			_status_box.add_child(_status_line("cloud", "core.module.resting.title", {}))
 			_status_box.add_child(_status_line("", "core.module.resting.body", {"stars": e.stars_earned}))
+	_status_box.visible = _status_box.get_child_count() > 0
+	_fit_status()
 	_replay.visible = not story_options_for(e).is_empty()
 	_stages.visible = e.enterable()
 	_enter.disabled = not e.enterable()
@@ -648,7 +711,7 @@ func _refresh_card() -> void:
 ## (P8-M — WF-03 `map.icon`) 카드 머리의 그림 = 그 섬의 그림. 없거나 못 읽으면(쉬는 섬 포함) 예전 섬 그림
 func _island_icon(world_id: StringName) -> Texture2D:
 	if not _island_icons.has(world_id):
-		var own: Texture2D = UiBuild.world_icon(_services, world_id, ICON_SIZE.x)
+		var own: Texture2D = UiBuild.world_icon(_services, world_id, CARD_ICON_SIZE.x)
 		_island_icons[world_id] = own if own != null else _tex("island")
 	return _island_icons[world_id]
 
@@ -1068,6 +1131,7 @@ func _on_visibility_changed() -> void:
 		_stars_label.text = str(int(summary.get("stars_total", 0)))
 	if _coins_label != null:
 		_coins_label.text = str(int(summary.get("coins", 0)))
+	_fit_top_bar()                                # 숫자가 길어졌으면 막대를 다시 맞춘다
 
 
 func _on_settings() -> void:
@@ -1122,6 +1186,22 @@ func _relayout_band() -> void:
 ## 지금 이름표 줄 위쪽 자리(화면 높이 비율 — 카드에 밀려 올라갔으면 그만큼 위)
 func current_tag_row_y() -> float:
 	return tag_row_y() - _band_shift
+
+
+## (D-193 검토) 토스트 자리 = 카드 위 하늘(위 막대 바로 아래) — 카드의 「새 섬이 열렸어!」 · 「이야기 보기」를 덮지 않는다. 보코가 선 섬의 반대쪽부터
+func get_toast_spots(toast: Vector2) -> PackedVector2Array:
+	var bar: Control = get_node_or_null(^"TopBar") as Control
+	var y: float = bar.position.y + bar.size.y + float(UiTokens.GAP_S) if bar != null else CalmPlace.BELOW_BAR
+	var left := Vector2(CalmPlace.EDGE, y)
+	var right := Vector2(size.x - CalmPlace.EDGE - toast.x, y)
+	var page: Array[StringName] = _page_ids()
+	var boko_on_left: bool = page.find(_selected) * 2 < page.size()           # 이름표 자리(배치)는 아직 안 정해졌을 수 있다 — 차례로 본다
+	return PackedVector2Array([right, left]) if boko_on_left else PackedVector2Array([left, right])
+
+
+## 화면 계약 선택 메서드 — 이야기 고르기 칸이 떠 있나(UIManager — 토스트 · 쉬어 가기 카드를 미룬다)
+func has_blocking_overlay() -> bool:
+	return is_story_picker_open()
 
 
 ## 이름표 줄 위쪽 자리(화면 높이 비율) — Compact는 카드 위로 올린다(CR-I2-6)

@@ -755,7 +755,7 @@ func value_problems(want: Dictionary, tamper: bool = false) -> Array[Dictionary]
 		var want_stars: String = "%d/%d" % [int(mp.get("stars", 0)), int(mp.get("stars_total", 0))]
 		if got_stars != want_stars:
 			out.append({"check": "map.stars", "want": want_stars, "got": got_stars})
-		var got_prog: String = label_text("Head/Progress")
+		var got_prog: String = label_text("Score/Progress")
 		var want_prog: String = tree.root.tr(KEY_MAP_PROGRESS).format({"done": int(mp.get("done", 0)), "total": int(mp.get("total", 0))})
 		if got_prog != want_prog:
 			out.append({"check": "map.progress", "want": want_prog, "got": got_prog})

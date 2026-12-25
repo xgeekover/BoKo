@@ -7,8 +7,8 @@ extends Control
 ##   WorldRegistry(섬·스테이지 이름·보석 엔티티) + 레벨 진행·레벨 보상 질의(ProgressionService.level_progress · reward_level_of) · 업적 얻은 날
 ##   (ProgressView.get_achievement_unlocked_at) — P6-I0 CR-CS-4·5: 화면이 Core 레벨 표·저장 데이터를 직접 읽지 않는다(옛 N-CS-05·11).
 ##   쓰기는 ProgressionService 공개 API만(buy_cosmetic · equip_cosmetic · unequip_slot — PS-6·PS-7). 흐름 요청 없음(R-19) — 보석 칸은 스테이지 선택 push.
-## 구성(WF-12): 위 막대(← 뒤로 · 보코 · 🪙 코인 · Lv n + XP 막대) · 왼쪽 3D 미리보기(SubViewport own_world_3d — 퍼즐과 같은 방식, ADR-0020 · 천천히 돎 ·
-##   드래그로 돌림 · 움직임 줄이기 = 돌지 않음) · 오른쪽 탭 4(높이 72) + 탭 내용(세로로 넘김).
+## 구성(WF-12): 위 막대(← 뒤로 · 보코 · 🪙 코인 · Lv n + XP 막대) · 왼쪽 3D 미리보기(SubViewport own_world_3d — 퍼즐과 같은 방식, ADR-0020 · **얼굴이
+##   아이 쪽**(살짝 옆 — FRONT_YAW)에서 좌우로 조금 살랑 · 드래그로 돌림(놓고 조금 있으면 앞으로 돌아온다) · 입으면 앞을 본다(등에 다는 것은 등을 먼저 한 번) · 움직임 줄이기 = 앞을 본 채 멈춤) · 오른쪽 탭 4(높이 72) + 탭 내용(세로로 넘김).
 ##   꾸미기: 칸 고르기 4(64) + "벗기" 타일 + 아이템 타일(160×176): 쓰는 중 ✓ / 가짐 / 🪙 가격(살 수 있음) / 🪙 가격 흐림 + "n개 더 모으면 돼" / 🔒 남은 조건 /
 ##   보상 전용(레벨·배지·모험 — 어디서 받는지). 가진 것 누름 = 바로 입기(미리보기 반짝 + core.sfx.equip). 살 수 있는 것 누름 = 화면 안 확인 상자
 ##   "코인 n개로 살까?"[그만두기(기본 초점 — 안전한 쪽)][사기] → 코인 숫자 줄어듦(core.sfx.coin) + 바로 입기. 못 사는 것 누름 = 흔들림(움직임 줄이기 = 깜빡)만 —
@@ -34,7 +34,7 @@ const TABS: Array[StringName] = [&"record", &"wardrobe", &"achievements", &"coll
 const DEFAULT_TAB: StringName = &"wardrobe"
 const TAB_KEYS: Dictionary = {&"record": "core.ui.tab.record", &"wardrobe": "core.ui.tab.wardrobe",
 		&"achievements": "core.ui.tab.achievements", &"collection": "core.ui.tab.collection"}
-const TAB_ICONS: Dictionary = {&"record": "res://assets/ui/icons/ui/star.svg", &"wardrobe": "res://assets/ui/icons/ui/cap.svg",
+const TAB_ICONS: Dictionary = {&"record": "res://assets/ui/icons/ui/star.svg", &"wardrobe": "res://assets/ui/icons/ui/hanger.svg",
 		&"achievements": "res://assets/ui/icons/editor/badge.svg", &"collection": "res://assets/ui/icons/ui/gem.svg"}
 const SLOTS: Array[StringName] = [&"hat", &"outfit", &"body_color", &"accessory"]
 const SLOT_KEYS: Dictionary = {&"hat": "core.ui.wardrobe.hat", &"outfit": "core.ui.wardrobe.outfit",
@@ -54,13 +54,23 @@ const GEM_CELL_SIZE := Vector2(136.0, 64.0)
 const PREVIEW_REGULAR := Vector2(560.0, 800.0)
 const PREVIEW_COMPACT := Vector2(360.0, 480.0)
 const CONFIRM_SIZE := Vector2(720.0, 400.0)
-const TILE_ICON_PX: float = 72.0
-const BADGE_ICON_PX: float = 88.0
-const XP_BAR_TOP := Vector2(200.0, 24.0)
+const TILE_PAD_Y: float = 14.0
+const TILE_WIDER: float = 48.0                # 넓은 배치(Regular)의 타일은 이만큼 더 넓게 센다(한 줄 5칸)
+const TILE_ICON_PX: float = 88.0               # 동그란 표(RoundBadge) 지름 — 그림은 그 안 0.68
+const BADGE_ICON_PX: float = 92.0
+const ICON_IN_BADGE: float = 0.68
+const PICTURE_IN_BADGE: float = 0.84           # 꾸미기 그림(3D 물건 그대로)은 아이콘보다 크게
+const XP_BAR_TOP := Vector2(180.0, 22.0)
 const XP_BAR_RECORD := Vector2(480.0, 32.0)
-const DIM_ALPHA: float = 0.55                 # 코인이 모자란 타일 "흐림"(투명도만 — 색은 테마)
+const DIM_ALPHA: float = 0.78                 # 코인이 모자란 타일 "흐림"(투명도만 — 색은 테마)
 const COUNT_SEC: float = 0.6                  # 코인 숫자 줄어듦(보상 카운트업과 같은 길이)
-const SPIN_RAD_PER_SEC: float = 0.35          # 미리보기 천천히 돎
+const FRONT_YAW: float = -PI + 0.38           # 미리보기의 앞(리그 앞 = −Z, 카메라는 +Z) — 꾸미기 타일 쪽으로 살짝 옆이라야 둥근 몸이 보인다
+const BACK_YAW: float = -0.62                 # 등에 다는 것(망토 · 날개)을 입은 순간 보여 주는 쪽
+const SWAY_RAD: float = 0.30                  # 앞을 본 채 좌우로 살랑이는 폭
+const SWAY_SEC: float = 7.0
+const TURN_RATE: float = 3.2                  # 1/s — 앞으로 돌아오는 빠르기(감쇠)
+const BACK_SEC: float = 1.6                   # 등을 보여 주는 시간
+const DRAG_REST_SEC: float = 4.0              # 손을 뗀 뒤 이만큼은 아이가 돌린 그대로
 const DRAG_RAD_PER_PX: float = 0.01
 const RIG_KEY: StringName = &"core.rig.boko"
 const SFX_EQUIP: StringName = &"core.sfx.equip"
@@ -71,7 +81,7 @@ const BLOCKED_CODES: Array[StringName] = [&"save_read_only", &"save_unavailable"
 ## 미리보기 카메라(보코 키 ≈ 0.9 m — 몸 전체가 판 안에)
 const CAM_EYE := Vector3(0.0, 0.62, 2.7)
 const CAM_TARGET := Vector3(0.0, 0.45, 0.0)
-const CAM_FOV: float = 32.0
+const CAM_FOV: float = 28.0                   # 너비 기준(KEEP_WIDTH)
 ## (BUG-0089) 미리보기를 만드는 _process 차례 — 1번째 = 연 틀(입력 · 흐름 처리 안에서 열렸으면 그 틀의 _process)이라 건너뛰고 2번째(다음 틀)에 만든다
 const PREVIEW_DELAY_FRAMES: int = 2
 ## (BUG-0089 — P7-I1) 덮개 아래 미리 그리기(make_preview_warmup) — 셰이더 변형은 렌더 타깃 크기와 무관해서 작게(64 × 64 RGBA8 + 깊이 ≈ 32 KB, 한 틀만)
@@ -79,7 +89,7 @@ const WARMUP_NAME: String = "StatusPreviewWarmup"
 const WARMUP_SIZE := Vector2i(64, 64)
 
 
-## 직접 그리는 XP 막대(바탕 disabled_bg · 채움 brand_blue · 테두리 ink — BokoPalette, 고대비를 따라감)
+## 직접 그리는 XP 막대(둥근 홈 disabled_bg + 채움 brand_blue + 볕 줄 — 테두리 = 보통 옅은 줄 · 고대비 잉크. BokoPalette, 고대비를 따라감)
 class XpBar:
 	extends Control
 	var ratio: float = 0.0
@@ -93,17 +103,58 @@ class XpBar:
 			queue_redraw()
 
 	func _draw() -> void:
-		var back: Color = _palette(&"disabled_bg", UiTokens.DISABLED_BG)
-		var fill: Color = _palette(&"brand_blue", UiTokens.BRAND_BLUE)
-		var line: Color = _palette(&"ink", UiTokens.INK)
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, back)
+		var hc: bool = BlockView.is_high_contrast(self)
+		var rad: float = size.y * 0.5
+		var px: float = 3.0 if hc else 2.0
+		draw_style_box(BlockView.box(_palette(&"paper", UiTokens.PAPER) if not hc else _palette(&"disabled_bg", UiTokens.DISABLED_BG), _palette(&"line", UiTokens.LINE), rad, 0.0, px),
+				Rect2(Vector2.ZERO, size))
 		if ratio > 0.0:
-			draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * ratio, size.y)), fill)
-		draw_rect(r, line, false, 2.0)
+			var inner := Rect2(Vector2(px + 1.0, px + 1.0), size - Vector2.ONE * 2.0 * (px + 1.0))
+			var fill := Rect2(inner.position, Vector2(maxf(inner.size.y, inner.size.x * ratio), inner.size.y))
+			var tone: Color = _palette(&"brand_blue", UiTokens.BRAND_BLUE)
+			draw_style_box(BlockView.box(tone, tone, inner.size.y * 0.5, 0.0), fill)
+			if not hc and fill.size.x > inner.size.y * 1.6:
+				draw_style_box(BlockView.box(Color(1, 1, 1, 0.35), Color.WHITE, 2.0, 0.0), Rect2(fill.position + Vector2(rad * 0.7, 3.0), Vector2(fill.size.x - rad * 1.4, 3.0)))
 
 	func _palette(token: StringName, fallback: Color) -> Color:
 		return get_theme_color(token, UiTokens.PALETTE_TYPE) if has_theme_color(token, UiTokens.PALETTE_TYPE) else fallback
+
+
+## (그림 다듬기 — D-193) 미리보기 무대(투명한 3D 뒤): 하늘 · 해 · 언덕 · 보코가 서는 동그란 발판. 고대비 = 흰 바탕만
+class PreviewStage:
+	extends Control
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		if BlockView.is_high_contrast(self):
+			return
+		var r := Rect2(Vector2.ZERO, size)
+		draw_style_box(BlockView.box(Color("#CBEBFF"), Color.WHITE, 16.0, 0.0), r)
+		draw_circle(size * Vector2(0.5, 0.44), minf(size.x, size.y) * 0.42, Color(1, 1, 1, 0.35), true, -1.0, true)
+		draw_circle(size * Vector2(0.5, 0.44), minf(size.x, size.y) * 0.31, Color(1, 1, 1, 0.45), true, -1.0, true)
+		var foot: float = foot_y(size)
+		var floor_y: float = foot - size.x * 0.10
+		var ground: StyleBoxFlat = BlockView.box(Color("#A9DC93"), Color.WHITE, 0.0, 0.0)
+		ground.corner_radius_bottom_left = 16
+		ground.corner_radius_bottom_right = 16
+		draw_style_box(ground, Rect2(0.0, floor_y, size.x, size.y - floor_y))
+		draw_set_transform(Vector2(size.x * 0.5, foot), 0.0, Vector2(1.0, 0.27))       # 납작한 원 = 발판
+		var rad: float = size.x * 0.40
+		draw_circle(Vector2(0.0, rad * 0.16), rad, Color("#D9A25F"), true, -1.0, true)
+		draw_circle(Vector2.ZERO, rad, Color("#FFE3A8"), true, -1.0, true)
+		draw_circle(Vector2.ZERO, rad * 0.78, Color("#FFEFC9"), true, -1.0, true)
+		draw_set_transform(Vector2.ZERO)
+
+	## 보코 발(세계 원점)이 그려지는 높이 — 미리보기 카메라(CAM_*, 너비 기준)로 계산한다
+	static func foot_y(area: Vector2) -> float:
+		var down: float = atan2(CAM_EYE.y, CAM_EYE.z) - atan2(CAM_EYE.y - CAM_TARGET.y, CAM_EYE.z)
+		return area.y * 0.5 + area.x * 0.5 * tan(down) / tan(deg_to_rad(CAM_FOV * 0.5))
 
 
 ## 직접 그리는 바람방울 칸(찾음 = 채운 원 brand_yellow + ink 테두리 · 아직 = ink_soft 테두리만 — 색만이 아니라 모양으로도 갈린다)
@@ -141,6 +192,17 @@ class BellDots:
 		return get_theme_color(token, UiTokens.PALETTE_TYPE) if has_theme_color(token, UiTokens.PALETTE_TYPE) else fallback
 
 
+## 글만큼만 넓은 줄바꿈 글(most를 넘으면 줄을 바꾼다) — 옆 그림과 붙어 가운데 서게. 글꼴 · 글자 크기 · 언어가 바뀌면 폭을 다시 잰다
+class SnugLabel:
+	extends Label
+	var most: float = 0.0
+
+	func _notification(what: int) -> void:
+		if (what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and is_inside_tree():
+			var w: float = get_theme_font(&"font").get_string_size(tr(text), HORIZONTAL_ALIGNMENT_LEFT, -1.0, get_theme_font_size(&"font_size")).x
+			custom_minimum_size.x = minf(most, ceilf(w) + 2.0)
+
+
 ## 아직 얻지 않은 배지 아이콘 = 테마 색 묶음의 흐린 잉크로 물들인 회색(BokoPalette ink_disabled — 고대비를 따라감)
 class GreyIcon:
 	extends TextureRect
@@ -176,6 +238,9 @@ var _pivot: Node3D = null
 var _rig: CharacterRig = null
 var _preview_wait: int = 0                      # (BUG-0089) > 0 = 미리보기를 아직 안 만듦(남은 _process 수) · 0 = 만듦 · -1 = 해제됨(다시 만들지 않음)
 var _dragging: bool = false
+var _sway: float = 0.0
+var _hold: float = 0.0                          # > 0 = 지금 쪽을 그대로 두는 남은 시간(아이가 돌린 뒤 · 등을 보여 주는 동안)
+var _hold_yaw: float = FRONT_YAW
 var _slot_buttons: Dictionary = {}         # slot → Button
 var _tiles: Dictionary = {}                # cosmetic_id(또는 TAKE_OFF) → Button
 var _badges: Dictionary = {}               # achievement_id → Button
@@ -245,7 +310,27 @@ func _process(delta: float) -> void:
 			_build_preview_scene()
 		return
 	if _pivot != null and not _reduce and not _dragging and is_visible_in_tree():
-		_pivot.rotation.y = wrapf(_pivot.rotation.y + SPIN_RAD_PER_SEC * delta, -PI, PI)
+		_turn_preview(delta)
+
+
+## 앞을 본 채 살랑. 아이가 돌렸거나 등을 보여 주는 동안은 그쪽을 잠깐 지킨다
+func _turn_preview(delta: float) -> void:
+	var want: float = _hold_yaw
+	if _hold > 0.0:
+		_hold -= delta
+	else:
+		_sway = fmod(_sway + delta * TAU / SWAY_SEC, TAU)
+		want = FRONT_YAW + sin(_sway) * SWAY_RAD
+	_pivot.rotation.y = lerp_angle(_pivot.rotation.y, want, 1.0 - exp(-TURN_RATE * delta))
+
+
+## 입고 벗은 뒤: 앞을 본다. 등에 다는 것이면 등을 먼저 한 번 보여 주고 돌아온다(움직임 줄이기 = 바로 앞)
+func _face_child(back_first: bool) -> void:
+	_sway = 0.0
+	_hold = BACK_SEC if back_first else 0.0
+	_hold_yaw = BACK_YAW
+	if _reduce and _pivot != null:
+		_pivot.rotation.y = FRONT_YAW
 
 
 # ================================================================================================ 공개(시험·진단)
@@ -410,6 +495,7 @@ func _build() -> void:
 	right.add_child(_edge_pad)
 	right.resized.connect(_queue_edge_guard)
 	_content.resized.connect(_queue_edge_guard)
+	_content.resized.connect(_refit_tiles)
 	_content.sort_children.connect(_queue_edge_guard)        # 크기는 같고 안 자리만 바뀜(언어를 바꾸면 섹션 높이가 서로 바뀜 — UX-H13 ko 큰 글자)
 	_refresh_top()
 	_rebuild_content()
@@ -438,7 +524,7 @@ func _build_top_bar() -> Control:
 	_coins_label = _number_label(&"HeadingLabel")
 	_coins_label.name = "Value"
 	coins.add_child(_coins_label)
-	bar.add_child(coins)
+	bar.add_child(_chip_of(coins))
 	var level: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	level.name = "Level"
 	_level_text = UiBuild.loc_text("core.ui.character.level", {"n": 0}, &"HeadingLabel")
@@ -451,16 +537,28 @@ func _build_top_bar() -> Control:
 	_top_xp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_top_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	level.add_child(_top_xp)
-	bar.add_child(level)
+	bar.add_child(_chip_of(level))
 	return bar
+
+
+## 위 막대의 상태 칩(코인 · 레벨) — 단추 높이 64에 맞춘 알약
+func _chip_of(inside: Control) -> PanelContainer:
+	var chip := PanelContainer.new()
+	chip.theme_type_variation = &"ChipPanel"
+	chip.custom_minimum_size.y = TOP_BUTTON_SIZE.y
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(inside)
+	return chip
 
 
 ## 3D 미리보기 자리(카드 — 연 틀에 만든다. 안의 3D는 다음 틀 _build_preview_scene — BUG-0089)
 func _build_preview() -> Control:
 	_preview_panel = PanelContainer.new()
 	_preview_panel.name = "Preview"
-	_preview_panel.theme_type_variation = &"CardPanel"
+	_preview_panel.theme_type_variation = &"SlimPanel"
 	_preview_panel.custom_minimum_size = Vector2(PREVIEW_REGULAR.x, 0.0)
+	_preview_panel.add_child(PreviewStage.new())
 	_preview_wait = PREVIEW_DELAY_FRAMES
 	return _preview_panel
 
@@ -480,6 +578,7 @@ func _build_preview_scene() -> void:
 	_viewport_box = SubViewportContainer.new()
 	_viewport_box.name = "Viewport"
 	_viewport_box.stretch = true
+	_viewport_box.material = SceneLook.clear_backdrop_material()      # 유리 모자 · 가장자리가 바탕과 바르게 섞이게
 	_viewport_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_viewport_box.mouse_filter = Control.MOUSE_FILTER_STOP
 	_viewport_box.gui_input.connect(_on_preview_input)
@@ -499,30 +598,31 @@ static func build_preview_viewport(services: AppServices, reduce_motion: bool) -
 	vp.name = "SubViewport"
 	vp.own_world_3d = true
 	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X                            # 작은 그림 하나 — 화질과 상관없이 가장자리를 다듬는다(초상 · 끝 화면과 같은 값)
 	vp.size = Vector2i(PREVIEW_REGULAR)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	var p := LowPolyPalette.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color.WHITE.lerp(p.sky_bottom, 0.35)
-	e.ambient_light_energy = 0.7
+	e.ambient_light_color = SceneLook.ambient_color(p)         # (그림 다듬기) 허브 · 퍼즐과 같은 빛
+	e.ambient_light_energy = SceneLook.AMBIENT_ENERGY
 	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.environment = e
 	vp.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-45.0, 30.0, 0.0)
-	sun.shadow_enabled = false
+	var sun: DirectionalLight3D = SceneLook.make_sun()
+	sun.remove_from_group(QualityPresets.SUN_GROUP)          # 작은 그림 — 그림자를 켜지 않는다(전과 같음)
 	vp.add_child(sun)
 	var cam := Camera3D.new()
 	cam.name = "Camera"
+	cam.keep_aspect = Camera3D.KEEP_WIDTH                    # 좁은 카드에서도 팔 · 깃발이 옆에서 잘리지 않게(너비 기준)
 	cam.fov = CAM_FOV
 	cam.transform = Transform3D(Basis.looking_at(CAM_TARGET - CAM_EYE, Vector3.UP), CAM_EYE)
 	cam.current = true
 	vp.add_child(cam)
 	var pivot := Node3D.new()
 	pivot.name = "Pivot"
+	pivot.rotation.y = FRONT_YAW                             # 처음부터 얼굴이 아이 쪽
 	vp.add_child(pivot)
 	var rig: CharacterRig = _make_rig(services)
 	if rig != null:
@@ -708,6 +808,12 @@ func _build_record() -> void:
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.text = nick
 		_content.add_child(n)
+	var lv_card := PanelContainer.new()
+	lv_card.name = "LevelCard"
+	lv_card.theme_type_variation = &"SlimPanel"
+	_content.add_child(lv_card)
+	var lv_box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
+	lv_card.add_child(lv_box)
 	var lv_row := HFlowContainer.new()
 	lv_row.name = "LevelRow"
 	lv_row.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
@@ -719,19 +825,18 @@ func _build_record() -> void:
 		t.name = "RankTitle"
 		t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		lv_row.add_child(t)
-	_content.add_child(lv_row)
+	lv_box.add_child(lv_row)
 	var prog: Dictionary = _level_progress(int(summary.get("xp_total", 0)), level)
 	var bar := XpBar.new()
 	bar.name = "RecordXp"
 	bar.custom_minimum_size = XP_BAR_RECORD
-	bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.set_ratio(float(prog["ratio"]))
-	_content.add_child(bar)
+	lv_box.add_child(bar)
 	if int(prog["next"]) > 0:
-		_content.add_child(_line("XpNext", "core.ui.banner.character_xp_next", {"n": int(prog["next"])}))
+		lv_box.add_child(_line("XpNext", "core.ui.banner.character_xp_next", {"n": int(prog["next"])}))
 	else:
-		_content.add_child(_line("XpNext", "core.ui.banner.character_xp_max", {}))
+		lv_box.add_child(_line("XpNext", "core.ui.banner.character_xp_max", {}))
 	var stages_done: int = 0
 	for sid: String in view.get_stage_ids():
 		if view.is_stage_completed(StringName(sid)):
@@ -741,19 +846,29 @@ func _build_record() -> void:
 		["Stars", ICON_UI + "star.svg", "core.ui.banner.character_stars", int(summary.get("stars_total", 0))],
 		["Stages", ICON_UI + "flag.svg", "core.ui.banner.character_stages", stages_done],
 		["Gems", ICON_UI + "gem.svg", "core.ui.banner.character_gems", view.get_stat(&"gems_collected_total")],
-		["Bells", ICON_UI + "sound.svg", "core.ui.banner.character_bells", view.get_stat(&"hub_collectibles_total")],
+		["Bells", ICON_UI + "bell.svg", "core.ui.banner.character_bells", view.get_stat(&"hub_collectibles_total")],
 	]
 	var record: Dictionary = {}
+	var grid := GridContainer.new()                              # 기록 칸 두 열(그림 + 글)
+	grid.name = "Records"
+	grid.columns = 2
+	grid.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
+	grid.add_theme_constant_override(&"v_separation", UiTokens.GAP_M)
+	_content.add_child(grid)
 	for r: Array in rows:
 		var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 		row.name = String(r[0])
-		row.add_child(_icon(String(r[1]), 40.0))
+		row.add_child(RoundBadge.with_icon(_texture(String(r[1])), 48.0, &"sunny", &"line_yellow", 0.66))
 		var l: LocText = UiBuild.loc_text(String(r[2]), {"n": int(r[3])}, &"BodyLabel")
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		_content.add_child(row)
+		var cell := PanelContainer.new()
+		cell.theme_type_variation = &"SlimPanel"
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(row)
+		grid.add_child(cell)
 		record[String(r[0]).to_lower()] = int(r[3])
 	_shown["record"] = record
 
@@ -829,9 +944,10 @@ func _tile_button(node_name: String) -> Button:
 	UiBuild.full_rect(box)
 	box.offset_left = UiTokens.GAP_S
 	box.offset_right = -UiTokens.GAP_S
-	box.offset_top = UiTokens.GAP_S
-	box.offset_bottom = -UiTokens.GAP_S
+	box.offset_top = TILE_PAD_Y
+	box.offset_bottom = -TILE_PAD_Y
 	b.add_child(box)
+	box.minimum_size_changed.connect(_fit_tile.bind(b))      # 너비 · 언어 · 글자 크기로 줄 수가 바뀌면 높이도
 	return b
 
 
@@ -840,7 +956,7 @@ func _take_off_tile(selected: bool) -> Control:
 	var b: Button = _tile_button("TakeOff")
 	b.set_meta(&"tile_state", "wearing" if selected else "owned")
 	var box: VBoxContainer = b.get_node(^"Box")
-	box.add_child(_icon(ICON_UI + "close.svg", TILE_ICON_PX * 0.66))
+	box.add_child(RoundBadge.with_icon(_texture(ICON_UI + "close.svg"), TILE_ICON_PX, &"paper_sky", &"line", 0.5))
 	box.add_child(_tile_text("core.ui.wardrobe.take_off", &"BodyLabel"))
 	if selected:
 		b.theme_type_variation = &"SelectedButton"
@@ -855,8 +971,11 @@ func _item_tile(def: CosmeticDefinition, item: Dictionary, st: String, coins: in
 	var b: Button = _tile_button("Item_" + String(def.cosmetic_id).replace(".", "_"))
 	b.set_meta(&"tile_state", st)
 	var box: VBoxContainer = b.get_node(^"Box")
-	box.add_child(_icon(UiBuild.def_icon_path(_services, def.cosmetic_id, def.icon), TILE_ICON_PX))
-	box.add_child(_tile_text(def.name_key, &"CaptionLabel"))
+	if st == "locked" or st == "reward_only":
+		b.theme_type_variation = &"LockedButton"
+	box.add_child(RoundBadge.with_icon(_texture(UiBuild.cosmetic_picture_path(_services, def)), TILE_ICON_PX, &"paper" if st == "wearing" else &"paper_sky",
+			&"line_yellow" if st == "wearing" else &"line", PICTURE_IN_BADGE))
+	box.add_child(_tile_text(def.name_key, &"BodyLabel"))
 	var state_row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	state_row.name = "State"
 	state_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -908,11 +1027,13 @@ func _tile_text(key: String, variation: StringName) -> Label:
 	return l
 
 
-## 상태 줄 글(아이콘 옆 — 아이콘 폭만큼 좁게 줄바꿈)
+## 상태 줄 글(아이콘 옆 — 글만큼만, 길면 아이콘 폭만큼 좁게 줄바꿈)
 func _state_text(key: String, icon_px: float) -> Label:
-	var l: Label = _tile_text(key, &"CaptionLabel")
-	if icon_px > 0.0:
-		l.custom_minimum_size.x = TILE_SIZE.x - 2.0 * UiTokens.GAP_S - icon_px - UiTokens.GAP_S
+	var l := SnugLabel.new()
+	l.text = key
+	l.theme_type_variation = &"CaptionLabel"
+	_wrap_center(l)
+	l.most = TILE_SIZE.x - 2.0 * UiTokens.GAP_S - (icon_px + UiTokens.GAP_S if icon_px > 0.0 else 0.0)
 	return l
 
 
@@ -930,9 +1051,25 @@ func _fit_tile(b: Button) -> void:
 	var box: Control = b.get_node_or_null(^"Box") as Control
 	if box == null:
 		return
-	var need: float = box.get_combined_minimum_size().y + 2.0 * UiTokens.GAP_S
+	var need: float = box.get_combined_minimum_size().y + 2.0 * TILE_PAD_Y
 	var base: Vector2 = BADGE_SIZE if b.has_meta(&"badge") else TILE_SIZE
-	b.custom_minimum_size = Vector2(base.x, maxf(base.y, need))
+	b.custom_minimum_size = Vector2(_tile_width(base.x if _compact else base.x + TILE_WIDER), maxf(base.y, need))
+
+
+## (그림 다듬기) 타일 너비: 한 줄에 들어가는 만큼 세워 줄 너비를 다 쓴다(기본 이상 — 전에는 오른쪽이 비었다)
+func _tile_width(base: float) -> float:
+	var room: float = _content.size.x if _content != null else 0.0
+	if room < base:
+		return base
+	var n: float = floorf((room + UiTokens.GAP_M) / (base + UiTokens.GAP_M))
+	return floorf((room - UiTokens.GAP_M * (n - 1.0)) / n)
+
+
+## 오른쪽 열 너비가 바뀌면 모든 타일 · 배지 너비를 다시 맞춘다
+func _refit_tiles() -> void:
+	for d: Dictionary in [_tiles, _badges]:
+		for k: Variant in d.keys():
+			_fit_tile(d[k] as Button)
 
 
 func _on_tile(cosmetic_id: StringName) -> void:
@@ -963,7 +1100,8 @@ func _equip(cosmetic_id: StringName) -> bool:
 	var r: Result = _services.progression.equip_cosmetic(cosmetic_id)
 	if _blocked(r):
 		return false
-	_after_loadout_change()
+	var def: CosmeticDefinition = _services.progression.get_cosmetic(cosmetic_id)
+	_after_loadout_change(def != null and def.slot == &"accessory" and (def.visual.get("socket") == null or def.visual.get("socket") == "back"))
 	return true
 
 
@@ -982,12 +1120,13 @@ func _blocked(r: Result) -> bool:
 	return true
 
 
-func _after_loadout_change() -> void:
+func _after_loadout_change(on_back: bool = false) -> void:
 	_ensure_preview()                                   # (BUG-0089) 다음 틀 전에 입었어도 반짝(소리의 화면 짝)이 빠지지 않게
 	if _rig != null:
 		LoadoutResolver.apply(_rig, _services.progression)
 		_sparkle()
 		_keep_preview_shaders()                         # (BUG-0089 ①) 새로 입은 꾸미기(유리 · 발광 표면 등)의 셰이더 키도 남긴다
+	_face_child(on_back)
 	_play_sfx(SFX_EQUIP)
 	_rebuild_content()
 
@@ -1049,7 +1188,7 @@ func open_confirm(cosmetic_id: StringName) -> void:
 	card.add_child(box)
 	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
-	head.add_child(_icon(UiBuild.def_icon_path(_services, def.cosmetic_id, def.icon), 64.0))
+	head.add_child(RoundBadge.with_icon(_texture(UiBuild.cosmetic_picture_path(_services, def)), TILE_ICON_PX, &"sunny", &"line_yellow", PICTURE_IN_BADGE))
 	var name_l: Label = UiBuild.label(def.name_key, &"HeadingLabel")
 	name_l.name = "Title"
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1061,7 +1200,7 @@ func open_confirm(cosmetic_id: StringName) -> void:
 	var body: LocText = UiBuild.loc_text("core.dialog.shop_buy.body", {"coins": def.price_coins}, &"BodyLabel")
 	body.name = "Body"
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.x = minf(CONFIRM_SIZE.x - 3.0 * UiTokens.GAP_XL, 480.0)
+	body.custom_minimum_size.x = _short_width(body, minf(CONFIRM_SIZE.x - 3.0 * UiTokens.GAP_XL, 480.0))   # 짧은 글은 글만큼 — 코인 그림이 글 바로 옆에
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ask.add_child(body)
 	box.add_child(ask)
@@ -1187,8 +1326,10 @@ func _badge_tile(a: AchievementDefinition, st: String) -> Control:
 	b.set_meta(&"badge", st)
 	b.custom_minimum_size = BADGE_SIZE
 	var box: VBoxContainer = b.get_node(^"Box")
+	if st != "earned":
+		b.theme_type_variation = &"LockedButton"
 	if st == "secret":
-		box.add_child(_icon(ICON_UI + "lock.svg", BADGE_ICON_PX * 0.6))
+		box.add_child(RoundBadge.with_icon(_texture(ICON_UI + "lock.svg"), BADGE_ICON_PX, &"disabled_bg", &"line", 0.5))
 		var q := Label.new()
 		q.text = "???"
 		q.theme_type_variation = &"HeadingLabel"
@@ -1198,9 +1339,9 @@ func _badge_tile(a: AchievementDefinition, st: String) -> Control:
 		box.add_child(_tile_text("core.ui.banner.badge_secret", &"CaptionLabel"))
 	else:
 		var icon: TextureRect = GreyIcon.new() if st == "not_yet" else TextureRect.new()
-		_icon_into(icon, UiBuild.def_icon_path(_services, a.achievement_id, a.icon), BADGE_ICON_PX)
-		box.add_child(icon)
-		box.add_child(_tile_text(a.name_key, &"CaptionLabel"))
+		icon.texture = _texture(UiBuild.def_icon_path(_services, a.achievement_id, a.icon))
+		box.add_child(RoundBadge.with_node(icon, BADGE_ICON_PX, &"sunny" if st == "earned" else &"disabled_bg", &"line_yellow" if st == "earned" else &"line", ICON_IN_BADGE))
+		box.add_child(_tile_text(a.name_key, &"BodyLabel"))
 		if st == "earned":
 			var when: LocText = UiBuild.loc_text("core.ui.banner.badge_earned", {"date": _earned_date(a.achievement_id)}, &"CaptionLabel")
 			when.name = "Earned"
@@ -1263,11 +1404,20 @@ func _build_collection() -> void:
 		return
 	for w: RegisteredWorld in _services.worlds.list_worlds():
 		var wid: StringName = w.module_id
+		var section_card := PanelContainer.new()
+		section_card.name = "World_" + String(wid)
+		section_card.theme_type_variation = &"SlimPanel"
 		var section: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
-		section.name = "World_" + String(wid)
-		var head: Label = UiBuild.label(w.manifest.display_name if w.manifest != null else String(wid), &"HeadingLabel")
+		section_card.add_child(section)
+		var head_row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+		var picture: Texture2D = UiBuild.world_icon(_services, wid, 48.0)
+		if picture != null:
+			head_row.add_child(RoundBadge.with_icon(picture, 48.0, &"paper", &"line", 0.86))
+		var head: Label = UiBuild.label(w.manifest.display_name if w.manifest != null else String(wid), &"MessageLabel")
 		head.name = "Name"
-		section.add_child(head)
+		head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		head_row.add_child(head)
+		section.add_child(head_row)
 		var got: int = 0
 		var total: int = 0
 		var cells := HFlowContainer.new()
@@ -1306,6 +1456,7 @@ func _build_collection() -> void:
 		if not bell_list.is_empty():
 			var bell_row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 			bell_row.name = "Bells"
+			bell_row.add_child(_icon(ICON_UI + "bell.svg", 32.0))
 			bell_row.add_child(UiBuild.loc_text("core.ui.banner.collection_bells", {"n": found, "total": bell_list.size()}, &"BodyLabel"))
 			var dots := BellDots.new()
 			dots.name = "Dots"
@@ -1315,7 +1466,7 @@ func _build_collection() -> void:
 			bell_row.add_child(dots)
 			section.add_child(bell_row)
 		bells[String(wid)] = [found, bell_list.size()]
-		_content.add_child(section)
+		_content.add_child(section_card)
 	_shown["gems"] = gems
 	_shown["bells"] = bells
 
@@ -1407,6 +1558,18 @@ func _number_label(variation: StringName) -> Label:
 	return l
 
 
+static func _texture(path: String) -> Texture2D:
+	return load(path) as Texture2D if not path.is_empty() and ResourceLoader.exists(path) else null
+
+
+## 한 줄에 들어가면 그 글 폭(이 화면 테마 글꼴), 아니면 most
+func _short_width(l: Label, most: float) -> float:
+	var words: String = tr(l.text) if l.auto_translate_mode != Node.AUTO_TRANSLATE_MODE_DISABLED else l.text
+	var f: Font = get_theme_font(&"font", l.theme_type_variation)
+	var px: int = get_theme_font_size(&"font_size", l.theme_type_variation)
+	return minf(most, ceilf(f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x) + 10.0) if f != null else most
+
+
 func _icon(path: String, px: float) -> TextureRect:
 	var t := TextureRect.new()
 	_icon_into(t, path, px)
@@ -1433,6 +1596,8 @@ func _on_preview_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
 		_dragging = mb.pressed
+		_hold = DRAG_REST_SEC
+		_hold_yaw = _pivot.rotation.y if _pivot != null else FRONT_YAW
 		return
 	var mm := event as InputEventMouseMotion
 	if mm != null and _dragging and _pivot != null:
@@ -1446,6 +1611,7 @@ func _on_back() -> void:
 
 func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	_compact = mode == UIManager.LayoutMode.COMPACT
+	_refit_tiles.call_deferred()
 	var size_now: Vector2 = PREVIEW_COMPACT if _compact else PREVIEW_REGULAR
 	if _preview_panel != null:
 		_preview_panel.custom_minimum_size = Vector2(size_now.x, 0.0)

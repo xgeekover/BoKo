@@ -134,14 +134,20 @@ func test_bad_elements_warn_once_and_are_skipped() -> void:
 
 
 func test_density_group_only_for_small_props_without_collision() -> void:
-	var scene: Node3D = _scene({"G": [Vector3.ZERO, Vector3(2, 0, 0)], "T": [Vector3.ZERO, Vector3(4, 0, 0)], "M": Vector3.ZERO,
-			"C": Vector3.ZERO})
+	var lawn: Array[Vector3] = []                                             # 솎을 만큼 많은 풀(PERFORMANCE_PLAN MM-8 — 삼각형 SMALL_SCATTER 넘게)
+	for i: int in range(600):
+		lawn.append(Vector3(float(i % 30) * 0.5, 0.0, float(i / 30) * 0.5))
+	var scene: Node3D = _scene({"G": lawn, "T": [Vector3.ZERO, Vector3(4, 0, 0)], "M": Vector3.ZERO,
+			"C": Vector3.ZERO, "Few": [Vector3.ZERO, Vector3(2, 0, 0)]})
 	_placer().apply([
 		{"marker": "G", "asset": "core.mesh.grass_tuft", "variant": null, "collide": false},
 		{"marker": "T", "asset": "core.mesh.tree_round", "variant": null, "collide": true},
 		{"marker": "M", "asset": "core.mesh.map_tower", "variant": null, "collide": false},
 		{"marker": "C", "asset": "core.mesh.ground_cover", "variant": "0/3", "collide": false},
+		{"marker": "Few", "asset": "core.mesh.grass_tuft", "variant": null, "collide": false},
 	], scene)
+	for few: Node in scene.get_node(^"Few/HubProp4_grass_tuft/MultiMesh").get_children():
+		assert_bool(few.is_in_group(QualityPresets.PROP_GROUP)).is_false()    # 몇 안 되는 흩뿌림은 솎지 않는다(MM-8)
 	for c: Node in scene.get_node(^"G/HubProp0_grass_tuft/MultiMesh").get_children():
 		assert_bool(c.is_in_group(QualityPresets.PROP_GROUP)).is_true()
 		assert_int((c as GeometryInstance3D).cast_shadow).is_equal(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
@@ -237,6 +243,7 @@ func test_world_palette_colours_the_props() -> void:
 	world.hub_props = [{"marker": "Gate", "asset": "core.mesh.wind_gate", "variant": null, "collide": false}]
 	var scene: Node3D = _scene({"Gate": Vector3.ZERO})
 	var lib: ProceduralAssetLibrary = HubProps.library_for(world)
+	lib.baked = false   # 팔레트 역할 색 그대로(구운 빛 끔 — D-193)
 	assert_str(lib.palette.accent.to_html(false)).is_equal("4df0ff")
 	var r: Dictionary = HubProps.from_key_table(_table, lib).apply_world(world, scene)
 	assert_int(int(r["placed"])).is_equal(1)

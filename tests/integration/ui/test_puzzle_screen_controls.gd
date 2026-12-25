@@ -66,7 +66,7 @@ func _focus_name() -> String:
 
 # ① Tab 사슬(R-β B1 키보드 덫 · R18 넘친 본문 초점)
 func test_tab_chain_reaches_every_area_and_wraps() -> void:
-	var screen: CodingEditorScreen = await _open(null, Vector2i(1280, 720))       # Compact — 실패 패널 몸통이 넘친다
+	var screen: CodingEditorScreen = await _open(null, Vector2i(1280, 720))
 	var overlay: BoardOverlay = screen.board_frame.get_overlay()
 	var f := FailureInfo.new()
 	f.code = FailureCodes.FELL_VOID
@@ -77,9 +77,14 @@ func test_tab_chain_reaches_every_area_and_wraps() -> void:
 	var e: FailureExplanation = ExecutionDebugger.new().explain(f)
 	e.suggest = {"try_step": true, "hint_level": 1}
 	overlay.show_failure(e)
+	await _sh.frames(3)
+	assert_bool(overlay.failure_panel.is_body_scrolling()).override_failure_message("both lines of a real failure must show without scrolling").is_false()      # (D-193 검토) 전에는 둘째 줄이 넘김 막대 뒤에
+	overlay.reset_failure_streak()
+	e.tip_key = "a very long tip ".repeat(60)                                    # 보드보다 긴 글 — 그때만 몸통이 넘치고 Tab 정지점이 된다
+	overlay.show_failure(e)
 	screen.control_bar.show_state(ControlBar.UiState.FAILED, false)
 	await _sh.frames(3)
-	assert_bool(overlay.failure_panel.is_body_scrolling()).override_failure_message("Compact failure body should overflow (cap 176)").is_true()
+	assert_bool(overlay.failure_panel.is_body_scrolling()).override_failure_message("text longer than the board should overflow").is_true()
 	var chain: Array[Control] = screen.focus_chain()
 	var names: Array[String] = []
 	for c: Control in chain:

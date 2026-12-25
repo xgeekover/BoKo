@@ -6,7 +6,7 @@ extends CanvasLayer
 ##   모달이 떠 있을 때 push한 화면은 모달 위(OverlayRoot)에 쌓는다(일시정지 → 설정). 아래 항목은 숨긴다(가려진 화면은 그리지 않음).
 ## 겹침 상태(§5.14.2 GM-7·T15): GameManager.overlay_changed를 직접 구독(중계되지 않는 신호 — EV-1) — PAUSED → 일시정지 메뉴 열기·닫기,
 ##   SETTINGS → 설정 push·제거. 트리 일시정지 적용은 Main만 한다(R-18).
-## **포커스 링(P6-F1 BUG-0074)**: 호스트 아래로 들어온 Slider(엔진이 focus 상자를 그리지 않음)에 FocusRing을 붙인다(_on_node_added). **마우스 올림(P8-M BUG-0119)**: 같은 길로 모든 단추에 HoverGrow(그림만 1.03배).
+## **포커스 링(P6-F1 BUG-0074)**: 호스트 아래로 들어온 Slider(엔진이 focus 상자를 그리지 않음)에 FocusRing을 붙인다(_on_node_added). **마우스 올림(P8-M BUG-0119)**: 같은 길로 모든 단추에 HoverGrow(그림만 1.03배) · 모든 라벨에 한글 띄어쓰기 줄바꿈(D-193 검토).
 ## 알림: EventManager.toast_requested·save_failed → 토스트 큐(동시 1개, 2.5 s — 저장 실패는 10 s). 구독은 메서드 Callable만(D44-6).
 ## 글자 크기(P3-V): settings accessibility.text_size(normal·large ×1.2 — UI_UX_SPEC §7.4·§8) → ThemeFactory.build(ThemeOptions)로 새 테마를
 ##   만들어 세 호스트에 바꿔 건다(§7.8 "접근성 설정이 바뀌면 새 Theme으로 교체"). theme_changed 신호로 화면이 다시 배치한다.
@@ -18,8 +18,8 @@ extends CanvasLayer
 ## **P6(P6-CS 1b)**: + 화면 `character_status`(UI_UX_SPEC §2.1 · WF-12 — push, args {tab}) — 등록은 이 하나만(LG·PC 화면 줄은 I0).
 ##   **업적 알림 대기열**(UI_UX_SPEC §6.14 · WF-14 §2 — 🏅 배지 아이콘 + "새 배지! {이름}"): events.achievement_unlocked → 토스트 큐(같은 큐 — 동시 1개).
 ##   보상 화면이 카드로 보일 업적(같은 평가의 events.reward_granted — StageOutcomeService가 reward_granted를 **먼저** 보낸다)은 토스트를 건너뛴다(§6.12
-##   "업적·꾸미기 카드가 있으면 토스트 생략"). 보상 모달이 떠 있는 동안 업적 토스트는 미뤘다가 닫히면 띄운다 — 떠 있던 업적 토스트도 거둬 맨 앞으로
-##   (보상 화면 배지와 겹치지 않게). 업적 소리는 AudioManager가 같은 사건으로 낸다(CR-SN-1 — 여기서 다시 내지 않는다).
+##   "업적·꾸미기 카드가 있으면 토스트 생략"). **모달 · 겹창(새 블록 카드 · 코치 · 컷신 …)이 맨 위에 떠 있는 동안 보통 토스트는 미뤘다가 닫히면 띄운다**(D-193 검토 —
+##   떠 있던 업적 토스트도 거둬 맨 앞으로). 중요한 것(저장 실패 · 되돌리기 — _is_important)만 그 위에도 바로, 단추를 덮지 않는 자리에. 업적 소리는 AudioManager가 같은 사건으로 낸다(CR-SN-1 — 여기서 다시 내지 않는다).
 ##   **sfx_requested**(CR-SN-1): AudioManager를 모르는 화면(월드맵·보코 상태)이 짝 그림과 함께 내는 효과음 요청 — 셸(App)이 AudioManager.play_sfx에
 ##   잇는다(audio_preview_requested와 같은 길, 변경 요청 CR-CS-3 → I0).
 ##   **Backspace ≠ 뒤로(모달 — Q-PB-13)**: Backspace도 `ui_back`이지만(ADR-0026) 맨 위가 모달이면 Backspace로 온 뒤로는 버린다(편집기에서 블록을 지우던
@@ -79,6 +79,10 @@ const TOAST_SCENE: String = "res://presentation/ui/overlays/toast.tscn"
 ## (P6-CS) 업적 알림 문장(토스트 범주 24/52자 — {name} = 업적 이름 키) · 그 토스트 종류 · 보상 모달 ID(업적 토스트를 미루는 동안)
 const ACHIEVEMENT_TOAST_KEY: String = "core.ui.toast.achievement"
 const TOAST_KIND_ACHIEVEMENT: StringName = &"achievement"
+## 모달 위에도 바로 보여야 하는 알림(저장 · 지우기 실패). 되돌리기(action)와 오래 띄우는 것(TOAST_LONG_SEC)도 중요하다
+const IMPORTANT_TOASTS: Array[String] = ["core.ui.toast.save_failed", "core.ui.toast.cannot_save_now", "core.ui.toast.erase_failed"]
+const TOAST_FRESH_MSEC: int = 600             # 뜬 지 이보다 짧은데 모달이 열리면 아직 못 읽었다 — 닫힌 뒤 다시(더 오래 떴으면 그만)
+const TOAST_CHECK_SEC: float = 0.15           # 화면이 스스로 띄운 겹창(새 블록 카드 등)을 살피는 틈
 const REWARD_MODAL: StringName = &"reward"
 const BASE_SIZE := Vector2(1920.0, 1080.0)       # D-017 기준 해상도
 const REGULAR_MIN := Vector2(1760.0, 900.0)      # UI_UX_SPEC §4.2-5
@@ -99,7 +103,9 @@ var _stack: Array[Dictionary] = []        # {id: StringName, node: Control, moda
 var _toasts: Array[Dictionary] = []       # {key, args, seconds, action_key, action, (P6) kind, icon, key_args}
 var _content_provider: Callable = Callable()   # SceneManager가 건다(set_content_provider) — 지금 콘텐츠 루트(허브 등)
 var _toast_node: Control = null
-var _toast_item: Dictionary = {}          # (P6-CS) 지금 보이는 토스트의 큐 항목(보상 모달이 열리면 업적 토스트를 거둬 다시 넣는다)
+var _toast_item: Dictionary = {}          # (P6-CS) 지금 보이는 토스트의 큐 항목(모달이 열리면 거둬 다시 넣는다)
+var _toast_since: int = 0                 # 그 토스트가 뜬 때(msec)
+var _toast_check: float = 0.0
 var _reward_badges: Dictionary = {}       # (P6-CS) 보상 화면이 카드로 보일 업적 id → true(그 업적 알림 토스트 건너뜀 — 한 번 쓰면 지운다)
 var _back_key_frame: int = -1             # (P6-CS — Q-PB-13) 이 프레임의 ui_back이 Backspace에서 왔는가(그 프레임 번호, 아니면 −1)
 var _scale: float = 1.0
@@ -233,10 +239,20 @@ func open_modal(screen_id: StringName, args: Dictionary = {}) -> Control:
 	if below != null and not node.is_ancestor_of(below):
 		entry["below_focus"] = weakref(below)
 	_stack.append(entry)
-	if screen_id == REWARD_MODAL:
-		_hold_achievement_toast()
+	_card_in(node)
+	_hold_toast()
 	_emit_top()
 	return node
+
+
+## (그림 다듬기) 모달 카드(테마 ModalPanel)가 살짝 작은 데서 제 크기로 열린다 — 카드가 스스로 움직이는 화면(쉬어 가기 = scale)은 건드리지 않는다
+func _card_in(modal: Control) -> void:
+	for n: Node in modal.find_children("*", "PanelContainer", true, false):
+		var card := n as PanelContainer
+		if card.theme_type_variation == &"ModalPanel":
+			if card.scale == Vector2.ONE and card.is_visible_in_tree():
+				UiMotion.card_in(card, _read_reduce_motion())
+			return
 
 
 ## 맨 위 모달(screen_id를 주면 그 모달)과 그 위에 쌓인 것을 닫는다.
@@ -469,6 +485,9 @@ func _exit_tree() -> void:
 ## (P8-M BUG-0119) 모든 단추에 마우스 올림 반응(HoverGrow — §6.14)도 여기서
 func _on_node_added(node: Node) -> void:
 	var c: Control = node as Control
+	if c is Label and _under_hosts(c):
+		(c as Label).language = AutoFit.line_language()
+		return
 	if c == null or not (c is BaseButton or FocusRing.needs_ring(c)):
 		return
 	if not ((_screen_host != null and _screen_host.is_ancestor_of(c)) or (_overlay_host != null and _overlay_host.is_ancestor_of(c))):
@@ -477,6 +496,22 @@ func _on_node_added(node: Node) -> void:
 		HoverGrow.attach(c as BaseButton, _read_reduce_motion)
 	else:
 		_attach_focus_ring.call_deferred(c)
+
+
+func _under_hosts(c: Control) -> bool:
+	for host: Control in [_screen_host, _overlay_host, _toast_host]:
+		if host != null and host.is_ancestor_of(c):
+			return true
+	return false
+
+
+## (D-193 검토) 한글은 띄어쓰기에서만 줄을 바꾼다(AutoFit.line_language) — 언어가 바뀌면 떠 있는 라벨도 그 언어의 규칙으로
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or _screen_host == null:
+		return
+	for host: Control in [_screen_host, _overlay_host, _toast_host]:
+		for l: Node in host.find_children("*", "Label", true, false):
+			(l as Label).language = AutoFit.line_language()
 
 
 func _attach_focus_ring(c: Control) -> void:
@@ -533,7 +568,7 @@ func _remove_from(index: int) -> void:
 		_reveal(_stack[_stack.size() - 1])
 	_give_focus_back(below_ref)
 	if _toast_node == null and not _toasts.is_empty() and is_inside_tree():
-		_show_next_toast()   # (P6-CS) 보상 모달이 닫혔으면 미뤄 둔 업적 토스트를 띄운다
+		_show_next_toast()   # 모달이 닫혔으면 미뤄 둔 토스트를 띄운다
 
 
 ## (P4-U — CR-G1 · PERFORMANCE_PLAN OFF-1 · TEST_PLAN LK-T07) 위에 push로 덮인 화면은 숨기고 **처리도 멈춘다**(process_mode = DISABLED →
@@ -609,14 +644,48 @@ func _index_of(screen_id: StringName) -> int:
 
 func _emit_top() -> void:
 	screen_changed.emit(top_screen_id())
+	replace_toast()   # 화면이 바뀌면 떠 있는 알림도 그 화면의 빈 곳으로
 
 
-## 다음 토스트(큐 맨 앞부터 — 보상 모달이 떠 있으면 업적 토스트는 건너뛰고 큐에 남긴다, P6-CS)
+## 떠 있는 토스트의 자리를 다시 고른다(화면이 바뀌었거나, 화면이 비켜 달라고 할 때)
+func replace_toast() -> void:
+	if _toast_node != null and is_instance_valid(_toast_node) and _toast_node.is_inside_tree():
+		_toast_node.call("_place_soon")
+
+
+## 보통 토스트가 기다려야 하나: 맨 위가 모달이거나, 맨 위 화면이 스스로 겹창을 띄웠다(has_blocking_overlay). 모달 위에 push한 화면(일시정지 → 설정)은 아니다
+func _toasts_wait() -> bool:
+	if _stack.is_empty():
+		return false
+	var top: Dictionary = _stack[_stack.size() - 1]
+	var node: Control = top["node"] as Control
+	return bool(top["modal"]) or (is_instance_valid(node) and node.has_method(&"has_blocking_overlay") and bool(node.call(&"has_blocking_overlay")))
+
+
+static func _is_important(item: Dictionary) -> bool:
+	return not String(item.get("action_key", "")).is_empty() or float(item.get("seconds", 0.0)) >= UiTokens.TOAST_LONG_SEC \
+			or IMPORTANT_TOASTS.has(String(item.get("key", "")))
+
+
+## 화면이 스스로 겹창을 열고 닫는 것은 신호가 없다 — 토스트가 있을 때만 가끔 살핀다
+func _process(delta: float) -> void:
+	_toast_check += delta
+	if _toast_check < TOAST_CHECK_SEC or (_toasts.is_empty() and _toast_node == null):
+		return
+	_toast_check = 0.0
+	if _toast_node != null:
+		if _toasts_wait():
+			_hold_toast()
+	elif not _toasts_wait():
+		_show_next_toast()
+
+
+## 다음 토스트(큐 맨 앞부터 — 모달 · 겹창이 떠 있으면 중요한 것만, 나머지는 큐에 남긴다)
 func _show_next_toast() -> void:
 	var at: int = -1
-	var hold: bool = _index_of(REWARD_MODAL) >= 0
+	var wait: bool = _toasts_wait()
 	for i: int in range(_toasts.size()):
-		if not (hold and StringName(_toasts[i].get("kind", &"")) == TOAST_KIND_ACHIEVEMENT):
+		if not wait or _is_important(_toasts[i]):
 			at = i
 			break
 	if at < 0:
@@ -632,11 +701,13 @@ func _show_next_toast() -> void:
 		node.call("set_icon", String(item["icon"]))
 	if not String(item.get("action_key", "")).is_empty():
 		node.call("set_action", String(item["action_key"]), item["action"] as Callable)
+	node.call("set_place", get_top_screen, _read_reduce_motion())
 	node.set_meta(&"toast_key", String(item["key"]))
 	node.set_meta(&"toast_kind", StringName(item.get("kind", &"")))
 	node.tree_exited.connect(_on_toast_gone)
 	_toast_node = node
 	_toast_item = item
+	_toast_since = Time.get_ticks_msec()
 	_toast_host.add_child(node)
 
 
@@ -647,14 +718,12 @@ func _on_toast_gone() -> void:
 		_show_next_toast.call_deferred()
 
 
-## (P6-CS) 보상 모달이 열렸다 — 떠 있는 업적 토스트를 거둬 큐 맨 앞에 다시 넣는다(닫힌 뒤 처음부터 다시 — 보상 화면 배지와 겹치지 않게)
-func _hold_achievement_toast() -> void:
-	if _toast_node == null or not is_instance_valid(_toast_node):
+## 모달 · 겹창이 열렸다 — 떠 있는 보통 토스트를 거둔다. 업적과 방금 뜬 것은 큐 맨 앞에 다시(닫힌 뒤 처음부터), 이미 읽을 만큼 뜬 것은 그만
+func _hold_toast() -> void:
+	if _toast_node == null or not is_instance_valid(_toast_node) or _is_important(_toast_item):
 		return
-	if StringName(_toast_item.get("kind", &"")) != TOAST_KIND_ACHIEVEMENT:
-		return
-	var item: Dictionary = _toast_item
-	_toasts.push_front(item)
+	if StringName(_toast_item.get("kind", &"")) == TOAST_KIND_ACHIEVEMENT or Time.get_ticks_msec() - _toast_since < TOAST_FRESH_MSEC:
+		_toasts.push_front(_toast_item)
 	var node: Control = _toast_node
 	node.tree_exited.disconnect(_on_toast_gone)
 	_toast_node = null
@@ -662,7 +731,7 @@ func _hold_achievement_toast() -> void:
 	if node.get_parent() != null:
 		node.get_parent().remove_child(node)
 	node.queue_free()
-	_show_next_toast()   # 기다리던 다른(업적 아닌) 토스트가 있으면 그것
+	_show_next_toast()   # 기다리던 중요한 토스트가 있으면 그것
 
 
 func _on_reward_granted(grant: RewardGrant) -> void:

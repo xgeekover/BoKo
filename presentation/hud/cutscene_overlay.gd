@@ -3,8 +3,10 @@ extends Control
 ## 컷신 자막·건너뛰기 띠 `cutscene`(UI_UX_SPEC §2.1 #20 · §2.4 · WF-01 §3 — P4-H 구현). **자막과 건너뛰기만** 그린다 — 3D 연출(카메라·배우)은
 ## HookHost가 부르는 모듈 `cutscene` 훅(CutsceneFacade)이 허브 장면에서 한다. 이 화면은 HookHost.set_cutscene_view로 HookHost와 이어진다.
 ## 화면 계약: setup(services, args)(UIManager — 트리에 붙이기 전, ARCHITECTURE §4.3). args = {world_id, script_id, context: CutsceneContext}.
-## - 자막 말풍선: 화면 아래 가운데, 최대 너비 960, 말하는 이 얼굴 72 + body 24 px(LocText — 키·인수, 언어가 바뀌면 다시 그림). 타자 효과 초당 40자,
-##   움직임 줄이기(accessibility.reduce_motion)면 한 번에.
+## - 자막 말풍선: 화면 아래 가운데, 최대 너비 960, 글 = message 28 px 가운데 맞춤(LocText — 키·인수, 언어가 바뀌면 다시 그림). 말하는 이가 있으면 왼쪽에
+##   그 친구(또는 보코)의 3D 초상(PortraitView — 대화 상자와 같은 얼굴) · 위에 그 친구 색 이름표, 이야기(내레이션)면 글만. 타자 효과 초당 40자, 움직임 줄이기(accessibility.reduce_motion)면 한 번에.
+## - **영화 띠**(그림 다듬기 — D-193): 위아래 짙은 남색 띠(BAR — 그라데이션 없음)만 두고 장면은 그대로 보인다 — 전체를 어둡게 덮지 않는다. 어두워지는 것은
+##   훅이 부르는 페이드(장면 바꿈)뿐이고, 걷힐 때는 처음이 빠르게(EASE_OUT) — 첫 줄을 읽을 때 이미 섬이 보인다. 고대비 = 띠도 검정.
 ## - ⏭ 건너뛰기: 오른쪽 위 160×64(아이콘 + 글자), **첫 프레임부터 언제든**, 확인 없음 → skip_requested(HookHost.skip_cutscene). Esc = handle_back()도 같다.
 ## - 클릭·Space·Enter: 남은 글자를 바로 다 보이기. 이미 다 보였으면 advance_requested(대체 그림 카드만 다음 카드로 — 훅 컷신은 장면 시간을 훅이
 ##   정하므로 연타해도 건너뛰기가 되지 않는다).
@@ -16,12 +18,16 @@ extends Control
 signal skip_requested()
 signal advance_requested()
 
-const ICON_DIR: String = "res://assets/ui/icons/ui/"
 const BUBBLE_MAX_WIDTH: float = 960.0
 const BUBBLE_BOTTOM: float = 48.0
-const FACE_SIZE: float = 72.0
+const FACE_SIZE: float = 88.0
 const SKIP_SIZE := Vector2(160.0, 64.0)
-const EDGE: float = 24.0
+const SKIP_ICON_PX: int = 28
+const EDGE: float = 16.0
+const BAR: float = 40.0                      # 영화 띠 높이(위 · 아래)
+const BAR_COLOR := Color(0.075, 0.118, 0.215, 0.92)
+const LINE_PAD := Vector2(40.0, 20.0)        # 말풍선 안쪽 여백(옆 · 위아래)
+const BOKO_SPEAKER: StringName = &"boko"
 const CHARS_PER_SEC: float = 40.0
 const SKIP_KEY: String = "core.ui.cutscene.skip"
 const CLOUD_ALPHA: float = 0.85
@@ -36,8 +42,12 @@ var _context: CutsceneContext = null
 var _card: Control = null
 var _fade: ColorRect = null
 var _bubble: PanelContainer = null
-var _face: TextureRect = null
+var _face: Control = null                    # 초상 자리(말하는 이마다 하나 — 다시 말하면 다시 쓴다)
+var _portraits: Dictionary = {}              # 말하는 이 → PortraitView
+var _speaker: StringName = &""
 var _name: Label = null
+var _name_tag: PanelContainer = null
+var _bars: Array[ColorRect] = []
 var _text: LocText = null
 var _skip: Button = null
 var _line_key: String = ""
@@ -90,22 +100,63 @@ func is_line_complete() -> bool:
 	return _text == null or _text.visible_characters < 0 or _text.visible_characters >= _text.get_total_character_count()
 
 
-## 자막 한 줄(name_key = 말하는 이 이름 키 — 빈 문자열이면 이야기(내레이션), 얼굴·이름 숨김)
-func show_line(name_key: String, loc_key: String, args: Dictionary = {}) -> void:
+## 자막 한 줄(name_key = 말하는 이 이름 키 — 빈 문자열이면 이야기(내레이션), 얼굴·이름 숨김 · speaker = &"boko" 또는 npc_id — 얼굴과 이름표 색)
+func show_line(name_key: String, loc_key: String, args: Dictionary = {}, speaker: StringName = &"") -> void:
 	if _text == null:
 		_build()
 	_line_key = loc_key
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if name_key.is_empty() else HORIZONTAL_ALIGNMENT_LEFT
 	_name.text = name_key
 	_name.visible = name_key != ""
+	_name_tag.visible = name_key != ""
 	_face.visible = name_key != ""
+	_show_speaker(speaker if name_key != "" else &"")
 	_text.set_key(loc_key, args)
 	_bubble.visible = loc_key != ""
+	var face: PortraitView = get_portrait()
+	if face != null and _bubble.visible:
+		face.nudge()
 	if _reduce_motion():
 		_text.visible_characters = -1
 		_revealed = -1.0
 	else:
 		_revealed = 0.0
 		_text.visible_characters = 0
+		if face != null:
+			face.set_talking(true)
+
+
+## 지금 말하는 이의 초상(이야기면 null)
+func get_portrait() -> PortraitView:
+	return _portraits.get(_speaker, null) as PortraitView
+
+
+func get_speaker() -> StringName:
+	return _speaker
+
+
+## 자막 말풍선이 차지하는 자리(이 화면 기준) — 장면이 가려지지 않는지 재는 시험 · 도구
+func get_bubble_rect() -> Rect2:
+	return Rect2(_bubble.position, _bubble.size) if _bubble != null and _bubble.visible else Rect2()
+
+
+## 말하는 이가 바뀜: 그 친구의 초상만 보이고 이름표가 그 친구 색이 된다
+func _show_speaker(speaker: StringName) -> void:
+	var before: PortraitView = get_portrait()
+	if before != null:
+		before.set_talking(false)
+	_speaker = speaker
+	if speaker != &"" and not _portraits.has(speaker):
+		var npc: NpcDefinition = _services.worlds.get_npc(speaker) if _services != null and _services.worlds != null else null
+		var v: PortraitView = PortraitView.create_boko(_services, FACE_SIZE) if speaker == BOKO_SPEAKER \
+				else PortraitView.create(_services, npc, FACE_SIZE)
+		v.name = "Portrait%d" % _portraits.size()
+		_portraits[speaker] = v
+		_face.add_child(v)
+		UiBuild.full_rect(v)
+	for k: Variant in _portraits.keys():
+		(_portraits[k] as PortraitView).visible = k == speaker
+	_paint_tag()
 
 
 func clear_line() -> void:
@@ -118,11 +169,45 @@ func reveal_all() -> void:
 	if _text != null:
 		_text.visible_characters = -1
 	_revealed = -1.0
+	var face: PortraitView = get_portrait()
+	if face != null:
+		face.set_talking(false)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_THEME_CHANGED:
 		_paint_clouds()
+		_paint_skin()
+
+
+## 말풍선 · 이름표 · 띠 · 건너뛰기 단추의 색(테마 색 묶음 — 고대비면 흰 바탕 + 검은 테두리, 띠는 검정)
+func _paint_skin() -> void:
+	if _bubble == null or not is_inside_tree():
+		return
+	var hc: bool = BlockView.is_high_contrast(self)
+	for bar: ColorRect in _bars:
+		bar.color = Color.BLACK if hc else BAR_COLOR
+	var sb := StyleBoxFlat.new()                                 # 말풍선(BubblePanel과 같은 색 · 테두리, 안쪽 여백만 넉넉히)
+	sb.bg_color = BlockView.pal(self, &"paper_cream")
+	sb.set_corner_radius_all(UiTokens.RADIUS_L)
+	sb.set_border_width_all(UiTokens.HC_BORDER if hc else UiTokens.BORDER)
+	sb.border_color = BlockView.pal(self, &"border")
+	sb.border_width_bottom = UiTokens.LIP
+	sb.content_margin_left = LINE_PAD.x
+	sb.content_margin_right = LINE_PAD.x
+	sb.content_margin_top = LINE_PAD.y
+	sb.content_margin_bottom = LINE_PAD.y + float(UiTokens.LIP)
+	_bubble.add_theme_stylebox_override(&"panel", sb)
+	_paint_tag()
+
+
+## 이름표 = 말하는 친구의 색(대화 상자 · 미션 패널과 같은 꼴)
+func _paint_tag() -> void:
+	if _name_tag == null or not is_inside_tree():
+		return
+	var v: PortraitView = get_portrait()
+	_name_tag.add_theme_stylebox_override(&"panel", PortraitView.tag_box(v.get_color() if v != null else UiTokens.BRAND_YELLOW,
+			BlockView.is_high_contrast(self)))
 
 
 ## 그림 카드 구름 색 = 색 묶음 paper(고대비면 단색)
@@ -149,7 +234,7 @@ func fade(to_black: bool, duration_sec: float) -> void:
 		_fade.color.a = target
 		return
 	_fade_tween = create_tween()
-	_fade_tween.tween_property(_fade, ^"color:a", target, duration_sec)
+	_fade_tween.tween_property(_fade, ^"color:a", target, duration_sec).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN if to_black else Tween.EASE_OUT)
 
 
 func get_fade_alpha() -> float:
@@ -224,6 +309,16 @@ func _build() -> void:
 	UiBuild.full_rect(_fade)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade)
+	for top: bool in [true, false]:
+		var bar := ColorRect.new()
+		bar.name = "BarTop" if top else "BarBottom"
+		bar.color = BAR_COLOR
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		bar.offset_top = 0.0 if top else -BAR
+		bar.offset_bottom = BAR if top else 0.0
+		add_child(bar)
+		_bars.append(bar)
 	_bubble = PanelContainer.new()
 	_bubble.name = "Subtitle"
 	_bubble.theme_type_variation = &"BubblePanel"
@@ -237,24 +332,35 @@ func _build() -> void:
 	_bubble.offset_left = -BUBBLE_MAX_WIDTH * 0.5
 	_bubble.offset_right = BUBBLE_MAX_WIDTH * 0.5
 	_bubble.offset_bottom = -BUBBLE_BOTTOM
-	_bubble.offset_top = -BUBBLE_BOTTOM - FACE_SIZE - 2.0 * UiTokens.GAP_M
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
-	_face = TextureRect.new()
+	_bubble.offset_top = -BUBBLE_BOTTOM - FACE_SIZE - 2.0 * LINE_PAD.y
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face = Control.new()
 	_face.name = "Face"
-	_face.texture = load(ICON_DIR + "face.svg") as Texture2D
 	_face.custom_minimum_size = Vector2(FACE_SIZE, FACE_SIZE)
-	_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_face)
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_name = UiBuild.label("", &"CaptionLabel")
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name_tag = PanelContainer.new()
+	_name_tag.name = "NameTag"
+	_name_tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_name_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_name = UiBuild.label("", &"ChipLabel")
 	_name.name = "Speaker"
-	col.add_child(_name)
-	_text = UiBuild.loc_text("", {}, &"BodyLabel")
+	_name_tag.add_child(_name)
+	_name_tag.visible = false
+	col.add_child(_name_tag)
+	_text = UiBuild.loc_text("", {}, &"MessageLabel")
 	_text.name = "Line"
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING       # 글자가 나타나는 동안 줄 자리가 흔들리지 않게
 	col.add_child(_text)
 	row.add_child(col)
 	_bubble.add_child(row)
@@ -262,8 +368,7 @@ func _build() -> void:
 	add_child(_bubble)
 	_skip = UiBuild.button(SKIP_KEY, &"SecondaryButton", SKIP_SIZE)
 	_skip.name = "Skip"
-	_skip.icon = load(ICON_DIR + "skip.svg") as Texture2D
-	_skip.expand_icon = false
+	UiBuild.set_icon(_skip, "skip", SKIP_ICON_PX)
 	_skip.anchor_left = 1.0
 	_skip.anchor_right = 1.0
 	_skip.offset_left = -EDGE - SKIP_SIZE.x

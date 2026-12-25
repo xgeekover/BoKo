@@ -5,7 +5,8 @@ extends Control
 ##   멈추고(BoardFrame suspended) 단축키·누름이 막힌다 — 코치 마크는 아이가 **구멍 안의 대상을 직접 누르게** 하는 안내라서 퍼즐 화면 자식으로 둔다.
 ##   화면 계약 setup(services, args{stage_id})는 그대로 받는다(UIManager 표 등록은 P4-U — 그 길로 열면 단계 없이 빈 오버레이).
 ## 그림(§5.12): 대상 바깥을 #1E2A3B 60 %로 어둡게(네 조각 — 구멍 안 누름은 아래 화면으로 간다), 대상 = 모서리 16 밝은 구멍 + 2 px 흰 테두리 +
-##   숨쉬는 빛(1.2 s 주기 — 움직임 줄이기면 정지) + 손가락 그림(정지). 보코 말풍선(≤ 30자 — 키 문장) 대상 옆 자동 배치(아래 → 위 → 가운데).
+##   숨쉬는 빛(1.2 s 주기 — 움직임 줄이기면 정지) + 손가락 그림(정지). 보코 말풍선(보코의 3D 초상 + ≤ 30자 — 키 문장) 대상 옆 자동 배치(아래 → 위 → 가운데).
+##   (D-193 검토) 손끝은 대상의 **아래 가장자리**에 닿고 손은 그 아래에 있다(화면 아래 끝의 단추 = 위에서 아래로 뒤집어). 말풍선은 손까지 비킨다 — 손이 글을 덮거나 말풍선에 잘리지 않게.
 ##   대상이 없으면(highlight.ui null·모르는 값·화면에 없음) 어둡게 하지 않고 말풍선만(§5.12 "모르는 값 = 강조 없이 말풍선만").
 ##   오른쪽 위 「⏭ 건너뛰기」(64 높이) 항상 · tap 단계는 말풍선 안 [다음]. 진행 규칙(advance_on)은 TutorialDirector(presentation/editor) 몫.
 ## 대상 ID 표 TARGETS = DATA_MODEL §7.12 presets.json `tutorial_targets`와 같은 이름 집합(Queen D-076 Q-S10 — 시험이 대조, `*` = 그 자리의 ID).
@@ -30,6 +31,10 @@ const TARGETS: PackedStringArray = ["palette", "palette_block:*", "program_area"
 const DIM_ALPHA: float = 0.6
 const HOLE_PAD: float = 8.0
 const HOLE_RADIUS: float = 16.0
+const HAND_PX: float = 56.0
+const HAND_TIP := Vector2(26.8, 6.4)      # 손 그림 안의 손끝 자리(위를 가리킬 때)
+const TIP_IN: float = 4.0                 # 손끝이 대상 안으로 들어가는 깊이(단추의 옆면 두께 안 — 글에 닿지 않는다)
+const BIG_TARGET: float = 200.0           # 이보다 높은 대상(보드 · 프로그램 영역 · 팔레트)은 손을 그 안 아래쪽에
 const BUBBLE_MAX_W: float = 560.0
 const SKIP_SIZE := Vector2(220.0, 64.0)
 const SKIP_TOP: float = 104.0           # 상단 바(Regular 88) 아래 16 — 상단 바 단추를 가리지 않게
@@ -46,6 +51,7 @@ var _text: LocText = null
 var _next: Button = null
 var _skip: Button = null
 var _hand: TextureRect = null
+var _face: HintCard.NpcBadge = null
 var _target: Control = null
 var _hole: Rect2 = Rect2()
 var _text_key: String = ""
@@ -115,6 +121,7 @@ func show_step(text_key: String, target: Control, tap_to_advance: bool, finder: 
 	visible = true
 	_text_key = text_key
 	_text.set_key(text_key)
+	_face.set_boko(_services)
 	_finder = finder
 	_actions = actions.duplicate()
 	_target = target if target != null and is_instance_valid(target) and target.is_visible_in_tree() else null
@@ -245,8 +252,8 @@ func _build() -> void:
 	_hand = TextureRect.new()
 	_hand.name = "Hand"
 	_hand.texture = load(ICON_EDITOR + "hand.svg") as Texture2D
-	_hand.custom_minimum_size = Vector2(56.0, 56.0)
-	_hand.size = Vector2(56.0, 56.0)
+	_hand.custom_minimum_size = Vector2(HAND_PX, HAND_PX)
+	_hand.size = Vector2(HAND_PX, HAND_PX)
 	_hand.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_hand.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hand)
@@ -255,12 +262,11 @@ func _build() -> void:
 	_bubble.theme_type_variation = &"BubblePanel"
 	_bubble.mouse_filter = Control.MOUSE_FILTER_STOP
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
-	var face := TextureRect.new()
-	face.texture = load(ICON_UI + "face.svg") as Texture2D
-	face.custom_minimum_size = Vector2(72.0, 72.0)
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(face)
+	_face = HintCard.NpcBadge.new(72.0)
+	_face.name = "Face"
+	_face.set_color(LowPolyPalette.BOKO_BODY)
+	_face.size_flags_vertical = Control.SIZE_SHRINK_CENTER       # 말풍선이 높아져도 동그란 그대로
+	row.add_child(_face)
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	_text = UiBuild.loc_text("", {}, &"MessageLabel")
 	_text.name = "Text"
@@ -392,15 +398,15 @@ func _place() -> void:
 			d.position = parts[i].position
 			d.size = Vector2(maxf(0.0, parts[i].size.x), maxf(0.0, parts[i].size.y))
 	_hand.visible = has_hole
-	if has_hole:
-		_hand.position = (_hole.get_center() + Vector2(8.0, 8.0)).clamp(Vector2.ZERO, size - _hand.size)
+	var keep: Rect2 = _hole.merge(_place_hand(view)) if has_hole else _hole      # 말풍선이 비킬 곳 = 구멍 + 손
 	var skip_rect: Rect2 = _place_skip(has_hole)                # (D1) 건너뛰기 먼저 — 말풍선이 그 자리를 비켜 간다
 	var bs: Vector2 = _bubble.get_combined_minimum_size()
 	_bubble.size = bs
 	var pos: Vector2
 	if has_hole:
-		var below := Vector2(_hole.get_center().x - bs.x * 0.5, _hole.end.y + UiTokens.GAP_M)
-		var above := Vector2(below.x, _hole.position.y - UiTokens.GAP_M - bs.y)
+		var gap: float = float(UiTokens.GAP_M if keep.is_equal_approx(_hole) else UiTokens.GAP_S)
+		var below := Vector2(_hole.get_center().x - bs.x * 0.5, keep.end.y + gap)
+		var above := Vector2(below.x, keep.position.y - gap - bs.y)
 		pos = below if below.y + bs.y <= size.y - UiTokens.GAP_M else above
 		if pos.y < UiTokens.GAP_M:                                  # 위아래 모두 자리가 없으면 대상 옆(왼쪽 → 오른쪽)
 			pos = Vector2(_hole.position.x - UiTokens.GAP_M - bs.x, _hole.get_center().y - bs.y * 0.5)
@@ -415,11 +421,40 @@ func _place() -> void:
 	if Rect2(pos, bs).intersects(skip_rect.grow(SKIP_CLEAR)):    # (D1) 말풍선([다음])이 건너뛰기에 닿으면 그 왼쪽 → 아래로(구멍은 덮지 않게)
 		for p: Vector2 in [Vector2(skip_rect.position.x - SKIP_CLEAR - bs.x, pos.y), Vector2(pos.x, skip_rect.end.y + SKIP_CLEAR)]:
 			var q: Vector2 = _clamp_bubble(p, bs)
-			if not Rect2(q, bs).intersects(skip_rect.grow(SKIP_CLEAR)) and not (has_hole and Rect2(q, bs).intersects(_hole)):
+			if not Rect2(q, bs).intersects(skip_rect.grow(SKIP_CLEAR)) and not (has_hole and Rect2(q, bs).intersects(keep)):
 				pos = q
 				break
 	_bubble.position = pos
 	queue_redraw()
+
+
+## 손 자리: 손끝 = 대상 아래 가장자리 가운데(손은 그 아래). 아래에 자리가 없으면(제어 바) 위 가장자리에 뒤집어. 큰 대상이면 그 안 아래쪽. 손이 덮는 사각형을 돌려준다
+func _place_hand(view: Rect2) -> Rect2:
+	var t: Rect2 = _hole.grow(-HOLE_PAD)
+	var x: float = t.get_center().x - HAND_TIP.x
+	var y: float = t.end.y - TIP_IN - HAND_TIP.y
+	var down: bool = false
+	if t.size.y > BIG_TARGET:
+		y = t.end.y - HAND_PX - float(UiTokens.GAP_L)
+	elif y + HAND_PX > view.end.y:
+		down = true
+		y = t.position.y + TIP_IN - (HAND_PX - HAND_TIP.y)
+	_hand.flip_v = down                                             # 한 번만 넣는다 — 프레임마다 불린다
+	_hand.position = Vector2(x, y).clamp(Vector2.ZERO, (view.size - _hand.size).max(Vector2.ZERO))
+	return Rect2(_hand.position, _hand.size)
+
+
+## 손끝이 가리키는 점(이 노드 좌표 — 시험·진단)
+func hand_tip() -> Vector2:
+	return _hand.position + Vector2(HAND_TIP.x, HAND_PX - HAND_TIP.y if _hand.flip_v else HAND_TIP.y)
+
+
+func hand() -> Control:
+	return _hand
+
+
+func face() -> HintCard.NpcBadge:
+	return _face
 
 
 ## (Core 0.2.1 — CD-3 기존 결함) 컨트롤의 **보이는** 사각형(전역): 자기 사각형에서 내용을 자르는 조상(clip_contents — 넘김 영역 ScrollContainer·팔레트)

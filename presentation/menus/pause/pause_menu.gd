@@ -29,7 +29,7 @@ extends Control
 ## 떠나는 순서(T14, QD-11): ① 자기 오버레이를 닫는다 → ② GameManager 흐름 요청(PUZZLE·RESULT면 close_stage는 GameManager가) →
 ##   ③ GameManager가 PAUSED를 지우고 Main이 트리를 푼다 → ④ route_requested.
 
-const CARD_WIDTH: float = 720.0
+const CARD_WIDTH: float = 656.0
 const PARENT_BOX_WIDTH: float = 400.0
 const GUIDE_SCREEN: StringName = &"learning_guide"
 
@@ -39,6 +39,9 @@ var _resume: Button = null
 var _restart: Button = null
 var _reset: Button = null
 var _box: VBoxContainer = null
+var _card: PanelContainer = null
+var _fit_pending: bool = false
+var _places: GridContainer = null    # 가는 곳(섬 · 월드맵 · 배움 노트 · 설정 · 메인 메뉴)
 var _respawn: Button = null
 var _parent_box: PanelContainer = null
 var _settings: Button = null
@@ -53,11 +56,13 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	var card := PanelContainer.new()
 	card.theme_type_variation = &"ModalPanel"
 	card.custom_minimum_size = Vector2(CARD_WIDTH, 0.0)
+	_card = card
 	var columns: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
 	columns.name = "Columns"
 	card.add_child(columns)
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	box.name = "Buttons"
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(box)
 	_box = box
 	var title: Label = UiBuild.label("core.ui.pause.title", &"TitleLabel")
@@ -69,32 +74,66 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	UiBuild.set_icon(_resume, "continue", 48)
 	_resume.pressed.connect(_on_resume)
 	box.add_child(_resume)
-	var row_size := Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.MENU_BUTTON_H)
 	if _puzzle_controller() != null:
 		box.add_child(_build_run_row())
+	# (그림 다듬기) 가는 곳 넷 = 두 줄 두 칸(전에는 너비를 다 쓰는 긴 단추가 한 줄에 하나씩 여섯 줄)
+	var half := Vector2(float(UiTokens.PAUSE_BUTTON_W - UiTokens.GAP_M) * 0.5, UiTokens.MENU_BUTTON_H)
+	_places = GridContainer.new()
+	_places.name = "Places"
+	_places.columns = 2
+	_places.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
+	_places.add_theme_constant_override(&"v_separation", UiTokens.GAP_M)
+	box.add_child(_places)
 	for item: Dictionary in leave_items(_services):
-		var leave: Button = UiBuild.button(String(item["key"]), &"SecondaryButton", row_size)
+		var leave: Button = UiBuild.button(String(item["key"]), &"SecondaryButton", half)
+		leave.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		leave.name = String(item["name"])
 		UiBuild.set_icon(leave, String(item["icon"]), 40)
 		leave.pressed.connect(_on_leave.bind(StringName(item["action"])))
-		box.add_child(leave)
-	var settings: Button = UiBuild.button("core.ui.menu.settings", &"SecondaryButton", row_size)
+		_places.add_child(leave)
+	var settings: Button = UiBuild.button("core.ui.menu.settings", &"SecondaryButton", half)
+	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings.name = "Settings"
 	UiBuild.set_icon(settings, "gear", 40)
 	settings.pressed.connect(_on_settings)
-	box.add_child(settings)
+	_places.add_child(settings)
 	_settings = settings
-	var to_main: Button = UiBuild.button("core.ui.pause.to_main", &"SecondaryButton", row_size)
+	var to_main: Button = UiBuild.button("core.ui.pause.to_main", &"SecondaryButton", half)
+	to_main.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	to_main.name = "ToMain"
 	UiBuild.set_icon(to_main, "home", 40)
 	to_main.pressed.connect(_on_to_main)
-	box.add_child(to_main)
+	_places.add_child(to_main)
 	var session: StageSession = _puzzle_session()
 	if session != null and not session.is_studio:
 		_parent_box = _build_parent_box(session)
 		if _parent_box != null:
 			columns.add_child(_parent_box)
 	add_child(UiBuild.centered(card))
+
+
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_TRANSLATION_CHANGED) and _places != null:
+		_queue_fit()
+
+
+## 언어 · 글자 크기가 바뀐 틀에는 글 폭이 아직 옛 값일 수 있다 — 다음 틀에 한 번(이 메뉴는 트리가 멈춘 동안에도 틀이 돈다)
+func _queue_fit() -> void:
+	if _fit_pending or not is_inside_tree():
+		return
+	_fit_pending = true
+	await get_tree().process_frame
+	_fit_pending = false
+	_fit_places()
+
+
+## 두 칸으로 놓은 카드가 화면보다 넓으면(긴 번역 + 큰 글자 + 옆의 「어른과 함께」) 한 칸으로 — 전과 같은 한 줄 하나
+func _fit_places() -> void:
+	if not is_inside_tree():
+		return
+	_places.columns = 2
+	if _card.get_combined_minimum_size().x > get_viewport_rect().size.x - 2.0 * UiTokens.GAP_L:
+		_places.columns = 1
 
 
 ## 「⟳ 다시 실행」「↺ 처음 자리로」 한 줄 — 각 (560 − 16) / 2 = 272 × 80, 간격 16(WF-10)
@@ -144,12 +183,13 @@ func bind_ui(ui: UIManager) -> void:
 		_box.add_child(_respawn)
 		_box.move_child(_respawn, _resume.get_index() + 1)
 	if can_open_guide(ui) and _guide == null:
-		_guide = UiBuild.button("core.ui.guide", &"SecondaryButton", Vector2(UiTokens.PAUSE_BUTTON_W, UiTokens.MENU_BUTTON_H))
+		_guide = UiBuild.button("core.ui.guide", &"SecondaryButton", Vector2(float(UiTokens.PAUSE_BUTTON_W - UiTokens.GAP_M) * 0.5, UiTokens.MENU_BUTTON_H))
+		_guide.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_guide.name = "Guide"
 		UiBuild.set_icon(_guide, "guide", 40)
 		_guide.pressed.connect(_on_guide)
-		_box.add_child(_guide)
-		_box.move_child(_guide, _settings.get_index())
+		_places.add_child(_guide)
+		_places.move_child(_guide, _settings.get_index())
 		visibility_changed.connect(_on_visibility_changed)
 
 
@@ -206,7 +246,7 @@ func _build_parent_box(session: StageSession) -> PanelContainer:
 		return null
 	var panel := PanelContainer.new()
 	panel.name = "ParentBox"
-	panel.theme_type_variation = &"CardPanel"
+	panel.theme_type_variation = &"SlimPanel"
 	panel.custom_minimum_size = Vector2(PARENT_BOX_WIDTH, 0.0)
 	panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
@@ -278,6 +318,7 @@ func _ready() -> void:
 	if _services == null and not DevSceneFallback.ensure(self):   # F6 단독 실행(§4.3-3 — B-04)
 		return
 	_resume.grab_focus()
+	_fit_places()
 
 
 ## Esc = 계속하기(토글 — WF-10)

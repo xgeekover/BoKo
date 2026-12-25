@@ -14,6 +14,14 @@ const DEFAULT_THEME: Dictionary = {
 	"tile_side": "#B5835A", "accent": "#FFC93C", "fog": "#E8F7FF",
 }
 
+## 무늬(tile_style)마다 그 섬다운 땅 색 — 다른 월드의 하늘에 떠 있는 먼 섬을 그 섬답게 칠할 때(dressed_as). 색 = GAME_DESIGN §9.2 네 월드의 tile_top · tile_side · accent
+const STYLE_GROUNDS: Dictionary = {
+	&"grass": {"tile_top": "#7CCB5B", "tile_side": "#B5835A", "accent": "#FFC93C"},
+	&"metal": {"tile_top": "#9FB2C4", "tile_side": "#5B6C80", "accent": "#FF8C42"},
+	&"forest": {"tile_top": "#5DB88A", "tile_side": "#7A5C8C", "accent": "#FFE66D"},
+	&"space": {"tile_top": "#D3DCEB", "tile_side": "#7A86A8", "accent": "#4DF0FF"},
+}
+
 # 보코(공통, GAME_DESIGN §3.1·§9.2)
 const BOKO_BODY: Color = Color("#FF7A59")
 const BOKO_LIMB: Color = Color("#E8664A")
@@ -40,6 +48,7 @@ var tile_style: StringName = &"grass"
 
 var _vertex_material: StandardMaterial3D = null
 var _shadow_material: StandardMaterial3D = null
+var _contact_material: StandardMaterial3D = null
 
 
 func _init(theme_palette: Dictionary = {}) -> void:
@@ -54,6 +63,16 @@ func _init(theme_palette: Dictionary = {}) -> void:
 ## theme.palette(값 = Color 또는 "#RRGGBB" 문자열)에서. 모르는 값·빠진 칸은 W1 기본값.
 static func from_theme(theme_palette: Dictionary) -> LowPolyPalette:
 	return LowPolyPalette.new(theme_palette)
+
+
+## 이 하늘 아래 떠 있는 다른 섬: 땅 색 · 무늬 = style, 하늘 · 안개 = 이 팔레트 그대로. 재질은 이 팔레트와 하나를 함께 쓴다(MM-6). 모르는 무늬 = 자기 자신
+func dressed_as(style: StringName) -> LowPolyPalette:
+	if not STYLE_GROUNDS.has(style):
+		return self
+	var look := LowPolyPalette.new((STYLE_GROUNDS[style] as Dictionary).merged({"sky_top": sky_top, "sky_bottom": sky_bottom, "fog": fog}))
+	look.tile_style = style
+	look._vertex_material = vertex_material()
+	return look
 
 
 ## "#RRGGBB"·"#RRGGBBAA"·Color → Color. 해석할 수 없으면 fallback.
@@ -73,16 +92,40 @@ func grass() -> Color:
 	return tile_top
 
 
+## (D-193) 땅 얼룩 셋 — 짙은 풀 · 볕 드는 풀 · 가장자리 마른 풀. 같은 tile_top에서 색상만 조금 돌린다(월드마다 저절로 맞는다)
+func grass_deep() -> Color:
+	return _shift(tile_top.darkened(0.15), 0.012, -0.03)
+
+
+func grass_sun() -> Color:
+	return _shift(tile_top.lightened(0.04), -0.028, -0.02)
+
+
+func grass_dry() -> Color:
+	return tile_top.lerp(tile_side.lightened(0.45), 0.55)
+
+
+## 색상(h)을 조금 돌리고 채도를 더한다 — 무채색에 가까운 바닥(공장 · 우주)은 거의 그대로
+static func _shift(c: Color, hue: float, sat: float) -> Color:
+	var k: float = clampf(c.s * 2.0, 0.0, 1.0)
+	return Color.from_hsv(fposmod(c.h + hue * k, 1.0), clampf(c.s + sat * k, 0.0, 1.0), c.v)
+
+
 func dirt() -> Color:
 	return tile_side
 
 
 func foliage() -> Color:
-	return tile_top.darkened(0.12)
+	return _shift(tile_top.darkened(0.16), 0.02, 0.05)
 
 
 func foliage_light() -> Color:
-	return tile_top.lightened(0.12)
+	return _shift(tile_top.lightened(0.06), -0.03, 0.06)
+
+
+## (D-193) 바늘잎 — 둥근 나무보다 짙고 푸르다(숲이 한 덩어리로 뭉치지 않게)
+func foliage_pine() -> Color:
+	return _shift(tile_top.darkened(0.30), 0.055, 0.02)
 
 
 func trunk() -> Color:
@@ -118,7 +161,12 @@ func cloud() -> Color:
 
 
 func path() -> Color:
-	return tile_side.lightened(0.35)
+	return tile_side.lightened(0.42).lerp(Color("#FFE9C4"), 0.22)
+
+
+## (D-193) 길 가장자리(풀과 만나는 곳)
+func path_edge() -> Color:
+	return path().darkened(0.10).lerp(tile_top, 0.16)
 
 
 # ---------------------------------------------------------------- 재질 (공유)
@@ -152,6 +200,18 @@ func shadow_material() -> StandardMaterial3D:
 		m.no_depth_test = false
 		_shadow_material = m
 	return _shadow_material
+
+
+## (D-193) 접지 그림자 재질 — 정점 알파로 가장자리가 옅어진다
+func contact_material() -> StandardMaterial3D:
+	if _contact_material == null:
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_contact_material = m
+	return _contact_material
 
 
 func to_dict() -> Dictionary:

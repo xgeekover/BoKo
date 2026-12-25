@@ -16,6 +16,8 @@ signal mode_changed(mode: Mode)
 signal board_intro_finished()
 ## 보드 맞춤 결과(get_board_xform)가 바뀜 — frame_board·보드 상자·90° 돌리기·뷰포트 크기(P3-J — 퍼즐 그림자 거리 다시 계산, R-β B23)
 signal board_fit_changed()
+## 팔 쓸기 · 자리 검사 · 시선이 보는 층: 지형 · 소품 몸 + 카메라만 막는 것(바람개비 날개처럼 크게 도는데 부딪히지는 않는 소품 — HubProps)
+const VIEW_MASK: int = (1 << (PlayerTuning.LAYER_WORLD - 1)) | (1 << (PlayerTuning.LAYER_CAMERA - 1))
 
 var _services: AppServices = null
 var _input: InputManager = null
@@ -54,6 +56,13 @@ var _fixed_xform: Transform3D = Transform3D.IDENTITY   # DIALOGUE·CUTSCENE의 �
 var _move_from: Transform3D = Transform3D.IDENTITY
 var _move_left: float = 0.0
 var _move_total: float = 0.0
+# 대화 투샷
+const SHOT_BOTH_SEEN: int = 13           # _shot_clearance: 두 사람의 가슴 · 머리가 다 보임
+const SHOT_ALL_CLEAR: int = 17           # + 바깥 옆도 비어 있음
+var _shot_a: Node3D = null
+var _shot_b: Node3D = null
+var _shot_dir: Vector3 = Vector3.BACK
+var _shot_band: Vector2 = CameraTuning.TWO_SHOT_BAND
 var reduce_motion_override: int = -1    # 시험 보조: -1 = 설정을 따름, 0 = 끔, 1 = 켬
 # 퍼즐 보드(BOARD)
 var _board_preset: StringName = CameraTuning.BOARD_DEFAULT_PRESET
@@ -230,24 +239,159 @@ func board_fit_corners() -> PackedVector3Array:
 	return out
 
 
-## 대화 투샷: 두 대상을 옆에서 함께 담는다(가운데를 바라봄). 끝나면 호출자가 set_mode(EXPLORE_FOLLOW)
+## 대화 투샷: 두 대상(a = 보코, b = 말하는 친구)을 옆에서 함께 담는다. 끝나면 호출자가 set_mode(EXPLORE_FOLLOW).
+## (그래픽 점검 0.5.0) 두 사람의 발끝 ~ 머리 꼭대기가 화면에서 **대화 상자 위 · 위쪽 막대 아래**(set_shot_band)에 들어오는 가장 가까운 자리를 찾는다 —
+## 1280×720에서는 상자가 화면의 4할을 차지해 두 사람의 정수리만 보였다. 방향은 친구 얼굴이 보이게 보코 쪽으로 조금 돌린 옆(TWO_SHOT_TURNS_DEG)에서
+## 시작해, 벽 · 탑 · 다른 친구가 가리면 다음 방향 → 건너편 → 조금 더 높은 곳을 본다
 func frame_two_shot(a: Node3D, b: Node3D, duration_sec: float) -> void:
 	if a == null or b == null:
 		return
-	var pa: Vector3 = a.global_position
-	var pb: Vector3 = b.global_position
-	var mid: Vector3 = (pa + pb) * 0.5 + Vector3.UP * CameraTuning.PIVOT_HEIGHT
-	var axis := Vector3(pb.x - pa.x, 0.0, pb.z - pa.z)
-	if axis.length_squared() < 1e-4:
-		axis = Vector3.RIGHT
-	var side: Vector3 = axis.normalized().cross(Vector3.UP)
-	# 지금 카메라가 있는 쪽 옆으로(건너편으로 휘돌지 않게)
-	if side.dot(_current_xform().origin - mid) < 0.0:
-		side = -side
-	var span: float = maxf(axis.length(), 1.0)
-	var eye: Vector3 = mid + side * (CameraTuning.TWO_SHOT_SIDE + span * 0.5) + Vector3.UP * (CameraTuning.TWO_SHOT_HEIGHT - CameraTuning.PIVOT_HEIGHT)
-	_fixed_xform = Transform3D(Basis.looking_at(mid - eye, Vector3.UP), eye)
+	_shot_a = a
+	_shot_b = b
+	_shot_dir = _pick_shot_direction()
+	_fixed_xform = _shot_xform(_shot_dir)
 	set_mode(Mode.DIALOGUE, duration_sec)
+
+
+## 투샷이 쓸 수 있는 화면의 세로 띠(화면 높이 비율: x = 위 끝, y = 아래 끝 — 대화 상자의 위 변). 대화 중에 바뀌면(글자 크기 · 창 크기) 같은 방향에서 다시 맞춘다
+func set_shot_band(band: Vector2) -> void:
+	_shot_band = Vector2(clampf(band.x, 0.0, 0.5), clampf(band.y, minf(band.x, 0.5) + CameraTuning.TWO_SHOT_MIN_BAND, 1.0))
+	if _mode == Mode.DIALOGUE and is_instance_valid(_shot_a) and is_instance_valid(_shot_b):
+		_fixed_xform = _shot_xform(_shot_dir)
+
+
+func get_shot_band() -> Vector2:
+	return _shot_band
+
+
+## 두 사람의 발끝과 머리 꼭대기(친구 = NpcView.get_head_top — 키가 저마다 다르다). 몸 너비는 좌우 여백이 맡는다
+func _shot_points() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for n: Node3D in [_shot_a, _shot_b]:
+		var top: float = float(n.call(&"get_head_top")) if n.has_method(&"get_head_top") else CameraTuning.HEAD_HEIGHT
+		out.append(n.global_position)
+		out.append(n.global_position + Vector3.UP * top)
+	return out
+
+
+func _shot_axis() -> Vector3:
+	var axis := Vector3(_shot_b.global_position.x - _shot_a.global_position.x, 0.0, _shot_b.global_position.z - _shot_a.global_position.z)
+	return axis.normalized() if axis.length_squared() > 1e-4 else Vector3.RIGHT
+
+
+func _pick_shot_direction() -> Vector3:
+	var axis: Vector3 = _shot_axis()
+	var side: Vector3 = axis.cross(Vector3.UP)
+	# 지금 카메라가 있는 쪽 옆으로(건너편으로 휘돌지 않게)
+	if side.dot(_current_xform().origin - (_shot_a.global_position + _shot_b.global_position) * 0.5) < 0.0:
+		side = -side
+	var best := Vector3.ZERO
+	var most: int = -1
+	for lift: float in CameraTuning.TWO_SHOT_LIFTS_DEG:
+		for s: float in [1.0, -1.0]:
+			for turn: float in CameraTuning.TWO_SHOT_TURNS_DEG:
+				var r: float = deg_to_rad(turn)
+				var flat: Vector3 = side * s * cos(r) - axis * sin(r)              # turn + = 보코 쪽(친구 얼굴이 보인다)
+				var dir: Vector3 = flat * cos(deg_to_rad(lift)) + Vector3.UP * sin(deg_to_rad(lift))
+				var clear: int = _shot_clearance(_shot_xform(dir).origin)
+				if clear > most:
+					most = clear
+					best = dir
+				if most >= SHOT_ALL_CLEAR:
+					return best
+			if most >= SHOT_BOTH_SEEN:
+				return best                                                      # 두 사람이 다 보이면 건너편까지 가지 않는다
+	return best
+
+
+## 그 자리에서 보이는 정도: 두 사람의 가슴 · 머리(3씩 넷) + 두 사람 바깥 옆(1씩 넷 — 표지판 · 다른 친구가 코앞에 걸리지 않게) + 카메라 둘레가 비어 있음(1).
+## 트리 밖이면 늘 SHOT_ALL_CLEAR
+func _shot_clearance(eye: Vector3) -> int:
+	if not is_inside_tree() or get_world_3d().direct_space_state == null:
+		return SHOT_ALL_CLEAR
+	if not _is_clear(eye, CameraTuning.COLLISION_RADIUS):
+		return 0                                         # 벽 · 바위 속
+	var skip: Array[RID] = []
+	for n: Node3D in [_shot_a, _shot_b]:
+		if n is CollisionObject3D:
+			skip.append((n as CollisionObject3D).get_rid())
+		for c: Node in n.find_children("*", "CollisionObject3D", true, false):
+			skip.append((c as CollisionObject3D).get_rid())
+	var pts: PackedVector3Array = _shot_points()
+	var a_mid: Vector3 = pts[0].lerp(pts[1], 0.5)
+	var b_mid: Vector3 = pts[2].lerp(pts[3], 0.5)
+	var marks: Array[Vector3] = [a_mid, pts[0].lerp(pts[1], 0.95), b_mid, pts[2].lerp(pts[3], 0.95)]
+	for far: float in CameraTuning.TWO_SHOT_ASIDE:
+		marks.append(a_mid - _shot_axis() * far)
+		marks.append(b_mid + _shot_axis() * far)
+	var seen: int = 1
+	for i: int in range(marks.size()):
+		var q := PhysicsRayQueryParameters3D.create(eye, marks[i])
+		q.collision_mask = VIEW_MASK | PlayerTuning.bit(PlayerTuning.LAYER_NPC)
+		q.exclude = skip
+		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			seen += 3 if i < 4 else 1
+	return seen
+
+
+## 두 사람 쪽 단위 방향 dir에서 보는 변환: 띠에 드는 가장 짧은 거리(이분 탐색), 거리마다 카메라를 위아래로 기울여 두 사람을 띠 가운데에
+func _shot_xform(dir: Vector3) -> Transform3D:
+	var pts: PackedVector3Array = _shot_points()
+	var mid := Vector3.ZERO
+	for p: Vector3 in pts:
+		mid += p / float(pts.size())
+	var near: float = CameraTuning.TWO_SHOT_NEAR
+	var far: float = CameraTuning.TWO_SHOT_FAR
+	if not _shot_fits(_shot_at(mid, dir, near, pts), pts):
+		for i: int in range(18):
+			var d: float = (near + far) * 0.5
+			if _shot_fits(_shot_at(mid, dir, d, pts), pts):
+				far = d
+			else:
+				near = d
+		near = far
+	return _shot_at(mid, dir, near, pts)
+
+
+func _shot_at(mid: Vector3, dir: Vector3, dist: float, pts: PackedVector3Array) -> Transform3D:
+	var x := Transform3D(Basis.looking_at(-dir, Vector3.UP), mid + dir * dist)
+	var tan_v: float = tan(deg_to_rad(CameraTuning.FOV_DEG * 0.5))
+	var want: float = atan((1.0 - (_shot_band.x + _shot_band.y)) * tan_v)           # 띠 가운데(정규 y, 위 +)를 보는 각
+	for i: int in range(5):
+		var y: Vector2 = _shot_range(x, pts)
+		var off: float = want - atan((y.x + y.y) * 0.5 * tan_v)
+		if absf(off) < 1e-4:
+			break
+		x.basis = x.basis * Basis(Vector3.RIGHT, -off)                        # 두 사람을 올리려면 카메라를 숙인다
+	return x
+
+
+## 점들의 정규 y 범위(아래, 위). 카메라 뒤 점 = 아주 큰 범위
+func _shot_range(x: Transform3D, pts: PackedVector3Array) -> Vector2:
+	var tan_v: float = tan(deg_to_rad(CameraTuning.FOV_DEG * 0.5))
+	var inv: Transform3D = x.affine_inverse()
+	var out := Vector2(INF, -INF)
+	for p: Vector3 in pts:
+		var l: Vector3 = inv * p
+		var ny: float = l.y / (maxf(-l.z, 0.05) * tan_v)
+		out = Vector2(minf(out.x, ny), maxf(out.y, ny))
+	return out
+
+
+func _shot_fits(x: Transform3D, pts: PackedVector3Array) -> bool:
+	var size: Vector2 = _viewport_size()
+	var aspect: float = aspect_override if aspect_override > 0.0 else size.x / maxf(size.y, 1.0)
+	var tan_v: float = tan(deg_to_rad(CameraTuning.FOV_DEG * 0.5))
+	var y: Vector2 = _shot_range(x, pts)
+	var pad: float = CameraTuning.TWO_SHOT_PAD
+	if y.x < 1.0 - 2.0 * (_shot_band.y - pad) or y.y > 1.0 - 2.0 * (_shot_band.x + pad):
+		return false
+	var inv: Transform3D = x.affine_inverse()
+	for p: Vector3 in pts:
+		var l: Vector3 = inv * p
+		if (absf(l.x) + CameraTuning.TWO_SHOT_BODY) / (maxf(-l.z, 0.05) * tan_v * aspect) > 0.94:
+			return false
+	return true
 
 
 ## 컷신 카메라 이동(CutsceneFacade.move_camera_to의 구현) — duration_sec 동안 보간, 움직임 줄이기면 즉시
@@ -602,7 +746,7 @@ func _is_clear(at: Vector3, r: float) -> bool:
 		_clear_query.shape = SphereShape3D.new()
 	(_clear_query.shape as SphereShape3D).radius = r
 	_clear_query.transform = Transform3D(Basis.IDENTITY, at)
-	_clear_query.collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD) | PlayerTuning.bit(PlayerTuning.LAYER_NPC)
+	_clear_query.collision_mask = VIEW_MASK | PlayerTuning.bit(PlayerTuning.LAYER_NPC)
 	_clear_query.exclude = _exclude
 	return space.intersect_shape(_clear_query, 1).is_empty()
 
@@ -828,7 +972,7 @@ func _cast_arm(from: Vector3, direction: Vector3, length: float) -> float:
 	var q: PhysicsShapeQueryParameters3D = _query
 	q.transform = Transform3D(Basis.IDENTITY, from)
 	q.motion = direction * length
-	q.collision_mask = PlayerTuning.bit(PlayerTuning.LAYER_WORLD)
+	q.collision_mask = VIEW_MASK
 	q.exclude = _exclude
 	var r: PackedFloat32Array = space.cast_motion(q)
 	if r.size() < 2:

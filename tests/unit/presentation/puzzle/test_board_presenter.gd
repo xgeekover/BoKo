@@ -73,12 +73,12 @@ func test_builds_board_entities_and_actor_from_stage_start() -> void:
 	assert_bool(p.get_entity_view("br_1").get_child(0).get_child(0).visible).is_false()   # 접힌 다리
 	assert_vector(p.get_entity_view("belt_1").position).is_equal(Vector3(3.0, 0.0, 3.0))
 	assert_float(p.get_board_view().cell_top(Vector2i(4, 3)).y).is_equal(0.5)       # 높이 1 칸(목표)
-	# 방향 화살표: 깊이 검사 없이 맨 위, accent α 0.7, Body와 함께 돈다(GAME_DESIGN D4)
+	# 방향 화살표: 깊이 검사 없이 맨 위(보코 몸은 비켜서 — D-193), accent α 0.9, Body와 함께 돈다(GAME_DESIGN D4)
 	var arrow: MeshInstance3D = p.get_actor_view().get_arrow()
 	var mat: StandardMaterial3D = arrow.material_override
 	assert_bool(mat.no_depth_test).is_true()
 	assert_int(mat.render_priority).is_greater_equal(ActorView.ARROW_PRIORITY)
-	assert_float(mat.albedo_color.a).is_equal_approx(0.7, 1e-4)
+	assert_float(mat.albedo_color.a).is_equal_approx(0.9, 1e-4)
 	assert_object(arrow.get_parent()).is_same(p.get_actor_view().get_body())
 	# 시작 소개 반짝임: 목표 깃발 1 + 수집형 5 + NPC 1 차례로
 	assert_int(p.play_intro_sparkle(CameraTuning.BOARD_INTRO_SEC)).is_equal(7)

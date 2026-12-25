@@ -34,15 +34,8 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_L)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_card.add_child(box)
-	var face := TextureRect.new()
+	var face: RoundBadge = RoundBadge.with_icon(load(ICON_PATH) as Texture2D if ResourceLoader.exists(ICON_PATH) else null, FACE_SIZE, &"sunny", &"line_yellow", 0.7)
 	face.name = "Face"
-	face.custom_minimum_size = Vector2(FACE_SIZE, FACE_SIZE)
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists(ICON_PATH):
-		face.texture = load(ICON_PATH) as Texture2D
 	box.add_child(face)
 	var title: Label = UiBuild.label("core.dialog.break_reminder.title", &"HeadingLabel")
 	title.name = "Title"

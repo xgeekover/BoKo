@@ -165,7 +165,7 @@ func _min_width() -> float:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_SORT_CHILDREN:
 		var x: float = 12.0
-		var inner: float = size.y - BAR_H - 6.0
+		var inner: float = size.y - (BAR_H + 6.0 if max_blocks != null else 0.0)      # 칸 막대가 없으면 글이 칩 한가운데
 		for c: Control in _kids():
 			var s: Vector2 = c.get_combined_minimum_size()
 			fit_child_in_rect(c, Rect2(x, (inner - s.y) * 0.5, s.x, s.y))

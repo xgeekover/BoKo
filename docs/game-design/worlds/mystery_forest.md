@@ -467,3 +467,4 @@ v0.2 스케치(`sim/sketches.py`)의 의도 해답 10개 + 앞 월드 전략 20�
 | 2026-12-12 | **v0.3.3 단계 6 수정 라운드(P5-C5 — G-1′)**: s08 `만약` 없는 10블록 풀이(넓힌 탐색)를 막으려 `palette.input_limits` 앞으로·뒤로 칸 수 = 1(기준 해답·par·별 기준 그대로) · 넓힌 탐색 확인 범위 5.3.1절 · `module_version` 1.0.1(`minimum_core_version` 0.2.0 그대로) |
 | 2026-12-13 | **v0.3.4 Phase 6 콘텐츠(P6-C — 단계 1 가지, 병합은 단계 2 G-1′)**: world.json `hub.collectibles` 바람방울 8(`WindBellSpots/B1`~`B8`, 코인 5 · 안개 속 셋 `visible_when`) · 마커 다섯 높이·자리 고침(3절 표). 스테이지·로캘·`theme.music` 그대로(음악 키 `core.music.forest`는 P6-SN 병합 뒤) |
 | 2026-12-13 | **v0.3.5 Phase 6 단계 2(P6-C — G-1′ 가지 `p6-c-w3`, Core 0.3.0 태그 위)**: world.json `theme.music` = `core.music.forest`(P6-I0 CQ-1) · manifest `minimum_core_version` 0.2.0 → 0.3.0(바람방울을 읽는 Core — MODULE_SYSTEM 3.4.11절 끝 표) · `module_version` 1.0.1 → 1.1.0(CQ-2 — 새 콘텐츠라 MINOR) · B8을 언덕 H2 윗면 가운데 위로(CQ-3 — 3절 표). 스테이지·로캘 그대로 |
+| 2026-12-25 | v0.3.6(그림 다듬기 — Queen D-196, `module_version` 1.1.1): 버섯 모자 목록 그림만. 스테이지 · 문장 · 허브 그대로 |

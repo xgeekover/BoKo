@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="BoKo – Coding Adventure"
-config/version="0.4.0"
+config/version="0.5.0"
 run/main_scene="res://presentation/app/main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="BoKo"
@@ -220,6 +220,7 @@ program_hint={
 3d_physics/layer_3="NPC"
 3d_physics/layer_4="Interact"
 3d_physics/layer_5="Boundary"
+3d_physics/layer_6="Camera"
 
 [rendering]
 

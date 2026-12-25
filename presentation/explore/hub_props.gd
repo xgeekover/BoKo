@@ -49,20 +49,38 @@ const CYLINDER_PROBE_HEIGHT: Dictionary = {&"forest_mushroom_giant": PlayerTunin
 ## 충돌 없을 때 품질 밀도 그룹에 넣는 작은 흩뿌림
 const DENSITY_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"rock_small", &"rock_large", &"tree_round", &"tree_pine",
 		&"stepping_stone", &"ground_cover", &"forest_mushroom_cluster"]
-## 그림자를 만들지 않는 것(땅 덮개 — 시험 허브 수정 라운드 V-1과 같음 · 납작한 물 · 납작한 바닥 판)
-const NO_SHADOW_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"pond", &"plaza", &"ground_cover", &"space_deck_panel"]
+## 그림자를 만들지 않는 것(땅 덮개 — 시험 허브 수정 라운드 V-1과 같음 · 납작한 물 · 납작한 바닥 판 · 빛 띠)
+const NO_SHADOW_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"pond", &"plaza", &"ground_cover", &"space_deck_panel", &"wind_ribbon"]
+## (그래픽 점검 0.5.0) 충돌이 없는데 크게 도는 것 → 그 모양 번호. 도는 원판을 카메라 층(LAYER_CAMERA)에만 둔다 — 보코 · 클릭은 지나가고, 카메라 팔은 그 앞에서
+## 멈춘다(미 앞에 서면 카메라가 바람개비 뒤에 있어서 날개가 보코와 미를 쓸고 지나갔다)
+const CAMERA_GUARDS: Dictionary = {&"factory_windmill": 1}
+const CAMERA_GUARD_THICKNESS: float = 0.5
+## (D-193) 공중에 뜨거나 땅에 닿지 않아 접지 그림자를 만들지 않는 것
+const FLOATING_GENERATORS: Array[StringName] = [&"cloud", &"wind_ribbon", &"tower_map", &"flag_cloth", &"space_constellation", &"forest_fog_bank",
+		&"bridge_span", &"bridge", &"factory_gear", &"stepping_stone", &"hill", &"space_planet_orb"]
+## (그래픽 점검 0.5.0) 갈 수 없는 먼 섬(충돌 없는 island_chunk)은 그 위에 선 명소의 섬답게 칠한다 — 전에는 서 있는 월드의 무늬를 따라 숲섬이 공장 안전띠를 두르고,
+## 끝 이야기의 네 섬이 모두 같은 잿빛 바위였다. 명소의 무늬 = 생성기 이름 앞머리(factory_ · forest_ · space_) 또는 이 표. 표에 없는 것만 있으면 월드 무늬 그대로
+const LANDMARK_LOOKS: Dictionary = {&"map_tower": &"grass", &"house_small": &"grass", &"boko_statue": &"grass"}
+const LOOK_PREFIXES: Dictionary = {"factory_": &"metal", "forest_": &"forest", "space_": &"space"}
+const FAR_LIFT: float = 4.0                    # 섬 윗면에서 이 높이(m)까지가 그 섬 위의 명소
+## 먼 섬의 명소에 함께 세우는 부품 — 생성기#모양 → [모양, 자리]: 날개 없는 바람개비 탑은 등대로 보인다
+const FAR_PARTS: Dictionary = {"factory_windmill#0": [1, LowPolyFactory.WINDMILL_AXIS]}
 const TREE_TRUNK_RADIUS: float = 0.24
 const TREE_COLLIDE_HEIGHT: float = PlayerTuning.BODY_HEIGHT + PlayerTuning.JUMP_HEIGHT
 const FENCE_POST_HEIGHT: float = 0.7          # LowPolyProps.fence 기둥 높이
 const FENCE_BLOCK_ABOVE: float = 2.2          # 울타리 위로 더 막는 높이(정본: 2.0 m 이상)
 const FENCE_BLOCK_THICKNESS: float = 0.15
 const SCATTER_CHUNK: float = PropScatter.DEFAULT_CHUNK
+const SMALL_SCATTER: int = 3000          # 이보다 삼각형이 적은 흩뿌림은 구역으로 나누지 않는다(한 번에 그림) — 밀도로 솎지도 않는다(솎을 만큼 무겁지 않다)
 
 var _resolve: Callable                 # (key: String) -> String(source)
 var _library: ProceduralAssetLibrary
 var _logger: BokoLog = null
 var _warnings: PackedStringArray = PackedStringArray()
 var _fx_ratio: float = 1.0
+var _far: Array[Dictionary] = []          # 먼 섬들 [{at: Vector3, radius: float, look: StringName}] — 허브 루트 기준
+var _dressed: Dictionary = {}             # 무늬 → 그 무늬로 칠하는 라이브러리(재질은 _library와 하나)
+var _placed: Array[Dictionary] = []       # (D-193) 놓은 메시 소품 — HubDecor가 길 · 접지 그림자 · 풀을 놓을 때 본다
 
 
 ## resolve_source = (Core 자산 키) -> source("procedural:<생성기>" | "res://…" | ""). library = 월드 팔레트를 단 라이브러리(없으면 W1 기본 팔레트)
@@ -85,7 +103,10 @@ static func from_key_table(table: AssetKeyTable, library: ProceduralAssetLibrary
 ## 월드 팔레트(theme.palette)를 단 라이브러리 — 허브 소품 색이 월드를 따른다
 static func library_for(world: WorldDefinition) -> ProceduralAssetLibrary:
 	var pal: Variant = world.theme.get("palette", {}) if world != null else {}
-	return ProceduralAssetLibrary.new(LowPolyPalette.from_theme(pal if pal is Dictionary else {}))
+	var look: LowPolyPalette = LowPolyPalette.from_theme(pal if pal is Dictionary else {})
+	if world != null:
+		look.tile_style = StringName(String(world.theme.get("tile_style", "grass")))      # (D-193) 땅 · 광장 무늬도 월드를 따른다
+	return ProceduralAssetLibrary.new(look)
 
 
 func library() -> ProceduralAssetLibrary:
@@ -111,9 +132,12 @@ func apply_world(world: WorldDefinition, scene_root: Node3D) -> Dictionary:
 ##    particles: 효과 입자 상한 합, warnings: PackedStringArray}
 func apply(props: Array, scene_root: Node3D) -> Dictionary:
 	_warnings = PackedStringArray()
+	_placed = []
 	var report: Dictionary = {"placed": 0, "skipped": 0, "instances": 0, "colliders": 0, "triangles": 0, "particles": 0}
+	_far = []
 	if scene_root != null:
 		clear(scene_root)
+		_read_far_islands(props, scene_root)
 	for i: int in range(props.size()):
 		var ok: bool = scene_root != null and _place(i, props[i], scene_root, report)
 		if ok:
@@ -124,6 +148,76 @@ func apply(props: Array, scene_root: Node3D) -> Dictionary:
 			report["skipped"] = int(report["skipped"]) + 1
 	report["warnings"] = _warnings.duplicate()
 	return report
+
+
+## 명소 생성기의 무늬(없으면 &"")
+static func look_of(gen: StringName) -> StringName:
+	for head: String in LOOK_PREFIXES:
+		if String(gen).begins_with(head):
+			return LOOK_PREFIXES[head]
+	return LANDMARK_LOOKS.get(gen, &"")
+
+
+## 무늬로 칠하는 라이브러리(&"" · 모르는 무늬 · 이 월드의 무늬 = 월드 라이브러리 그대로)
+func library_as(look: StringName) -> ProceduralAssetLibrary:
+	if look == _library.palette.tile_style or not LowPolyPalette.STYLE_GROUNDS.has(look):
+		return _library
+	if not _dressed.has(look):
+		_dressed[look] = ProceduralAssetLibrary.new(_library.palette.dressed_as(look))
+	return _dressed[look]
+
+
+## 먼 섬과 그 위 명소를 짝짓는다(놓기 전에 한 번 — 원소 차례와 무관)
+func _read_far_islands(props: Array, scene_root: Node3D) -> void:
+	var landmarks: Array[Dictionary] = []
+	for raw: Variant in props:
+		if not raw is Dictionary or (raw as Dictionary).get("collide", false) == true:
+			continue
+		var d: Dictionary = raw
+		var gen: StringName = ProceduralAssetLibrary.generator_of(String(_resolve.call(String(d.get("asset", ""))))) if _resolve.is_valid() else &""
+		var look: StringName = look_of(gen)
+		if gen != &"island_chunk" and look == &"":
+			continue
+		var marker: Node3D = scene_root.find_child(String(d.get("marker", "")), true, false) as Node3D
+		if marker == null:
+			continue
+		var place: Transform3D = _to_ancestor(marker, scene_root)
+		for spot: Transform3D in _spots(marker):
+			var xf: Transform3D = place * spot
+			if gen == &"island_chunk":
+				var size: float = ProceduralAssetLibrary.clamp_size(gen, float(parse_variant(d.get("variant", null))["size"]))
+				var radius: float = size if size > 0.0 else float((ProceduralAssetLibrary.SIZED[gen] as Dictionary)["default"])
+				_far.append({"at": xf.origin, "radius": radius * xf.basis.x.length(), "look": &""})
+			else:
+				landmarks.append({"at": xf.origin, "look": look})
+	for l: Dictionary in landmarks:
+		var home: Dictionary = _far_island_at(l["at"])
+		if not home.is_empty() and home["look"] == &"":
+			home["look"] = l["look"]
+
+
+## 그 자리가 올라선 먼 섬(없으면 빈 사전)
+func _far_island_at(at: Vector3) -> Dictionary:
+	for f: Dictionary in _far:
+		var c: Vector3 = f["at"]
+		if Vector2(c.x - at.x, c.z - at.z).length() < float(f["radius"]) and absf(c.y - at.y) < FAR_LIFT:
+			return f
+	return {}
+
+
+## (D-193) 놓은 메시 소품들 [{generator, variant, size, collide, mesh, holder, spots(허브 루트 기준 변환), to_holder(허브 루트 → holder), looks(자리마다 무늬 — 먼 섬 위가 아니면 &"")}]
+func get_placed() -> Array[Dictionary]:
+	return _placed
+
+
+static func _to_ancestor(node: Node3D, root: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != root:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf
 
 
 ## 이 배치기가 만든 노드(메타 boko_hub_prop)를 모두 지운다
@@ -237,21 +331,44 @@ func _place(index: int, raw: Variant, scene_root: Node3D, report: Dictionary) ->
 			holder.add_child(fx)
 			report["particles"] = int(report["particles"]) + ProceduralFx.particle_total(fx)
 		return true
-	var mesh: ArrayMesh = _library.build_mesh_sized(gen, shape, size)
-	report["triangles"] = int(report["triangles"]) + LowPolyMeshBuilder.count_triangles(mesh) * spots.size()
+	var place: Transform3D = _to_ancestor(holder, scene_root)
+	var looks: Array[StringName] = []
+	var groups: Dictionary = {}                        # 무늬 → 그 무늬로 칠할 자리들(먼 섬 위가 아니면 모두 &"" = 한 묶음)
+	var dresses: bool = not collide and (gen == &"island_chunk" or look_of(gen) != &"")
+	for xf: Transform3D in spots:
+		var look: StringName = StringName(_far_island_at(place * xf.origin).get("look", &"")) if dresses else &""
+		looks.append(look)
+		if not groups.has(look):
+			groups[look] = [] as Array[Transform3D]
+		(groups[look] as Array[Transform3D]).append(xf)
+	var mesh: ArrayMesh = library_as(looks[0]).build_mesh_sized(gen, shape, size)
+	var weight: int = LowPolyMeshBuilder.count_triangles(mesh) * spots.size()
+	report["triangles"] = int(report["triangles"]) + weight
+	var small: bool = spots.size() > 1 and weight <= SMALL_SCATTER
 	var visuals: Array[GeometryInstance3D] = []
-	if spots.size() == 1:
-		var mi := MeshInstance3D.new()
-		mi.name = "Mesh"
-		mi.mesh = mesh
-		mi.transform = spots[0]
-		holder.add_child(mi)
-		visuals.append(mi)
-	else:
+	for look: StringName in groups:
+		var lib: ProceduralAssetLibrary = library_as(look)
+		var here: Array[Transform3D] = groups[look]
+		if here.size() == 1:
+			var mi := MeshInstance3D.new()
+			mi.name = "Mesh"
+			mi.mesh = lib.build_mesh_sized(gen, shape, size)
+			mi.transform = here[0]
+			holder.add_child(mi)
+			visuals.append(mi)
+			var part: Array = FAR_PARTS.get("%s#%d" % [gen, shape], []) if look != &"" else []
+			if not part.is_empty():
+				var extra := MeshInstance3D.new()
+				extra.name = "Part"
+				extra.mesh = lib.build_mesh(gen, int(part[0]))
+				extra.transform = here[0] * Transform3D(Basis.IDENTITY, part[1] as Vector3)
+				holder.add_child(extra)
+				visuals.append(extra)
+			continue
 		var items: Array[Dictionary] = []
-		for xf: Transform3D in spots:
+		for xf: Transform3D in here:
 			items.append({"generator": gen, "variant": shape, "size": size, "transform": xf})
-		var mm_root: Node3D = PropScatter.build(_library, items, SCATTER_CHUNK)
+		var mm_root: Node3D = PropScatter.build(lib, items, PropScatter.ONE_CHUNK if small else SCATTER_CHUNK)
 		mm_root.name = "MultiMesh"
 		holder.add_child(mm_root)
 		for c: Node in mm_root.get_children():
@@ -259,10 +376,17 @@ func _place(index: int, raw: Variant, scene_root: Node3D, report: Dictionary) ->
 	for g: GeometryInstance3D in visuals:
 		if NO_SHADOW_GENERATORS.has(gen):
 			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not collide and DENSITY_GENERATORS.has(gen):
+		if not collide and not small and DENSITY_GENERATORS.has(gen):
 			g.add_to_group(QualityPresets.PROP_GROUP)
 	if collide:
 		report["colliders"] = int(report["colliders"]) + _add_collision(holder, gen, mesh, spots)
+	if int(CAMERA_GUARDS.get(gen, -1)) == shape:
+		_add_camera_guard(holder, mesh, spots)
+	var at_root: Array[Transform3D] = []
+	for xf: Transform3D in spots:
+		at_root.append(place * xf)
+	_placed.append({"generator": gen, "variant": shape, "size": ProceduralAssetLibrary.clamp_size(gen, size), "collide": collide, "mesh": mesh, "holder": holder, "spots": at_root,
+			"to_holder": place.affine_inverse(), "looks": looks})
 	return true
 
 
@@ -312,6 +436,25 @@ func _add_collision(holder: Node3D, gen: StringName, mesh: ArrayMesh, spots: Arr
 	if gen == &"fence":
 		count += _add_fence_boundary(holder, spots)
 	return count
+
+
+## 도는 원판(축 = 앞뒤 Z) 하나 — 마커와 함께 돌고 함께 숨는다(set_subtree_enabled)
+static func _add_camera_guard(holder: Node3D, mesh: ArrayMesh, spots: Array[Transform3D]) -> void:
+	var body := StaticBody3D.new()
+	body.name = "CameraGuard"
+	body.collision_layer = PlayerTuning.bit(PlayerTuning.LAYER_CAMERA)
+	body.collision_mask = 0
+	holder.add_child(body)
+	var box: AABB = mesh.get_aabb()
+	for k: int in range(spots.size()):
+		var disc := CylinderShape3D.new()
+		disc.radius = maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.y, box.end.y)) * spots[k].basis.x.length()
+		disc.height = CAMERA_GUARD_THICKNESS
+		var cs := CollisionShape3D.new()
+		cs.name = "Disc%d" % k
+		cs.shape = disc
+		cs.transform = Transform3D(Basis(spots[k].basis.get_rotation_quaternion()) * Basis(Vector3.RIGHT, PI * 0.5), spots[k].origin)
+		body.add_child(cs)
 
 
 ## 울타리 위 보이지 않는 막(LAYER_BOUNDARY — 보코만 막고 카메라는 보지 않음): 칸마다 상자(울타리 1 m 칸 폭 · 기둥 높이 + FENCE_BLOCK_ABOVE)

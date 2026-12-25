@@ -21,10 +21,10 @@ const SPEC: Dictionary = {
 }
 ## §9.8 크기 인수 칸(기본 · 최소 · 최대 m)
 const SIZE_SPEC: Dictionary = {&"factory_conveyor": [4.0, 2.0, 16.0], &"factory_gear": [1.2, 0.4, 4.0]}
-## 디자인 목표(삼각형 — 검사 상한보다 낮게: 로우폴리 실루엣 유지). 크기 인수 생성기는 최대 크기에서도
+## 디자인 목표(삼각형 — 검사 상한보다 낮게: 로우폴리 실루엣 유지). 크기 인수 생성기는 최대 크기에서도. (D-193) 명소 세공(돌쌓기 · 창틀 · 기와 …)을 더하며 목표를 다시 잡았다 — 검사 상한(budgets.json)은 그대로
 const DESIGN_TARGET: Dictionary = {
-	&"factory_windmill": 300, &"factory_hall": 700, &"factory_lamp": 130, &"factory_shelf": 300, &"factory_crate_stack": 140,
-	&"factory_conveyor": 900, &"factory_charger": 320, &"factory_gear": 260, &"factory_bubble_vent": 400,
+	&"factory_windmill": 1950, &"factory_hall": 1550, &"factory_lamp": 145, &"factory_shelf": 340, &"factory_crate_stack": 140,
+	&"factory_conveyor": 1000, &"factory_charger": 460, &"factory_gear": 330, &"factory_bubble_vent": 580,
 }
 ## 공장 월드 theme.palette(GAME_DESIGN §9.2 W2 행)
 const W2_THEME: Dictionary = {"sky_top": "#7FB8E6", "sky_bottom": "#FBE3C4", "tile_top": "#9FB2C4", "tile_side": "#5B6C80",
@@ -46,7 +46,7 @@ func test_factory_keys_follow_the_core_020_table() -> void:
 	assert_int(j.parse(FileAccess.get_file_as_string(BUDGETS_FILE))).is_equal(OK)
 	var budgets: Dictionary = j.data
 	var by_gen: Dictionary = budgets["generators"]
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	var gens: Array[StringName] = []
 	for key: String in SPEC.keys():
 		var row: Array = SPEC[key]
@@ -75,7 +75,7 @@ func test_factory_keys_follow_the_core_020_table() -> void:
 
 
 func test_factory_props_meet_design_targets_at_every_shape_and_size() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		var limit: int = int(DESIGN_TARGET[gen])
 		for s: float in _sizes(gen):
@@ -86,8 +86,8 @@ func test_factory_props_meet_design_targets_at_every_shape_and_size() -> void:
 
 
 func test_factory_props_are_deterministic_and_unknown_shapes_draw_shape_0() -> void:
-	var lib_a := ProceduralAssetLibrary.new()
-	var lib_b := ProceduralAssetLibrary.new()
+	var lib_a := ProceduralAssetLibrary.raw()
+	var lib_b := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		var n: int = int(LowPolyFactory.SHAPE_COUNT[gen])
 		for s: float in _sizes(gen):
@@ -107,7 +107,7 @@ func test_factory_props_are_deterministic_and_unknown_shapes_draw_shape_0() -> v
 
 
 func test_factory_props_are_flat_shaded_and_stand_on_their_origin() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for gen: StringName in DESIGN_TARGET.keys():
 		for v: int in range(int(LowPolyFactory.SHAPE_COUNT[gen])):
 			var mesh: ArrayMesh = lib.build_mesh(gen, v)
@@ -148,7 +148,7 @@ func test_factory_props_are_flat_shaded_and_stand_on_their_origin() -> void:
 
 func test_state_pairs_differ_in_shape_not_only_colour() -> void:
 	var p := LowPolyPalette.from_theme(W2_THEME)
-	var lib := ProceduralAssetLibrary.new(p)
+	var lib := ProceduralAssetLibrary.raw(p)
 	# 램프: 꺼짐 = 닫힌 갓(꺼진 장치 색 아랫면 뚜껑 — 빛 구 없음) · 켜짐 = 빛 구(accent)가 기둥 위에 드러남
 	var lamp_off: ArrayMesh = lib.build_mesh(&"factory_lamp", 0)
 	var lamp_on: ArrayMesh = lib.build_mesh(&"factory_lamp", 1)
@@ -180,7 +180,7 @@ func test_state_pairs_differ_in_shape_not_only_colour() -> void:
 
 
 func test_windmill_blades_turn_about_the_tower_axis_without_touching_it() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	var tower: ArrayMesh = lib.build_mesh(&"factory_windmill", 0)
 	var blades: ArrayMesh = lib.build_mesh(&"factory_windmill", 1)
 	var bb: AABB = blades.get_aabb()
@@ -210,7 +210,7 @@ func test_windmill_blades_turn_about_the_tower_axis_without_touching_it() -> voi
 
 
 func test_size_argument_sets_gear_radius_and_conveyor_length() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for radius: float in [0.4, 1.2, 2.5, 4.0]:
 		var g: AABB = lib.build_mesh_sized(&"factory_gear", 0, radius).get_aabb()
 		assert_float(g.size.x).override_failure_message("gear %.1f" % radius).is_equal_approx(2.0 * radius, 0.02 * radius)
@@ -235,7 +235,7 @@ func test_size_argument_sets_gear_radius_and_conveyor_length() -> void:
 
 func test_front_is_minus_z_and_stacks_grow_by_tier() -> void:
 	var p := LowPolyPalette.from_theme(W2_THEME)
-	var lib := ProceduralAssetLibrary.new(p)
+	var lib := ProceduralAssetLibrary.raw(p)
 	# 홀: 청록 창(앞면 큰 창 · 박공 햇살 창)이 앞 벽(−Z) 앞에 있다 — 뒤 벽에는 없다
 	var hall: ArrayMesh = lib.build_mesh(&"factory_hall")
 	var front_z: float = -LowPolyFactory.HALL_DEPTH * 0.5
@@ -267,7 +267,7 @@ func test_front_is_minus_z_and_stacks_grow_by_tier() -> void:
 
 
 func test_collision_follows_the_recommended_shape_via_hub_props() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for key: String in SPEC.keys():
 		var row: Array = SPEC[key]
 		var gen: StringName = StringName(key.trim_prefix("core.mesh."))
@@ -320,8 +320,8 @@ func test_collision_follows_the_recommended_shape_via_hub_props() -> void:
 func test_world_palette_roles_and_fixed_helper_colours() -> void:
 	var w2 := LowPolyPalette.from_theme(W2_THEME)
 	var w1 := LowPolyPalette.new()
-	var lib2 := ProceduralAssetLibrary.new(w2)
-	var lib1 := ProceduralAssetLibrary.new(w1)
+	var lib2 := ProceduralAssetLibrary.raw(w2)
+	var lib1 := ProceduralAssetLibrary.raw(w1)
 	# 역할색: 홀 몸 = tile_top · 받침 = tile_side · 지붕 = accent · 통풍구 방울 = fog 쪽 흰빛 — 월드가 바뀌면 함께 바뀐다
 	for pair: Array in [[lib2, w2], [lib1, w1]]:
 		var lib: ProceduralAssetLibrary = pair[0]

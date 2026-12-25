@@ -407,6 +407,67 @@ func test_read_only_save_changes_nothing_and_says_why() -> void:
 	assert_array(Array(_ui().get_toast_keys())).not_contains(["core.ui.toast.save_failed"])
 
 
+## @test-id BUG-0145
+## (D-193 검토) 미리보기는 처음부터 **얼굴이 아이 쪽** — 전에는 등을 보인 채 열려 9초쯤 돌아야 얼굴이 나왔고, 움직임 줄이기면 영영 나오지 않았다.
+## 5초를 흘려도 얼굴이 보이고, 돌려 놓은 뒤 옷을 입으면 다시 앞을 본다(움직임 줄이기 = 바로). 드래그는 그대로 돌린다
+func test_preview_faces_the_child_from_the_first_frame() -> void:
+	for still: bool in [false, true]:
+		_open()
+		_seed()
+		_s().save.get_data().cosmetics_owned.append("core.cos_hat_captain")
+		_s().settings.set_value(&"accessibility", &"reduce_motion", still)
+		var cs: CharacterStatusScreen = await _push({})
+		assert_float(_facing(cs)).override_failure_message("reduce_motion %s" % still).is_greater(0.75)
+		for k: int in range(50):
+			cs._process(0.1)
+			assert_float(_facing(cs)).is_greater(0.7)
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		cs._on_preview_input(press)
+		var move := InputEventMouseMotion.new()
+		move.relative = Vector2(300.0, 0.0)
+		cs._on_preview_input(move)
+		press.pressed = false
+		cs._on_preview_input(press)
+		assert_float(_facing(cs)).is_less(0.0)                 # 아이가 등 쪽으로 돌렸다
+		cs._process(0.5)
+		assert_float(_facing(cs)).is_less(0.0)                 # 놓자마자 되돌아가지 않는다
+		cs.get_tile(&"core.cos_hat_captain").pressed.emit()
+		if not still:
+			for k: int in range(20):
+				cs._process(0.1)
+		assert_float(_facing(cs)).is_greater(0.75)
+		await after_test()
+
+
+## 보코의 앞이 카메라를 보는 정도(1 = 똑바로 · 0 = 옆 · −1 = 등)
+func _facing(cs: CharacterStatusScreen) -> float:
+	var rig: Node3D = cs.get_preview_rig()
+	var cam: Camera3D = cs.get_preview_viewport().get_camera_3d()
+	var to_eye: Vector3 = cam.global_position - rig.global_position
+	to_eye.y = 0.0
+	return (-rig.global_basis.z).normalized().dot(to_eye.normalized())
+
+
+## (그래픽 점검 0.5.0) 미리보기 그림은 화질과 상관없이 가장자리를 다듬고(메뉴의 보코 · 초상과 같은 4×), 알파가 곱해진 색으로 화면에 얹는다 —
+## 전에는 계단이 지고, 우주 헬멧(반투명 구)이 잿빛 공으로 보였다
+func test_preview_edges_are_smooth_and_glass_blends_with_the_backdrop() -> void:
+	_open()
+	_seed()
+	Rig.to_world_map(_s())
+	_ui().push(&"world_map", {})
+	var cs: CharacterStatusScreen = await _push({"tab": "wardrobe"})
+	var vp: SubViewport = cs.get_preview_viewport()
+	assert_bool(vp.transparent_bg).is_true()
+	for q: StringName in QualityPresets.QUALITIES:
+		_s().settings.set_value(&"display", &"quality", String(q))
+		assert_int(vp.msaa_3d).override_failure_message("quality %s" % q).is_equal(Viewport.MSAA_4X)
+	var over := (vp.get_parent() as SubViewportContainer).material as CanvasItemMaterial
+	assert_object(over).override_failure_message("a glass hat turns grey without premultiplied blending").is_not_null()
+	assert_int(over.blend_mode).is_equal(CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA)
+
+
 ## ⑦ 닫으면 미리보기 해제: SubViewport(own_world_3d) · 리그가 트리에서 떨어져 해제된다(인스턴스 무효)
 func test_preview_is_released_when_the_screen_closes() -> void:
 	_open()

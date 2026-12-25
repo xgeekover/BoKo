@@ -5,6 +5,7 @@ extends RefCounted
 ## 맥박 → 정지(null). 번쩍임 1초 3회 초과 금지(UX-R19 — 깜빡 2회는 300 ms 동안 2번).
 
 const META_HOME: StringName = &"ui_motion_home"
+const CARD_FROM: float = 0.94
 
 
 ## 흔들림(오류 — §6.7 실행 버튼 3회 × 6 px, 300 ms). 움직임 줄이기면 밝기 깜빡 2회. 끝나면 제자리
@@ -64,6 +65,20 @@ static func panel_in(node: Control, reduce: bool) -> Tween:
 		tw.tween_property(node, ^"modulate:a", 1.0, UiTokens.PANEL_REDUCED_SEC)
 		return tw
 	tw.tween_property(node, ^"modulate:a", 1.0, UiTokens.PANEL_OPEN_SEC).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	return tw
+
+
+## (그림 다듬기 — D-193) 모달 카드 열림: 0.94배에서 살짝 넘치며 제 크기로. 그림만(offset_transform — 누를 곳 · 배치는 처음부터 제자리), 처음부터 불투명(여는 순간에도 글이 읽힌다).
+## 움직임 줄이기면 바로 제 크기(null)
+static func card_in(card: Control, reduce: bool) -> Tween:
+	if reduce or card == null or not card.is_inside_tree():
+		return null
+	card.offset_transform_enabled = true
+	card.offset_transform_visual_only = true
+	card.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	card.offset_transform_scale = Vector2.ONE * CARD_FROM
+	var tw: Tween = card.create_tween()
+	tw.tween_property(card, ^"offset_transform_scale", Vector2.ONE, UiTokens.PANEL_OPEN_SEC).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return tw
 
 

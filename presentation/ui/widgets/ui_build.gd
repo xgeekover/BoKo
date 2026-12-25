@@ -23,6 +23,8 @@ class ThemedDim:
 class ThemedSky:
 	extends TextureRect
 
+	const CLOUDS: Array = [[0.24, 0.42, Color("#DCF1FF")], [0.19, 0.48, Color("#F2FAFF")]]   # [반지름(높이 비율), 아래로 내림(반지름 비율), 색(불투명 — 겹친 자리가 얼룩지지 않게)]
+
 	var _gradient: Gradient = null
 
 	func _init() -> void:
@@ -42,6 +44,19 @@ class ThemedSky:
 			if has_theme_color(&"sky_top", UiTokens.PALETTE_TYPE):
 				_gradient.set_color(0, get_theme_color(&"sky_top", UiTokens.PALETTE_TYPE))
 				_gradient.set_color(1, get_theme_color(&"sky_bottom", UiTokens.PALETTE_TYPE))
+				queue_redraw()
+
+	## (그림 다듬기) 아래쪽의 옅은 구름 두 겹 — 빈 하늘색 판이 아니라 구름 위 화면으로. 고대비 = 없음(흰 하늘에 흰 구름이라 그리지 않는다)
+	func _draw() -> void:
+		if _gradient.get_color(0) == _gradient.get_color(1):
+			return
+		for layer: int in range(CLOUDS.size()):
+			var r: float = size.y * float(CLOUDS[layer][0])
+			draw_rect(Rect2(0.0, size.y - r * 0.2, size.x, r * 0.2), CLOUDS[layer][2])          # 구름 사이 틈으로 뒤 하늘이 비치지 않게
+			var n: int = ceili(size.x / (r * 1.25)) + 2
+			for i: int in range(n):
+				var grow: float = 0.72 + 0.28 * absf(sin(float(i) * 2.1 + float(layer) * 1.3))
+				draw_circle(Vector2(r * 1.25 * (float(i) - 0.4 * float(layer)), size.y + r * float(CLOUDS[layer][1])), r * grow, CLOUDS[layer][2], true, -1.0, true)
 
 	## 지금 위·아래 색(시험·진단)
 	func colors() -> Array[Color]:
@@ -127,6 +142,8 @@ static func centered(child: Control) -> CenterContainer:
 ## icon_max_width로 크기를 묶는다(묶지 않으면 버튼이 96 px 아이콘 높이로 커진다). 없는 아이콘이면 아무것도 하지 않는다. 붙였으면 true
 ## (BUG-0113) 이름에 폴더가 있으면(`editor/trash` · `cosmetics/hat_explorer`) assets/ui/icons/ 아래 그 폴더의 그림 — 같은 일에는 이미 있는 그림을 쓴다
 ## (한 그림 = 한 뜻). 모든 단추에 그림(REQ-UI-012 Must)은 tests/integration/ui/test_button_icons.gd가 화면을 돌며 지킨다.
+const COSMETIC_PICTURES: String = "res://assets/ui/cosmetics/"
+const CORE_COSMETIC_PREFIX: String = "core.cos_"
 const ICON_ROOT: String = "res://assets/ui/icons/"
 const UI_ICON_DIR: String = "res://assets/ui/icons/ui/"
 
@@ -151,6 +168,17 @@ static func def_icon_path(services: AppServices, def_id: StringName, ref: String
 		return ""
 	var w: RegisteredWorld = services.worlds.get_world(StringName(Ids.namespace_of(String(def_id))))
 	return services.assets.resolve(ref, w.root) if w != null else ""
+
+
+## (D-193 검토) 꾸미기 목록 그림(옷장 타일 · 보상 카드) = 입는 3D 물건을 그대로 찍은 PNG(tests/unit/presentation/procedural/preview/bake_cosmetic_pictures.gd) — 그림과 물건이 어긋나지 않는다.
+## Core 꾸미기 = assets/ui/cosmetics/<이름>.png(없으면 카탈로그 아이콘), 모듈 꾸미기 = 그 모듈의 icon. 단추에 쓰는 작은 그림(칸 단추 등)은 전처럼 SVG 아이콘
+static func cosmetic_picture_path(services: AppServices, def: CosmeticDefinition) -> String:
+	var id: String = String(def.cosmetic_id)
+	if id.begins_with(CORE_COSMETIC_PREFIX):
+		var path: String = COSMETIC_PICTURES + id.trim_prefix(CORE_COSMETIC_PREFIX) + ".png"
+		if ResourceLoader.exists(path):
+			return path
+	return def_icon_path(services, def.cosmetic_id, def.icon)
 
 
 ## (P8-M — UI_UX_SPEC §4.1 "월드 아이콘" · WF-03 `map.icon`) 그 섬의 그림(world.json `map.icon`, 없으면 manifest `thumbnail` — DATA_MODEL §8.2) — 모듈 상대 경로를

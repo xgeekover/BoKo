@@ -27,7 +27,7 @@ extends Node3D
 ##   NPC = world.json npcs[].hub_anchor 마커(그룹 무관 — 이름으로 찾음, 리그 = RigFactory.create_npc — 보드와 같은 겉모습 표) →
 ##   모험 게시판(hub.stage_board_anchor — 상호작용 BOARD_TARGET → 스테이지 선택 `stage_select {world_id}`) · 바람길 정거장(고정 마커 이름
 ##   GATE_MARKER — GATE_TARGET → GameManager.open_world_map, T5) → 품질 적용 → 허브 변화 state_props(UnlockSpec 충족 = 보임,
-##   HubProps.set_subtree_enabled — 충돌 함께) → NPC 머리 위 표시(MissionService.npc_indicator — 기호·색·모양은 여기, WF-04 ! ? …) →
+##   HubProps.set_subtree_enabled — 충돌 함께) → NPC 머리 위 표시(MissionService.npc_indicator — 그림·크기·자리는 NpcView.set_mark, WF-04 ! ? …) →
 ##   HookHost.run_hub_entered(허브 연출 훅) → (다음 프레임) 진입 흐름: ① args "play_cutscene"(다시 보기 — 진행 불변) ② 첫 진입
 ##   (ProgressionService.mark_world_entered가 참일 때만) = hub.intro_cutscene 컷신(trigger world_intro) → 끝나면 길 안내 5 s + 조작 안내 카드
 ##   ③ args "outro_mission"(미션 끝 — GameManager T10) = 그 미션 NPC의 outro_keys 대화.
@@ -75,14 +75,9 @@ const GATE_TARGET: StringName = &"hub_gate"
 const ANCHOR_STAND_OFF: float = 1.2
 const BOARD_SIZE := Vector3(2.0, 1.6, 0.6)
 const GATE_SIZE := Vector3(2.4, 2.0, 2.4)
-const INDICATOR_RISE: float = 0.3
-const INDICATOR_FONT: int = 96
-const INDICATOR_PIXEL: float = 0.004
-## MissionService.npc_indicator 값 → 머리 위 기호·색(WF-04: ! 새 미션 · ? 진행 중 · … 완료 — 모양이 모두 달라 색만으로 구분하지 않음)
-const INDICATOR_GLYPHS: Dictionary = {&"new": "!", &"in_progress": "?", &"done": "…"}
-const INDICATOR_COLORS: Dictionary = {&"new": Color("#FFC83D"), &"in_progress": Color("#5AA9FF"), &"done": Color("#C9D3DE")}
 const GUIDE_SEC: float = 5.0
 const GUIDE_STEP: float = 1.0
+const GUIDE_RIM: Color = Color("#3B4272")          # (D-193) 길 안내 점의 짙은 테 — 남색(금빛 동전으로 읽히지 않게)
 const GUIDE_MAX_DOTS: int = 48
 const LOCAL_OVERLAYS: Dictionary = {&"dialogue": "res://presentation/hud/dialogue_box.tscn",
 		&"cutscene": "res://presentation/hud/cutscene_overlay.tscn"}
@@ -115,11 +110,11 @@ const PLAYER_RIG_KEY: StringName = &"core.rig.boko"
 const NPC_RIG_KEY: StringName = &"core.rig.npc_basic"
 const META_RIG: StringName = &"rig"
 const META_APPEARANCE: StringName = &"appearance"
-## 조명(P2-A N-A15 실측 — Compatibility에서 팔레트 색이 맞게): 환경광 = 흰색 → 하늘 아래 색 35 %, 0.62 · 햇빛 크림색 0.9, 앞 위에서
-const AMBIENT_ENERGY: float = 0.62
-const SUN_ENERGY: float = 0.9
-const SUN_COLOR: Color = Color("#FFF6E8")
-const SUN_DIRECTION: Vector3 = Vector3(0.45, -0.75, 0.55)
+## 빛 · 하늘 = SceneLook(D-193 — 모든 3D 화면이 같은 값). 구름바다 = 섬(반지름 24 m) 아래와 둘레
+const SEA_INNER: float = 34.0
+const SEA_OUTER: float = 130.0
+const SEA_LEVEL: float = -15.0
+const SEA_PUFFS: int = 44
 const WARMUP_FRAMES: int = 2
 const WARMUP_SCALE: float = 0.001
 const WARMUP_DISTANCE: float = 1.0
@@ -156,7 +151,7 @@ var _hook_host: HookHost = null
 var _ui_host: ExploreHud = null
 var _board: ExploreObjectView = null
 var _gate: ExploreObjectView = null
-var _indicators: Dictionary = {}          # npc_id → Label3D
+var _marks_shown: bool = true             # 컷신 동안 = 거짓(머리 위 표시 숨김)
 var _state_props: Dictionary = {}        # 노드 이름 → bool(보임)
 var _props_report: Dictionary = {}
 var _guide: Node3D = null
@@ -177,6 +172,7 @@ var _wc_then: StringName = &""
 var _ending_node: Control = null
 # P6-EX
 var _bells: HubBells = null
+var _life: HubLife = null                    # (D-193) 구름 · 깃발 · 풀의 작은 움직임
 var _walk_use: Interactable = null       # 클릭 이동이 끝나면 말 걸 대상
 var _click_mark: MeshInstance3D = null
 var _pending_stage: StringName = &""     # 미션 시작 컷신이 끝나면 들어갈 스테이지
@@ -514,8 +510,7 @@ func _attach_sfx() -> void:
 func _apply_settings_quality() -> void:
 	if _services == null or _services.settings == null or not is_inside_tree():
 		return
-	var q: Variant = _services.settings.get_settings().get_value("display", "quality")
-	apply_quality(StringName(String(q)) if q != null else QualityPresets.DEFAULT_QUALITY)
+	apply_quality(QualityPresets.from_settings(_services.settings.get_settings()))
 
 
 func _on_settings_changed(section: StringName) -> void:
@@ -615,24 +610,13 @@ func _build_environment() -> void:
 	var root := Node3D.new()
 	root.name = "Environment"
 	add_child(root)
+	var look: LowPolyPalette = LowPolyPalette.from_theme(_world.theme.get("palette", {}) as Dictionary if _world != null else {})
 	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = sky_color
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color.WHITE.lerp(ambient_color, 0.35)
-	e.ambient_light_energy = AMBIENT_ENERGY
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.environment = e
+	env.environment = SceneLook.make_environment(look, sky_color)
 	root.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.light_color = SUN_COLOR
-	sun.light_energy = SUN_ENERGY
-	sun.basis = Basis.looking_at(SUN_DIRECTION, Vector3.UP)
-	sun.shadow_enabled = false     # 저장·생성 기본 = low 정책(그림자 0 — PERFORMANCE_PLAN §5.4 SH-1). medium·high는 QualityPresets가 켠다
-	sun.add_to_group(QualityPresets.SUN_GROUP)
-	root.add_child(sun)
+	root.add_child(SceneLook.make_sun())
+	root.add_child(SceneLook.make_dome(look))
+	root.add_child(SceneLook.make_cloud_sea(look, SEA_INNER, SEA_OUTER, SEA_LEVEL, SEA_PUFFS, look.vertex_material()))
 
 
 func _find(node_name: String) -> Node3D:
@@ -812,14 +796,7 @@ func get_state_props() -> Dictionary:
 
 ## NPC 머리 위 표시 값(MissionService.npc_indicator — &"new"·&"in_progress"·&"done"·&"")
 func get_npc_indicator(npc_id: StringName) -> StringName:
-	var l: Label3D = _indicators.get(npc_id, null) as Label3D
-	if l == null or not l.visible:
-		return &""
-	return StringName(String(l.get_meta(&"boko_indicator", "")))
-
-
-func get_indicator_label(npc_id: StringName) -> Label3D:
-	return _indicators.get(npc_id, null) as Label3D
+	return _indicator_value(npc_id) if _marks_shown else &""
 
 
 func get_busy() -> StringName:
@@ -881,6 +858,8 @@ func play_cutscene(script_id: StringName, trigger: StringName = &"world_intro", 
 	_set_busy(&"cutscene")
 	if _ui_host != null:
 		_ui_host.set_hud_visible(false)
+	if trigger == TRIGGER_WORLD_INTRO:
+		_apply_state_props(true)
 	_set_indicators_visible(false)   # 컷신 동안 머리 위 표시 숨김 — 끝나면 _refresh_indicators가 다시
 	cutscene_started.emit(script_id)
 	_hook_host.run_cutscene(_world, script_id, ctx)
@@ -958,15 +937,15 @@ func show_guide(seconds: float) -> bool:
 	_guide = Node3D.new()
 	_guide.name = "GuidePath"
 	add_child(_guide)
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.14
-	mesh.bottom_radius = 0.14
-	mesh.height = 0.03
-	mesh.radial_segments = 10
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = _palette_color(&"glow_star")
+	# 점 = 밝은 원판 + 짙은 테(밝은 돌길 · 광장 위에서도 또렷하게 — D-193). 메시 하나
+	var shape := LowPolyMeshBuilder.new()
+	shape.color = GUIDE_RIM
+	shape.add_cylinder(0.185, 0.165, 0.018, 12, Vector3(0.0, -0.015, 0.0), false, true)
+	shape.color = _palette_color(&"glow_star")
+	shape.add_cylinder(0.14, 0.135, 0.012, 12, Vector3(0.0, 0.003, 0.0), false, true)
+	var mat: StandardMaterial3D = LowPolyPalette.make_vertex_material(Color.WHITE)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = mat
+	var mesh: ArrayMesh = shape.commit(mat)
 	for i: int in range(spots.size()):
 		var dot := MeshInstance3D.new()
 		dot.name = "Dot%d" % (i + 1)
@@ -1048,6 +1027,46 @@ func _resolve_world() -> void:
 			sky_color = Color.html(top)
 
 
+## (D-193) 길이 닿을 자리: 게시판 · 정거장 · NPC · 부딪히는 명소(광장에서 갈 만한 곳)
+func _path_stops(placer: HubProps) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var names: Array[String] = [_world.hub_stage_board_anchor, GATE_MARKER]
+	for def: NpcDefinition in _world.npcs:
+		names.append(def.hub_anchor)
+	for n: String in names:
+		var marker: Node3D = _content.find_child(n, true, false) as Node3D if not n.is_empty() else null
+		if marker != null:
+			out.append({"at": HubProps._to_ancestor(marker, _content).origin, "radius": 0.3})
+	for it: Dictionary in placer.get_placed():
+		if bool(it.get("later", false)):                      # 나중에야 보이는 것(허브 변화)으로는 길을 내지 않는다 — 빈 풀밭에서 끊긴 길이 된다
+			continue
+		if it["generator"] == &"house_small":                  # 집은 문 앞까지(앞 = −Z)
+			for xf: Transform3D in (it["spots"] as Array[Transform3D]):
+				out.append({"at": xf * Vector3(0.0, 0.0, (it["mesh"] as Mesh).get_aabb().position.z - 0.15), "radius": 0.36})
+		if bool(it["collide"]) and ProceduralAssetLibrary.category_of(it["generator"]) == &"landmark":
+			for xf: Transform3D in (it["spots"] as Array[Transform3D]):
+				out.append({"at": xf.origin, "radius": clampf((it["mesh"] as Mesh).get_aabb().size.x * 0.5, 0.8, 3.0)})
+	return out
+
+
+## 허브 변화(state_props)에 걸린 소품에 표시(D-193): later = **나중에 나타난다**(visible_when — 길 · 밑동 풀을 미리 만들지 않게) ·
+## changes = 보였다 숨었다 한다(제 접지 그림자를 따로 가진다 — 나머지는 한 메시로 모음)
+func _mark_later_props(placer: HubProps) -> void:
+	var later: Dictionary = {}
+	var changes: Dictionary = {}
+	for sp: Variant in _world.state_props:
+		var node_name: String = String((sp as Dictionary).get("node", ""))
+		changes[node_name] = true
+		if (sp as Dictionary).get("visible_when", null) is Dictionary:
+			later[node_name] = true
+	for it: Dictionary in placer.get_placed():
+		it["later"] = later.has(String((it["holder"] as Node).get_parent().name))
+		var up: Node = (it["holder"] as Node).get_parent()
+		while up != null and up != _content and not bool(it.get("changes", false)):
+			it["changes"] = changes.has(String(up.name))
+			up = up.get_parent()
+
+
 ## 배치기(P4-W CR-W4): 허브 씬 인스턴스 직후, 마커 읽기 전에
 func _apply_props() -> void:
 	_props_report = {}
@@ -1057,6 +1076,12 @@ func _apply_props() -> void:
 		return
 	var placer: HubProps = HubProps.from_assets(_services.assets, HubProps.library_for(_world), _services.logger)
 	_props_report = placer.apply_world(_world, _content)
+	_mark_later_props(placer)
+	var decor: Node3D = HubDecor.build(placer.library(), StringName(String(_world.theme.get("tile_style", "grass"))), placer.get_placed(), _path_stops(placer))
+	_content.add_child(decor)
+	_life = decor.get_node_or_null(HubDecor.LIFE_NAME) as HubLife
+	if _life != null:
+		_life.add(get_node_or_null(^"Environment/CloudSea") as Node3D, HubLife.SPIN, 0.0022)
 
 
 ## 게시판(hub.stage_board_anchor)·바람길 정거장(GATE_MARKER) 상호작용 — 모양·충돌은 허브 소품(hub.props)이 이미 그렸다
@@ -1099,12 +1124,12 @@ func _place_player_at_arrival() -> void:
 
 
 ## 허브 변화(hub.state_props): 보임 = (visible_when이 없거나 충족) ∧ (hidden_when이 없거나 미충족)(P5 — DATA_MODEL §8.2.2 v0.7.11) —
-## 충돌 함께(HubProps.set_subtree_enabled)
-func _apply_state_props() -> void:
+## 충돌 함께(HubProps.set_subtree_enabled). as_new = 아무것도 하지 않은 섬의 모습(첫 이야기를 다시 볼 때 — 이야기는 바람길이 끊겼다는데 리본이 서 있었다)
+func _apply_state_props(as_new: bool = false) -> void:
 	_state_props = {}
 	if _world == null or _content == null:
 		return
-	var view: ProgressView = _services.save.get_progress_view() if _services != null and _services.save != null else ProgressView.new()
+	var view: ProgressView = _services.save.get_progress_view() if _services != null and _services.save != null and not as_new else ProgressView.new()
 	var reg: WorldRegistry = _services.worlds if _services != null else null
 	var ctx: UnlockContext = UnlockEvaluator.make_context(view, reg)
 	for sp: Variant in _world.state_props:
@@ -1142,45 +1167,22 @@ func _refresh_indicators() -> void:
 		var value: StringName = &""
 		if _services != null and _services.missions != null:
 			value = _services.missions.npc_indicator(npc_id)
-		var label: Label3D = _indicators.get(npc_id, null) as Label3D
-		if label == null:
-			label = _make_indicator()
-			npc.add_child(label)
-			label.position = Vector3.UP * (NpcView.BUBBLE_HEIGHT + INDICATOR_RISE)
-			_indicators[npc_id] = label
-		label.set_meta(&"boko_indicator", String(value))
-		label.visible = INDICATOR_GLYPHS.has(value)
-		if label.visible:
-			label.text = String(INDICATOR_GLYPHS[value])
-			label.modulate = INDICATOR_COLORS[value]
+		npc.set_mark(value)
+	_set_indicators_visible(_busy != &"cutscene")
 
 
+## 머리 위 표시(그림 · 크기 · 자리 = NpcView.set_mark — WF-04: ! 새 미션 · ? 진행 중 · … 이야기만)
 func _set_indicators_visible(on: bool) -> void:
-	for k: Variant in _indicators.keys():
-		var l: Label3D = _indicators[k] as Label3D
-		if l != null:
-			l.visible = on and INDICATOR_GLYPHS.has(StringName(String(l.get_meta(&"boko_indicator", ""))))
+	_marks_shown = on
+	for k: Variant in _npcs.keys():
+		var npc: NpcView = _npcs[k] as NpcView
+		if npc != null:
+			npc.set_mark_hidden(not on or (_busy == &"dialogue" and _dialogue_node != null and _dialogue_node.get_npc_id() == npc.npc_id))
 
 
 func _indicator_value(npc_id: StringName) -> StringName:
-	var l: Label3D = _indicators.get(npc_id, null) as Label3D
-	return StringName(String(l.get_meta(&"boko_indicator", ""))) if l != null else &""
-
-
-func _make_indicator() -> Label3D:
-	var l := Label3D.new()
-	l.name = "Indicator"
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.font_size = INDICATOR_FONT
-	l.pixel_size = INDICATOR_PIXEL
-	l.outline_size = 24
-	l.outline_modulate = _palette_color(&"ink")
-	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	var fonts: Dictionary = ThemeFactory.fonts()
-	var f: Font = fonts.get("title", null) as Font
-	if f != null:
-		l.font = f
-	return l
+	var npc: NpcView = get_npc(npc_id)
+	return npc.get_mark() if npc != null else &""
 
 
 ## args hook_host(SceneManager가 허브마다 만든 것)를 setup 안에서 이 허브 자식 `HookHost`로 — 이미 부모가 있으면 그대로(두 번 붙이지 않음)
@@ -1366,17 +1368,27 @@ func _open_dialogue(npc_id: StringName, keys: PackedStringArray, mission_id: Str
 	box.finished.connect(_on_dialogue_finished.bind(npc_id, mission_id), CONNECT_ONE_SHOT)
 	_dialogue_node = box
 	_set_busy(&"dialogue")
+	_set_indicators_visible(true)             # 말하는 친구의 표시만 숨는다(머리 위가 비어야 얼굴이 보인다)
 	var npc: NpcView = get_npc(npc_id)
 	if npc != null and _player != null and _player.is_inside_tree():
 		npc.face_toward(_player.global_position)
 		if _camera != null:
+			_fit_shot_above(box)
+			box.cover_changed.connect(_fit_shot_above.bind(box))
 			_camera.frame_two_shot(_player, npc, 0.4)
 	return box
+
+
+## 투샷이 쓸 수 있는 화면 = 위쪽 막대 아래 ~ 대화 상자 위(글자 크기 · 창 크기마다 다르다)
+func _fit_shot_above(box: DialogueBox) -> void:
+	if _camera != null and is_instance_valid(box):
+		_camera.set_shot_band(Vector2(CameraTuning.TWO_SHOT_BAND.x, box.get_cover_top()))
 
 
 func _on_dialogue_finished(skipped: bool, npc_id: StringName, mission_id: StringName) -> void:
 	_dialogue_node = null
 	_set_busy(&"")
+	_set_indicators_visible(true)
 	if _camera != null:
 		_camera.set_mode(CameraController.Mode.EXPLORE_FOLLOW)
 	if mission_id != &"" and _services != null and _services.missions != null:
@@ -1414,6 +1426,8 @@ func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
 	_set_busy(&"")
 	var trigger: StringName = _cutscene_trigger
 	_cutscene_trigger = &""
+	if trigger == TRIGGER_WORLD_INTRO:
+		_apply_state_props()
 	var back: Transform3D = _spawn_xform
 	if trigger == TRIGGER_MISSION_INTRO or trigger == TRIGGER_MISSION_OUTRO:
 		back = _cutscene_return                                   # 미션 컷신은 보코를 컷신 전 자리(NPC 앞)로 — 시작 지점 아님
@@ -1442,6 +1456,8 @@ func _on_cutscene_finished(script_id: StringName, skipped: bool) -> void:
 
 func _set_busy(what: StringName) -> void:
 	_busy = what
+	if _ui_host != null and is_instance_valid(_ui_host):
+		_ui_host.set_talking(what == &"dialogue")
 	if _player != null:
 		_player.set_input_enabled(what == &"")
 
@@ -1556,8 +1572,13 @@ func _apply_rig_motion() -> void:
 	for rig: CharacterRig in rigs:
 		if rig != null:
 			rig.set_reduce_motion(on)
+	for k: Variant in _npcs.keys():
+		if _npcs[k] is NpcView:
+			(_npcs[k] as NpcView).set_reduce_motion(on)
 	if _bells != null:
 		_bells.set_reduce_motion(on)
+	if _life != null:
+		_life.set_reduce_motion(on)
 
 
 ## 직접 그리는 3D 색(머리 위 표시 윤곽·길 안내 점) — UiTokens.palette(고대비 설정 — CR-AX-4)

@@ -21,6 +21,7 @@ var _drawn_mark: int = 0
 var _viewport: SubViewport = null
 var _presenter: BoardPresenter = null
 var _camera: CameraController = null
+var _sky: MeshInstance3D = null
 var _library: ProceduralAssetLibrary = null
 var _factory: RigFactory = null
 var _rig: CharacterRig = null
@@ -91,6 +92,7 @@ func _place(e: StudioEntry) -> void:
 	_ensure_scene()
 	_presenter.build(e.stage, null, _rig, _library, _factory)
 	var box: AABB = _presenter.get_board_view().get_board_aabb()
+	BoardSky.place(_sky, box)
 	var m: float = CameraTuning.BOARD_MARGIN_CELLS * BoardView.CELL_SIZE         # 작은 그림에는 카메라가 더하는 둘레 한 칸 · 보코 키가 아깝다 → 미리 뺀다
 	_camera.set_board_bounds(AABB(box.position + Vector3(m, 0.0, m), box.size - Vector3(2.0 * m, CameraTuning.BOARD_ACTOR_HEIGHT, 2.0 * m)))
 	_camera.frame_board(StringName(String((e.stage.get("presentation", {}) as Dictionary).get("camera_preset", ""))), _presenter.get_board_view().get_board_size())
@@ -126,20 +128,11 @@ func _ensure_scene() -> void:
 	_rig = _factory.create(PuzzleStage.BOKO_RIG_KEY) if _factory != null else null
 	LoadoutResolver.apply(_rig, _services.progression)
 	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = _library.palette.sky_top.lerp(_library.palette.sky_bottom, 0.5)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color.WHITE.lerp(_library.palette.sky_bottom, 0.35)
-	e.ambient_light_energy = PuzzleStage.AMBIENT_ENERGY
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.environment = e
+	env.environment = SceneLook.make_environment(_library.palette, SceneLook.flat_sky(_library.palette))
 	_viewport.add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.light_color = PuzzleStage.SUN_COLOR
-	sun.light_energy = PuzzleStage.SUN_ENERGY
-	sun.basis = Basis.looking_at(PuzzleStage.SUN_DIRECTION, Vector3.UP)
-	_viewport.add_child(sun)
+	_viewport.add_child(SceneLook.make_sun())
+	_sky = BoardSky.make(_library.palette, AABB())
+	_viewport.add_child(_sky)
 	_presenter = BoardPresenter.new()
 	_presenter.set_reduce_motion(true)
 	_viewport.add_child(_presenter)
@@ -164,6 +157,7 @@ func _drop_scene() -> void:
 	_viewport = null
 	_presenter = null
 	_camera = null
+	_sky = null
 	_rig = null
 	_factory = null
 	_library = null

@@ -77,6 +77,25 @@ func fan(center: Vector2, outline: PackedVector2Array, color: Color) -> void:
 		triangle(center, outline[i], outline[(i + 1) % n], color)
 
 
+## 볼록 다각형을 바깥으로 grow px 키워 채우고 가장자리를 FEATHER px 동안 투명으로 — 꼭짓점을 이웃끼리 나눠 쓰므로 이음매가 없다(테두리 = 큰 것을 먼저, 속을 그 위에)
+func soft_fan(center: Vector2, outline: PackedVector2Array, color: Color, grow: float = 0.0) -> void:
+	var n: int = outline.size()
+	var edge := PackedVector2Array()
+	var fade := PackedVector2Array()
+	for i: int in range(n):
+		var a: Vector2 = (outline[i] - outline[(i + n - 1) % n]).normalized().orthogonal()
+		var b: Vector2 = (outline[(i + 1) % n] - outline[i]).normalized().orthogonal()
+		var out: Vector2 = (a + b).normalized()
+		out *= signf(out.dot(outline[i] - center)) / maxf(out.dot(b), 0.5)
+		edge.append(outline[i] + out * grow)
+		fade.append(outline[i] + out * (grow + FEATHER))
+	var none := Color(color, 0.0)
+	for i: int in range(n):
+		var j: int = (i + 1) % n
+		triangle(center, edge[i], edge[j], color)
+		_quad(edge[i], fade[i], fade[j], edge[j], color, none, none, color)
+
+
 ## 닫힌 꺾은선(draw_polyline(닫힌 점들, color, width, aa)와 같은 테두리 — 이음매는 선분 끝을 맞댄다)
 func closed_outline(outline: PackedVector2Array, color: Color, width: float, aa: bool = true) -> void:
 	var n: int = outline.size()

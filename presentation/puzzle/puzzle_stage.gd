@@ -4,7 +4,7 @@ extends Node3D
 ## 씬 루트 계약(§4.3·§7.4 S5·§5.14.3 PUZZLE 행): SceneManager가 add_child 전에 setup(services, args)를 부른다.
 ## args = {session} + 선택 rig(CharacterRig — 시험이 RecordingRig를 넣는다). 4인수 꼴은 없다(Queen D-057 CR-7).
 ## 트리(§7.2, 코드로 만든다): BoardPresenter(BoardView·Entities·ActorView) · CameraRig(CameraController — 보드 프리셋) ·
-## Environment(WorldEnvironment + 주 방향광 — own_world_3d라 메뉴·허브와 섞이지 않음) · Backdrop(모듈 배경 씬 — P4-R, 아래).
+## Environment(WorldEnvironment + 주 방향광 + 하늘 — own_world_3d라 메뉴·허브와 섞이지 않음. (D-193) 빛 = SceneLook, 하늘 = BoardSky) · Backdrop(모듈 배경 씬 — P4-R, 아래).
 ## **(P4-R 단계 3)** 월드 표현을 퍼즐에 건다(PHASE4_STEP3_BRIEF §3.3 "모듈 backdrop·테마 팔레트" · P4-W CR-W1):
 ##   · 테마 팔레트 = world.json theme.palette(DATA_MODEL §8.2.1 — sky·tile·accent·fog) 위에 스테이지 presentation.theme_override.palette(§7.12)를 칸별로
 ##     덮은 것 → LowPolyPalette.from_theme → 절차 라이브러리(타일·소품 색)·하늘 배경. 월드를 모르면 Core 기본 팔레트(P3와 같다).
@@ -39,11 +39,6 @@ extends Node3D
 ##   (손을 얹어만 둬도 8초 두리번이 나오게 — 메모 N-AR11). 리그 구현 이름 대신 has_method(ADR-0010 결정 5).
 
 const BOKO_RIG_KEY: String = "core.rig.boko"
-## 조명(허브와 같은 값 — P2-A N-A15 실측: Compatibility에서 팔레트 색이 맞게)
-const AMBIENT_ENERGY: float = 0.62
-const SUN_ENERGY: float = 0.9
-const SUN_COLOR: Color = Color("#FFF6E8")
-const SUN_DIRECTION: Vector3 = Vector3(0.45, -0.75, 0.55)
 const PUZZLE_SHADOW_DISTANCE: float = 20.0
 const SHADOW_DISTANCE_MARGIN: float = 2.0
 
@@ -369,33 +364,20 @@ func _build_environment() -> void:
 	var root := Node3D.new()
 	root.name = "Environment"
 	add_child(root)
-	var palette: LowPolyPalette = _library.palette
+	var palette: LowPolyPalette = _library.palette                          # 테마 팔레트(월드마다 — P4-R)
 	_environment = WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = palette.sky_top.lerp(palette.sky_bottom, 0.5)      # 테마 팔레트 하늘(월드마다 — P4-R)
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color.WHITE.lerp(palette.sky_bottom, 0.35)
-	e.ambient_light_energy = AMBIENT_ENERGY
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	_environment.environment = e
+	_environment.environment = SceneLook.make_environment(palette, SceneLook.flat_sky(palette))
 	root.add_child(_environment)
-	_sun = DirectionalLight3D.new()
-	_sun.name = "Sun"
-	_sun.light_color = SUN_COLOR
-	_sun.light_energy = SUN_ENERGY
-	_sun.basis = Basis.looking_at(SUN_DIRECTION, Vector3.UP)
-	_sun.shadow_enabled = false    # 저장·생성 기본 = low 정책(SH-1). medium·high는 QualityPresets가 켠다
-	_sun.add_to_group(QualityPresets.SUN_GROUP)
+	_sun = SceneLook.make_sun()                                             # 그림자는 QualityPresets가 켠다(SH-1)
 	root.add_child(_sun)
+	root.add_child(BoardSky.make(palette, _presenter.get_board_view().get_board_aabb(), _presenter.get_fog_radius() > 0))
 
 
 func _apply_settings_quality() -> void:
 	if _services == null or _services.settings == null or not _services.settings.is_loaded():
 		apply_quality(_quality)
 		return
-	var q: Variant = _services.settings.get_settings().get_value("display", "quality")
-	apply_quality(StringName(String(q)) if q != null else QualityPresets.DEFAULT_QUALITY)
+	apply_quality(QualityPresets.from_settings(_services.settings.get_settings()))
 
 
 func _on_settings_changed(section: StringName) -> void:

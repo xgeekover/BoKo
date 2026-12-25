@@ -10,7 +10,7 @@ const SETTINGS_EXAMPLE := """{
   "schema_version": 1,
   "locale": "ko",
   "audio": { "master": 0.8, "music": 0.6, "sfx": 0.8, "voice": 0.8, "mute_when_unfocused": true },
-  "display": { "window_mode": "windowed", "vsync": true, "max_fps": 60, "ui_scale_auto": true, "ui_scale": 1.0, "quality": "low" },
+  "display": { "window_mode": "windowed", "vsync": true, "max_fps": 60, "ui_scale_auto": true, "ui_scale": 1.0, "quality_auto": true, "quality": "low" },
   "accessibility": { "reduce_motion": false, "text_size": "normal", "high_contrast": false,
                      "color_patterns": false, "read_aloud": false, "sticky_drag": false },
   "gameplay": { "execution_speed": 1.0, "show_step_numbers": true, "auto_pause_on_focus_loss": true, "offer_hints_after_failures": 2,
@@ -150,7 +150,7 @@ func test_settings_round_trip() -> void:
 	var expected := {
 		"format": "boko.settings", "schema_version": 1, "locale": "ko",
 		"audio": {"master": 0.8, "music": 0.6, "sfx": 0.8, "voice": 0.8, "mute_when_unfocused": true},
-		"display": {"window_mode": "windowed", "vsync": true, "max_fps": 60, "ui_scale_auto": true, "ui_scale": 1.0, "quality": "low"},
+		"display": {"window_mode": "windowed", "vsync": true, "max_fps": 60, "ui_scale_auto": true, "ui_scale": 1.0, "quality_auto": true, "quality": "low"},
 		"accessibility": {"reduce_motion": false, "text_size": "normal", "high_contrast": false,
 				"color_patterns": false, "read_aloud": false, "sticky_drag": false},
 		"gameplay": {"execution_speed": 1.0, "show_step_numbers": true, "auto_pause_on_focus_loss": true,

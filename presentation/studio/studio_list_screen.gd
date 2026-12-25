@@ -291,7 +291,7 @@ func _rebuild() -> void:
 		c.queue_free()
 	_cards = []
 	var entries: Array[StudioEntry] = _services.studio.list_entries()
-	_add_card(StudioCard.make_new(_services.studio.is_full()))
+	_add_card(StudioCard.make_new(_services.studio.is_full(), entries.is_empty()))
 	for e: StudioEntry in entries:
 		_add_card(StudioCard.make(e))
 		_cards[-1].set_picture(_thumbs.picture_of(e))
@@ -350,7 +350,7 @@ func _paint_selection() -> void:
 	var on_new: bool = sel.is_new_card()
 	var readable: bool = sel.is_readable()
 	var ready_: bool = readable and sel.entry.ready
-	_new.visible = on_new
+	_new.visible = on_new and _cards.size() > 1            # 목록이 비었으면 큰 카드가 곧 그 단추다 — 같은 말을 두 번 보이지 않는다(D-193 검토)
 	_play.visible = not on_new and (ready_ or not readable)
 	_edit.visible = not on_new
 	_copy.visible = not on_new

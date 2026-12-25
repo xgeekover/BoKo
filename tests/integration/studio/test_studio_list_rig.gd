@@ -153,6 +153,14 @@ func node(node_name: String) -> Control:
 	return ui().get_top_screen().find_child(node_name, true, false) as Control
 
 
+## 새 판 만들기 — 목록이 비었으면 큰 카드(아래 단추 없음 — D-193 검토), 아니면 아래 단추
+func press_new() -> void:
+	if (node("New") as Button).visible:
+		await press("New")
+	else:
+		await click((ui().get_top_screen() as StudioListScreen).get_card(StudioCard.NEW_ID))
+
+
 func press(node_name: String) -> void:
 	(node(node_name) as Button).pressed.emit()
 	await sh.frames(2)
