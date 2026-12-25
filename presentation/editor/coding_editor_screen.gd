@@ -1334,6 +1334,7 @@ func request_reward(generation: int = -1) -> void:
 		modal = &"studio_name" if _services.studio != null and _services.studio.play_mode == StudioService.PROVE else &"studio_result"
 	overlay_requested.emit(modal, args)
 	if _ui != null and _ui.has_screen(modal):
+		board_frame.get_overlay().dismiss_success()                     # 카드 뒤에 반쯤 가린 말이 남지 않게(§6.11-3)
 		_ui.open_modal(modal, args)
 
 

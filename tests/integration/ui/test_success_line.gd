@@ -99,7 +99,7 @@ func test_clearing_a_stage_shows_its_own_line_then_the_reward() -> void:
 	var t0: int = Time.get_ticks_msec()
 	assert_bool(await _p.wait_until(func() -> bool: return _top() == &"reward")).is_true()
 	assert_int(Time.get_ticks_msec() - t0).override_failure_message("the 1.2 s reading time changed").is_between(1100, 1700)
-	assert_str(_said(ov)).is_not_empty()
+	assert_bool(ov.is_success_shown()).override_failure_message("a half covered line stays behind the reward card").is_false()
 
 
 func test_a_click_skips_to_the_reward() -> void:
