@@ -474,6 +474,17 @@ func add_quad_facing(q: Array, outward: Vector3) -> void:
 	add_triangle_facing(a, c, d, outward)
 
 
+## 꼭짓점마다 색이 다른 사각형(빛 띠 — 가장자리 · 끝이 옅어진다). shades = q와 같은 차례
+func add_quad_shaded(q: Array, shades: Array[Color], outward: Vector3) -> void:
+	for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+		var from: int = _positions.size()
+		add_triangle_facing(q[tri[0]], q[tri[1]], q[tri[2]], outward)
+		for i: int in range(from, _positions.size()):
+			for k: int in tri:
+				if _positions[i].is_equal_approx(transform * (q[k] as Vector3)):
+					_colors[i] = shades[k]
+
+
 func add_fan_facing(points: PackedVector3Array, outward: Vector3) -> void:
 	for i: int in range(1, points.size() - 1):
 		add_triangle_facing(points[0], points[i], points[i + 1], outward)

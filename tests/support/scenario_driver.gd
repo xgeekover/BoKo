@@ -427,7 +427,7 @@ func world_map_drawn(world_id: StringName) -> Dictionary:
 		out["mark"] = mk.texture.resource_path.get_file().get_basename() if mk != null and mk.texture != null else ""
 	var bar: Node = wm.find_child("TopBar", true, false)
 	for chip_name: String in ["Stars", "Coins"]:
-		var chip: Node = bar.find_child(chip_name, false, false) if bar != null else null
+		var chip: Node = bar.find_child(chip_name, true, false) if bar != null else null      # 별 · 코인은 막대 안 흰 알약 하나에 들어 있다
 		if chip != null:
 			for c: Node in chip.get_children():
 				if c is Label:

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<!-- BoKo UI icon (self-made, art polish: quiet mark above a friend who just likes to chat) -->
+<path d="M24 46 L19.5 38 H12 Q3 38 3 29 Q3 20 12 20 H36 Q45 20 45 29 Q45 38 36 38 H28.5 Z" fill="#FFF8EA" stroke="#5B6B85" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="14.5" cy="29" r="3" fill="#5B6B85"/>
+<circle cx="24" cy="29" r="3" fill="#5B6B85"/>
+<circle cx="33.5" cy="29" r="3" fill="#5B6B85"/>
+</svg>

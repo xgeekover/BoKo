@@ -197,6 +197,12 @@ func show_controls_card() -> void:
 		_controls.visible = true
 
 
+## 대화하는 동안 조작 안내 카드는 비운다(대화 상자 밑으로 끝이 삐져나왔다) — 끝나면 그대로 돌아온다
+func set_talking(on: bool) -> void:
+	if _controls != null:
+		_controls.modulate.a = 0.0 if on else 1.0
+
+
 func is_controls_card_visible() -> bool:
 	return _controls != null and _controls.visible
 

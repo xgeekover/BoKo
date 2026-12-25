@@ -67,6 +67,9 @@ const BAKE: Dictionary = {
 const FLAT: Array[StringName] = [&"plaza", &"pond", &"stepping_stone", &"space_deck_panel", &"factory_conveyor", &"bridge_span", &"bridge"]
 const NO_BAKE: Array[StringName] = [&"cloud", &"wind_ribbon", &"forest_fog_bank", &"piece_arrow", &"piece_turn_arc"]
 
+## 몸 전체가 빛 띠인 생성기 — 공유 정점 색 재질 대신 band_material(라이브러리 하나당 하나)
+const LIGHT_BANDS: Array[StringName] = [&"wind_ribbon"]
+
 ## 크기 인수를 받는 생성기 → (뜻, 기본값 m). size ≤ 0 = 기본값. 그 밖 생성기는 크기 인수를 받지 않는다(HubProps가 경고)
 const SIZED: Dictionary = {
 	&"island_hub": {"meaning": "radius", "default": 24.0, "min": 6.0, "max": 40.0},
@@ -108,6 +111,7 @@ var baked: bool = true                # (D-193) 메시에 구운 빛을 칠함. 
 var _cache: Dictionary = {}   # "gen#variant" → ArrayMesh
 var _glass_material: StandardMaterial3D = null
 var _glow_material: StandardMaterial3D = null
+var _band_material: StandardMaterial3D = null
 
 
 func _init(p: LowPolyPalette = null) -> void:
@@ -171,7 +175,7 @@ func build_mesh_sized(generator: StringName, variant: int, size: float) -> Array
 	var b: LowPolyMeshBuilder = builder(generator, variant, s)
 	if b == null:
 		return null
-	var mesh: ArrayMesh = (bake(b, generator) if baked else b).commit(material())
+	var mesh: ArrayMesh = (bake(b, generator) if baked else b).commit(band_material() if LIGHT_BANDS.has(generator) else material())
 	_add_glass_surface(mesh, generator)
 	_add_glow_surface(mesh, generator)
 	_cache[cache_key] = mesh
@@ -223,6 +227,13 @@ func glass_material() -> StandardMaterial3D:
 	if _glass_material == null:
 		_glass_material = LowPolyCosmetics.make_glass_material()
 	return _glass_material
+
+
+## 빛 띠 재질(바람 리본 — LowPolyLandmarks.make_band_material)
+func band_material() -> StandardMaterial3D:
+	if _band_material == null:
+		_band_material = LowPolyLandmarks.make_band_material()
+	return _band_material
 
 
 static func is_sized(generator: StringName) -> bool:

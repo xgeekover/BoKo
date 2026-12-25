@@ -93,6 +93,7 @@ func _build_scene() -> void:
 	_box.name = "Viewport"
 	_box.stretch = true
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_box.material = SceneLook.clear_backdrop_material()    # 유리 모자가 하늘과 바르게 섞이게
 	var vp := SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = true

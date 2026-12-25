@@ -14,6 +14,14 @@ const DEFAULT_THEME: Dictionary = {
 	"tile_side": "#B5835A", "accent": "#FFC93C", "fog": "#E8F7FF",
 }
 
+## 무늬(tile_style)마다 그 섬다운 땅 색 — 다른 월드의 하늘에 떠 있는 먼 섬을 그 섬답게 칠할 때(dressed_as). 색 = GAME_DESIGN §9.2 네 월드의 tile_top · tile_side · accent
+const STYLE_GROUNDS: Dictionary = {
+	&"grass": {"tile_top": "#7CCB5B", "tile_side": "#B5835A", "accent": "#FFC93C"},
+	&"metal": {"tile_top": "#9FB2C4", "tile_side": "#5B6C80", "accent": "#FF8C42"},
+	&"forest": {"tile_top": "#5DB88A", "tile_side": "#7A5C8C", "accent": "#FFE66D"},
+	&"space": {"tile_top": "#D3DCEB", "tile_side": "#7A86A8", "accent": "#4DF0FF"},
+}
+
 # 보코(공통, GAME_DESIGN §3.1·§9.2)
 const BOKO_BODY: Color = Color("#FF7A59")
 const BOKO_LIMB: Color = Color("#E8664A")
@@ -55,6 +63,16 @@ func _init(theme_palette: Dictionary = {}) -> void:
 ## theme.palette(값 = Color 또는 "#RRGGBB" 문자열)에서. 모르는 값·빠진 칸은 W1 기본값.
 static func from_theme(theme_palette: Dictionary) -> LowPolyPalette:
 	return LowPolyPalette.new(theme_palette)
+
+
+## 이 하늘 아래 떠 있는 다른 섬: 땅 색 · 무늬 = style, 하늘 · 안개 = 이 팔레트 그대로. 재질은 이 팔레트와 하나를 함께 쓴다(MM-6). 모르는 무늬 = 자기 자신
+func dressed_as(style: StringName) -> LowPolyPalette:
+	if not STYLE_GROUNDS.has(style):
+		return self
+	var look := LowPolyPalette.new((STYLE_GROUNDS[style] as Dictionary).merged({"sky_top": sky_top, "sky_bottom": sky_bottom, "fog": fog}))
+	look.tile_style = style
+	look._vertex_material = vertex_material()
+	return look
 
 
 ## "#RRGGBB"·"#RRGGBBAA"·Color → Color. 해석할 수 없으면 fallback.

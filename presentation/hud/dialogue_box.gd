@@ -14,6 +14,8 @@ extends Control
 
 signal line_started(index: int, line_key: String)
 signal finished(skipped: bool)
+## 상자의 위 변이 옮겨짐(처음 배치 · 글자 크기 · 창 크기) — 허브가 투샷을 상자 위에 다시 맞춘다
+signal cover_changed()
 
 const SCREEN_ID: StringName = &"dialogue"
 const EMOTES: Array[StringName] = [&"neutral", &"happy", &"excited", &"surprised", &"thinking", &"proud", &"worried", &"sad"]
@@ -117,6 +119,13 @@ func get_next_button() -> Button:
 
 func get_skip_button() -> Button:
 	return _skip
+
+
+## 상자가 덮는 곳의 위 끝(화면 높이 비율 0 ~ 1). 아직 화면에 없으면 상수로 짐작
+func get_cover_top() -> float:
+	if _panel == null or not is_inside_tree():
+		return 0.6
+	return clampf(_panel.get_global_rect().position.y / maxf(get_viewport_rect().size.y, 1.0), 0.0, 1.0)
 
 
 func is_line_complete() -> bool:
@@ -325,6 +334,7 @@ func _build() -> void:
 	col.add_child(foot)
 	row.add_child(col)
 	_panel.add_child(row)
+	_panel.item_rect_changed.connect(cover_changed.emit)
 	add_child(_panel)
 	_fit_panel()
 	_paint()

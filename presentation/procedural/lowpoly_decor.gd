@@ -13,7 +13,7 @@ const KINDS: Dictionary = {
 	&"forest": [[&"tuft", 80, 0.8, 1.3, 0.5, &"any"], [&"fern", 64, 0.9, 1.6, 0.7, &"any"], [&"fern", 20, 0.8, 1.2, 0.0, &"path"], [&"toadstool", 32, 0.7, 1.4, 0.9, &"any"],
 			[&"glowcap", 24, 0.8, 1.5, 0.9, &"any"], [&"glowcap", 16, 0.7, 1.1, 0.0, &"path"], [&"bell_pink", 24, 0.85, 1.2, 0.9, &"any"], [&"bush", 20, 0.85, 1.4, 0.4, &"any"],
 			[&"bush", 18, 1.0, 1.5, 0.3, &"rim"], [&"hosta", 34, 0.9, 1.6, 0.5, &"any"], [&"hosta", 14, 0.9, 1.4, 0.0, &"path"], [&"leaves", 30, 0.8, 1.5, 0.5, &"any"], [&"cobble", 70, 0.8, 1.25, 0.0, &"road"]],
-	&"metal": [[&"gearlet", 26, 0.7, 1.4, 0.7, &"any"], [&"bolt", 34, 0.8, 1.4, 0.7, &"any"], [&"hatch", 9, 0.9, 1.2, 0.0, &"any"], [&"stripe", 12, 1.0, 1.3, 0.0, &"any"],
+	&"metal": [[&"gearlet", 26, 0.7, 1.4, 0.7, &"any"], [&"bolt", 34, 0.8, 1.4, 0.7, &"any"], [&"hatch", 9, 0.9, 1.2, 0.0, &"any"],
 			[&"cone", 14, 0.9, 1.1, 0.0, &"path"], [&"planter", 18, 0.9, 1.15, 0.0, &"path"], [&"planter", 10, 0.9, 1.2, 0.2, &"rim"], [&"pipe", 20, 0.9, 1.2, 0.2, &"rim"], [&"beacon", 20, 0.9, 1.1, 0.0, &"rim"]],
 	&"space": [[&"crystal", 34, 0.6, 1.5, 0.85, &"any"], [&"crystal", 16, 0.9, 1.8, 0.4, &"rim"], [&"crater", 22, 0.7, 1.8, 0.1, &"any"], [&"bigcrater", 6, 1.9, 2.9, 0.0, &"any"], [&"stardot", 34, 0.8, 1.5, 0.5, &"any"],
 			[&"glowbud", 40, 1.0, 1.7, 0.8, &"any"], [&"glowbud", 16, 1.0, 1.3, 0.0, &"path"], [&"pebble", 40, 0.6, 1.7, 0.4, &"any"], [&"stud", 60, 1.0, 1.0, 0.0, &"edge"]],
@@ -391,7 +391,11 @@ static func _bigcrater(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumb
 			b.add_quad_facing([d0 * float(specs[k][0]) + Vector3.UP * float(specs[k][1]), d1 * float(specs[k][0]) + Vector3.UP * float(specs[k][1]),
 					d1 * float(specs[k + 1][0]) + Vector3.UP * float(specs[k + 1][1]), d0 * float(specs[k + 1][0]) + Vector3.UP * float(specs[k + 1][1])], Vector3.UP)
 	b.color = floor_c.darkened(0.06)
-	b.add_disc(0.28, n, Vector3(0.0, 0.008, 0.0))
+	var pit := PackedVector3Array()                          # 바닥도 안쪽 고리의 흔들린 점을 그대로 잇는다 — 고른 원판을 깔면 고리와 어긋난 틈으로 흰 땅이 비쳤다
+	for i: int in range(n):
+		var a: float = TAU * float(i) / float(n)
+		pit.append(Vector3(cos(a), 0.0, sin(a)) * wob[i] * 0.28 + Vector3.UP * 0.008)
+	b.add_fan_facing(pit, Vector3.UP)
 
 
 ## 빛나는 별싹(가는 줄기 + 빛 방울 + 두 잎)
@@ -461,3 +465,143 @@ static func _hosta(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGe
 	b.color = PINK.lightened(0.30)
 	for k: int in range(3):
 		b.add_sphere(Vector3(0.028, 0.035, 0.028), 4, 2, Vector3(0.03 * float(k - 1), 0.22 + 0.05 * float(k % 2), 0.02 * float(k % 2)))
+
+
+# ------------------------------------------------------------------------------------------------ 마당(HubDecor가 넓은 빈터에 하나씩 놓는다 — 흩뿌리지 않는다)
+## 무늬 → 차례로 놓는 마당. 공장섬 남쪽은 빈 철판뿐이라 휑했다(그래픽 점검 0.5.0)
+const YARDS: Dictionary = {&"metal": [&"loading_bay", &"garden", &"cable_run"]}
+const YARD_RADIUS: float = 2.9             # 마당 하나가 차지하는 반지름
+const MARK_Y: float = 0.012                # 바닥에 칠한 표시의 높이(길 안내 점보다 낮다)
+
+
+## 마당 하나를 b에 더한다(원점 = 가운데, 앞 = −Z = 광장 쪽). 모두 낮다: 칠 · 두께 3 cm 철판 · 높이 10 cm 화단 턱 — 충돌이 없으니 밟고 지나간다
+static func yard(b: LowPolyMeshBuilder, kind: StringName, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	match kind:
+		&"loading_bay": _loading_bay(b, p)
+		&"garden": _garden(b, p, rng)
+		&"cable_run": _cable_run(b, p)
+
+
+static func _paint(b: LowPolyMeshBuilder, x0: float, z0: float, x1: float, z1: float, y: float = MARK_Y) -> void:
+	b.add_quad_facing([Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)], Vector3.UP)
+
+
+## 밟는 철판(두께 3 cm + 네 귀 볼트 + 가운데 미끄럼 살)
+static func _tread_plate(b: LowPolyMeshBuilder, p: LowPolyPalette, x: float, z: float, w: float, d: float) -> void:
+	b.color = p.tile_top.lerp(p.tile_side, 0.34)
+	b.add_box(Vector3(w, 0.03, d), Vector3(x, 0.015, z))
+	b.color = p.tile_top.lightened(0.10)
+	var bars: int = maxi(int(w / 0.34), 2)
+	for k: int in range(bars):
+		var at: float = x - w * 0.5 + w * (float(k) + 0.5) / float(bars)
+		_paint(b, at - 0.05, z - d * 0.32, at + 0.05, z + d * 0.32, 0.034)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			b.color = p.tile_side.darkened(0.10)
+			b.add_cylinder(0.055, 0.045, 0.022, 6, Vector3(x + sx * (w * 0.5 - 0.11), 0.03, z + sz * (d * 0.5 - 0.11)), false, true)
+
+
+## 짐 내리는 자리: 주황 테두리(앞이 트임) · 뒤쪽 빗금 띠 · 들어가는 방향의 큰 꺾쇠 셋 · 짐 놓는 철판
+static func _loading_bay(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	var line: Color = p.accent.lerp(LowPolyFactory.BRASS, 0.25)
+	var cream: Color = p.sky_bottom.lerp(LowPolyPalette.WHITE_SOFT, 0.35)
+	b.color = line
+	_paint(b, -2.1, -1.7, -1.96, 1.70)
+	_paint(b, 1.96, -1.7, 2.1, 1.70)
+	for k: int in range(12):                                         # 뒤쪽 빗금 띠(주황 · 짙은 철)
+		b.color = line if k % 2 == 0 else p.tile_side.darkened(0.25)
+		var x: float = lerpf(-2.1, 2.1 - 0.35, float(k) / 11.0)
+		var skew: float = 0.16
+		b.add_quad_facing([Vector3(x, MARK_Y, 1.70), Vector3(x + 0.35, MARK_Y, 1.70), Vector3(minf(x + 0.35 + skew, 2.1), MARK_Y, 2.05), Vector3(minf(x + skew, 2.1), MARK_Y, 2.05)], Vector3.UP)
+	b.color = cream
+	for k: int in range(3):                                          # 꺾쇠: 앞(−Z)에서 안쪽(+Z)으로
+		var z: float = -1.85 + 0.52 * float(k)
+		for s: float in [-1.0, 1.0]:
+			b.add_quad_facing([Vector3(0.0, MARK_Y, z + 0.42), Vector3(0.0, MARK_Y, z + 0.66), Vector3(s * 0.62, MARK_Y, z + 0.24), Vector3(s * 0.62, MARK_Y, z)], Vector3.UP)
+	_tread_plate(b, p, 0.0, 0.88, 2.3, 1.25)
+	for s: float in [-1.0, 1.0]:                                     # 짐 받침(낮은 나무 판 두 줄)
+		b.color = LowPolyFactory.BRASS.lerp(p.tile_side, 0.30)
+		for k: int in range(3):
+			b.add_box(Vector3(0.62, 0.035, 0.13), Vector3(s * 1.55, 0.085, 0.60 + 0.24 * float(k)))
+		b.color = LowPolyFactory.BRASS.lerp(p.tile_side, 0.55)
+		for x: float in [-0.24, 0.24]:
+			b.add_box(Vector3(0.09, 0.065, 0.62), Vector3(s * 1.55 + x, 0.0325, 0.84))
+
+
+## 쉼터 화단: 낮은 턱을 두른 반달 화단 둘(둥근 떨기 + 꽃) · 가운데 둥근 표시
+static func _garden(b: LowPolyMeshBuilder, p: LowPolyPalette, rng: RandomNumberGenerator) -> void:
+	b.color = p.accent.lerp(LowPolyFactory.BRASS, 0.25)
+	LowPolyKit.ring_tiles(b, 0.72, 0.86, MARK_Y, 16, 0.0, 0.0, [b.color] as Array[Color], rng, 0.0)
+	b.color = LowPolyFactory.TEAL.lerp(p.tile_top, 0.35)
+	LowPolyKit.ring_tiles(b, 0.0, 0.46, MARK_Y, 12, 0.0, 0.0, [b.color] as Array[Color], rng, 0.02)
+	for s: float in [-1.0, 1.0]:
+		var n: int = 9
+		var inner := PackedVector3Array()
+		var outer := PackedVector3Array()
+		for i: int in range(n + 1):
+			var a: float = lerpf(-1.05, 1.05, float(i) / float(n)) + (PI if s < 0.0 else 0.0)
+			inner.append(Vector3(cos(a), 0.0, sin(a)) * 1.55)
+			outer.append(Vector3(cos(a), 0.0, sin(a)) * 2.55)
+		var up := Vector3.UP * 0.10
+		for i: int in range(n):                                       # 흙 · 턱
+			b.color = Color("#6B4F3A").lerp(p.tile_side, 0.25)
+			b.add_quad_facing([inner[i] + up * 0.7, inner[i + 1] + up * 0.7, outer[i + 1] + up * 0.7, outer[i] + up * 0.7], Vector3.UP)
+			b.color = p.tile_side.lightened(0.24) if i % 2 == 0 else p.tile_side.lightened(0.16)
+			for ring: Array in [[outer, 1.0, 0.09], [inner, -1.0, -0.09]]:
+				var q: PackedVector3Array = ring[0]
+				var out0: Vector3 = q[i].normalized() * float(ring[2])
+				var out1: Vector3 = q[i + 1].normalized() * float(ring[2])
+				b.add_quad_facing([q[i], q[i + 1], q[i + 1] + up, q[i] + up], -(q[i] * float(ring[1])))
+				b.add_quad_facing([q[i] + out0, q[i + 1] + out1, q[i + 1] + out1 + up, q[i] + out0 + up], q[i] * float(ring[1]))
+				b.add_quad_facing([q[i] + up, q[i + 1] + up, q[i + 1] + out1 + up, q[i] + out0 + up], Vector3.UP)
+		for e: int in [0, n]:                                         # 양 끝 마개
+			b.color = p.accent
+			var mid: Vector3 = (inner[e] + outer[e]) * 0.5
+			b.transform = Transform3D(Basis(Vector3.UP, -atan2(mid.z, mid.x)), mid)
+			b.add_box(Vector3(1.20, 0.13, 0.12), Vector3(0.0, 0.065, 0.0))
+			b.transform = Transform3D.IDENTITY
+		var from: int = b.vertex_count()
+		for i: int in range(5):                                       # 떨기
+			var a: float = lerpf(-0.86, 0.86, float(i) / 4.0) + (PI if s < 0.0 else 0.0)
+			b.color = Color("#6FBF73") if i % 2 == 0 else Color("#8FD07A")
+			var r: float = rng.randf_range(0.20, 0.27)
+			b.add_blob(Vector3(r * 1.1, r * 0.80, r), 6, 3, Vector3(cos(a), 0.0, sin(a)) * rng.randf_range(1.95, 2.2) + Vector3.UP * 0.24, 0.1, rng)
+		b.grade_height(from, 0.05, 0.40, LowPolyProps.LEAF_LOW, LowPolyProps.LEAF_HIGH)
+		for i: int in range(4):                                       # 꽃
+			var a: float = lerpf(-0.70, 0.70, float(i) / 3.0) + (PI if s < 0.0 else 0.0)
+			b.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(cos(a), 0.0, sin(a)) * 1.76 + Vector3.UP * 0.06)
+			var bloom := LowPolyMeshBuilder.new()
+			_bloom(bloom, p, rng, SUNNY if i % 2 == 0 else PINK, CREAM, 2)
+			b.append_transformed(bloom, b.transform)
+			b.transform = Transform3D.IDENTITY
+
+
+## 배선 줄: 낮은 함 둘을 잇는 굵은 줄 셋(살짝 휨 · 고정쇠) + 뚜껑 · 밟는 철판
+static func _cable_run(b: LowPolyMeshBuilder, p: LowPolyPalette) -> void:
+	var tones: Array[Color] = [p.accent.darkened(0.04), LowPolyFactory.TEAL.darkened(0.06), p.tile_side.darkened(0.28)]
+	var steps: int = 8
+	for k: int in range(3):
+		b.color = tones[k]
+		var prev := Vector3.ZERO
+		for i: int in range(steps + 1):
+			var t: float = float(i) / float(steps)
+			var at := Vector3(lerpf(-2.2, 2.2, t), 0.045, 0.55 * sin(TAU * t) + 0.13 * float(k - 1))
+			if i > 0:
+				LowPolyCosmetics.rod(b, prev, at, 0.045)
+			prev = at
+	for t: float in [0.25, 0.5, 0.75]:
+		b.color = p.tile_side.darkened(0.12)
+		b.add_box(Vector3(0.12, 0.11, 0.52), Vector3(lerpf(-2.2, 2.2, t), 0.055, 0.55 * sin(TAU * t)))
+	for s: float in [-1.0, 1.0]:                                     # 배선함
+		b.color = p.tile_side.lightened(0.16)
+		b.add_box(Vector3(0.62, 0.24, 0.72), Vector3(s * 2.42, 0.12, 0.0), 0.03)
+		b.color = p.accent
+		_paint(b, s * 2.42 - 0.31, -0.10, s * 2.42 + 0.31, 0.10, 0.246)
+		b.color = LowPolyFactory.TEAL.lightened(0.30)
+		b.add_cylinder(0.06, 0.05, 0.04, 6, Vector3(s * 2.42, 0.24, 0.24), false, true)
+	_tread_plate(b, p, -1.05, -1.55, 1.7, 1.05)
+	_tread_plate(b, p, 1.05, 1.55, 1.7, 1.05)
+	b.color = p.accent.lerp(LowPolyFactory.BRASS, 0.25)
+	for s: float in [-1.0, 1.0]:                                     # 철판 옆 모서리 표시
+		_paint(b, s * 1.05 - 1.1, s * 1.55 - 0.72, s * 1.05 - 0.6, s * 1.55 - 0.62)
+		_paint(b, s * 1.05 + 0.6, s * 1.55 + 0.62, s * 1.05 + 1.1, s * 1.55 + 0.72)
