@@ -101,7 +101,7 @@ class Content:
 	var start_tile: Control = null
 	var end_tile: Control = null
 	var title_row: Control = null       # 보이는 폭 전체를 쓴다(제목 1줄 맞춤 — 나머지는 내용 폭)
-	var visible_w: float = 0.0          # 프로그램 영역의 보이는 안쪽 폭(머리줄이 넘쳐 열이 넓어져도 — 제목 줄·⋯가 영역 밖으로 밀리지 않게)
+	var visible_w: float = 0.0          # 프로그램 영역의 보이는 안쪽 폭 — 세로 막대를 뺀 값((0.5.0) 막대가 ⋯를 덮지 않게. 머리줄이 넘쳐 열이 넓어져도 제목 줄·⋯가 영역 밖으로 밀리지 않게)
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -198,6 +198,7 @@ func _init() -> void:
 	_scroll.resized.connect(_queue_hscroll)
 	_scroll.gui_input.connect(_on_scroll_input)            # (P8-E ⑦) 휠 · 두 손가락 — 블록 위에서 굴려도 여기까지 올라온다
 	_scroll.get_v_scroll_bar().gui_input.connect(_on_bar_input)
+	_scroll.get_v_scroll_bar().visibility_changed.connect(_place_overlays)      # (0.5.0) 막대가 생기고 사라지면 제목 줄(⋯)의 폭도
 	_scroll.get_h_scroll_bar().gui_input.connect(_on_bar_input)
 	_scroll.get_h_scroll_bar().value_changed.connect(func(_v: float) -> void: _refresh_hscroll_dim())
 	_scroll.get_h_scroll_bar().changed.connect(_refresh_hscroll_dim)
@@ -711,7 +712,8 @@ func show_trash(on: bool) -> void:
 
 func _place_overlays() -> void:
 	fit_header()
-	var inner: float = size.x - _col.offset_left + _col.offset_right
+	var bar: VScrollBar = _scroll.get_v_scroll_bar()
+	var inner: float = size.x - _col.offset_left + _col.offset_right - (bar.get_combined_minimum_size().x if bar.visible else 0.0)
 	if absf(inner - _content.visible_w) > 0.5:
 		_content.visible_w = inner
 		_content.queue_sort()

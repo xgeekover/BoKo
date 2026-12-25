@@ -8,6 +8,8 @@ extends VBoxContainer
 ## 누름·Enter·Space = ghost_pressed(차례 번호) — 넣기(탭 추가와 같은 Insert 1회)는 BlockEditor가 한다(이 띠는 모델을 모른다).
 ## 키보드: 띠 = Tab 정지점 하나(focus_mode ALL — 화면 루트 Tab 사슬이 팔레트 다음에 둔다). 높이 = 유령 MAX_ROWS줄까지(넘치면 띠 안에서 세로로
 ## 넘기고 차례인 유령을 보이게) — 프로그램 영역(Compact 424 × 약 536)을 다 먹지 않게.
+## (0.5.0 검토) 너비 = 띠가 놓인 자리를 넘지 않는다: 긴 머리(영어 "Set variable · Steps · ?")가 프로그램 영역을 통째로 넓혀 접기 · ⋯ · ▶ 단추와 테두리가 잘려 나갔다. 좁은 화면의 유령은
+##   빈 칸("?")을 짧게 그리고, 그래도 길면 머리를 통째로 조금 줄여 그린다(칸 하나가 누를 곳이라 누르는 자리는 그대로). 넣음 ✓는 자리가 없으면 머리 끝에 겹친다.
 
 signal ghost_pressed(index: int)
 
@@ -15,6 +17,7 @@ const ALPHA_TURN: float = 0.6        # 40 % 투명(§6.10)
 const ALPHA_WAIT: float = 0.3        # 차례가 아닌 유령 — 흐리게 잠김
 const ALPHA_DONE: float = 0.3        # 넣은 유령 — ✓로 흐리게
 const MAX_ROWS: int = 2
+const SOCKET_W: float = 56.0         # (0.5.0) 좁은 화면 유령의 빈 칸 너비("?" 하나)
 const ICON_DIR: String = "res://assets/ui/icons/editor/"
 const TITLE_KEY: String = "core.editor.ghost.title"
 const TIP_KEY: String = "core.editor.ghost.tip"
@@ -43,23 +46,25 @@ class Slot:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		focus_mode = Control.FOCUS_NONE         # 키보드는 띠 하나가 받는다(Tab 정지점 하나)
 
+	## 가로는 바라지 않는다 — 머리가 길어도 띠(와 프로그램 영역)를 넓히지 않고 받은 폭에 맞춘다
 	func _get_minimum_size() -> Vector2:
 		var hs: Vector2 = head.get_combined_minimum_size() if head != null else Vector2.ZERO
-		var cw: float = (check.get_combined_minimum_size().x + 8.0) if check != null and check.visible else 0.0
-		return Vector2(indent + hs.x + cw + 8.0, hs.y + 8.0)
+		return Vector2(indent + 64.0, hs.y + 8.0)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_SORT_CHILDREN and head != null:
 			var hs: Vector2 = head.get_combined_minimum_size()
-			fit_child_in_rect(head, Rect2(Vector2(indent + 4.0, 4.0), hs))
+			var k: float = clampf((size.x - indent - 8.0) / maxf(1.0, hs.x), 0.1, 1.0)
+			fit_child_in_rect(head, Rect2(Vector2(indent + 4.0, 4.0 + hs.y * (1.0 - k) * 0.5), hs))
+			head.scale = Vector2(k, k)                    # fit_child_in_rect가 1로 되돌린 뒤에
 			if check != null:
 				var cs: Vector2 = check.get_combined_minimum_size()
-				fit_child_in_rect(check, Rect2(Vector2(indent + 4.0 + hs.x + 8.0, 4.0 + (hs.y - cs.y) * 0.5), cs))
+				fit_child_in_rect(check, Rect2(Vector2(minf(indent + 4.0 + hs.x * k + 8.0, size.x - 4.0 - cs.x), 4.0 + (hs.y - cs.y) * 0.5), cs))
 			queue_redraw()
 
-	## 머리 사각형(점선 테두리·시험)
+	## 머리가 그려지는 사각형(점선 테두리·시험)
 	func head_rect() -> Rect2:
-		return Rect2(head.position, head.size) if head != null else Rect2()
+		return Rect2(head.position, head.size * head.scale) if head != null else Rect2()
 
 	func _draw() -> void:
 		var r: Rect2 = head_rect().grow(2.0)
@@ -240,6 +245,10 @@ static func ghost_head(g: Dictionary, ctx: BlockView.Ctx) -> Control:
 	gctx.program = ctx.program if ctx != null else null
 	gctx.palette = ctx.palette if ctx != null else null
 	gctx.m = ctx.m if ctx != null and ctx.m != null else BlockView.Metrics.of(false)
+	if gctx.m.compact:
+		gctx.m = BlockView.Metrics.of(true)              # 사본 — 아이 블록의 치수는 그대로
+		gctx.m.socket_round_w = SOCKET_W
+		gctx.m.socket_hex_w = SOCKET_W + 16.0
 	gctx.interactive = false
 	var v: BlockView = BlockView.create(n, gctx)
 	var head: BlockView.Part = v.head
