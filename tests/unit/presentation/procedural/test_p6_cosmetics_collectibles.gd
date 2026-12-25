@@ -27,7 +27,7 @@ func before_test() -> void:
 	var j := JSON.new()
 	assert_int(j.parse(FileAccess.get_file_as_string(KEYS_FILE))).is_equal(OK)
 	_table = AssetKeyTable.from_dict(j.data).value
-	_lib = ProceduralAssetLibrary.new()
+	_lib = ProceduralAssetLibrary.raw()
 
 
 func test_p6_cosmetic_meshes_follow_the_core_030_table() -> void:
@@ -47,7 +47,7 @@ func test_p6_cosmetic_meshes_follow_the_core_030_table() -> void:
 		var mesh: ArrayMesh = _lib.build_mesh(gen)
 		var tris: int = LowPolyMeshBuilder.count_triangles(mesh)
 		assert_int(tris).override_failure_message("%s = %d" % [key, tris]).is_between(1, DESIGN_TARGET)
-		var again: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(gen)
+		var again: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(gen)
 		assert_int(again.get_surface_count()).is_equal(mesh.get_surface_count())
 		assert_object(mesh.surface_get_material(0)).is_same(_lib.material())
 		for s: int in range(mesh.get_surface_count()):
@@ -174,7 +174,7 @@ func test_wind_bell_hangs_from_its_ring_within_the_rock_budget() -> void:
 	assert_int(tris).is_between(1, 150)
 	assert_int(tris).is_less_equal(int(rows["hub_rock"]))
 	assert_int(mesh.get_surface_count()).is_equal(1)
-	assert_bool(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == ProceduralAssetLibrary.new().build_mesh(&"wind_bell").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]).is_true()
+	assert_bool(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] == ProceduralAssetLibrary.raw().build_mesh(&"wind_bell").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]).is_true()
 	# 원점 = 고리(마커 자리에서 아래로 매달림): 꼭대기 = 고리 위 · 바닥 = 리본 끝 HANG_DEPTH · 옆 폭 ≤ 0.13
 	var box: AABB = mesh.get_aabb()
 	assert_float(box.end.y).is_between(0.03, 0.07)

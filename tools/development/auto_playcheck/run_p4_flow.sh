@@ -18,20 +18,21 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
-PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; MODROOT=""; OUT=""; SAVE=""; TIMEOUT=""; HOME_DIR=""
+PLAN="p3_shell"; FAULT=""; SIZE="1280x720"; HEADLESS=0; NO_WINDOW=0; MODROOT=""; OUT=""; SAVE=""; TIMEOUT=""; HOME_DIR=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN="$2"; shift 2 ;;
     --fault) FAULT="$2"; shift 2 ;;
     --size) SIZE="$2"; shift 2 ;;
     --headless) HEADLESS=1; shift ;;
+    --no-window) NO_WINDOW=1; shift ;;   # (D-193) 창 없이 진짜로 그림(macOS — tools/development/art/run_shot.sh와 같은 길). 그림 확인용 — 창 게이트를 대신하지 않는다
     --module-root) MODROOT="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
     --save) SAVE="$2"; shift 2 ;;
     --timeout) TIMEOUT="$2"; shift 2 ;;
     --home) HOME_DIR="$2"; shift 2 ;;   # (0.4.0) 격리 HOME을 이 폴더로(남긴다) — 껐다 켜기: run_studio_walk.sh가 같은 폴더로 두 번 띄운다
     -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
-    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless] [--module-root R[,R2]] [--out DIR] [--save first_run_done|empty|worlds_done:K] [--timeout S]" >&2; exit 2 ;;
+    *) echo "usage: run_p4_flow.sh [--plan P] [--fault F] [--size WxH] [--headless|--no-window] [--module-root R[,R2]] [--out DIR] [--save first_run_done|empty|worlds_done:K] [--timeout S]" >&2; exit 2 ;;
   esac
 done
 case "$PLAN" in
@@ -59,6 +60,12 @@ OUT="${OUT:-$REPO/build/evidence/P4/auto_p4_01/$STAMP-$COMMIT${FAULT:+-$FAULT}}"
 HOME_DIR="${HOME_DIR:-$OUT/home}"
 mkdir -p "$OUT" "$HOME_DIR/Library/Application Support/Godot" "$HOME_DIR/.local/share" "$HOME_DIR/.config"
 if [ "$HEADLESS" = "1" ]; then DISP=(--headless); else DISP=(--windowed --resolution "$SIZE"); fi
+if [ "$NO_WINDOW" = "1" ]; then
+  PORT=$((20000 + RANDOM % 20000)); python3 -I "$REPO/tools/development/art/debug_sink.py" "$PORT" & SINK=$!
+  trap 'kill $SINK 2>/dev/null' EXIT; sleep 0.4
+  DISP=(--display-driver embedded --embedded --remote-debug "tcp://127.0.0.1:$PORT" --rendering-driver opengl3 --rendering-method gl_compatibility
+    --resolution "$SIZE" --audio-driver Dummy)
+fi
 # (P6-D — 브리프 §1 "월드 열거 = 출시 월드 목록 + 표에 없는 월드 = 경고") 출시 월드 표(tests/module/content_rules.json release_worlds)를 개발 인수로 넘긴다 —
 # 대본은 모듈 루트 데이터로 월드를 열거하고, 표에 없는 월드·표에 있는데 없는 월드는 사건 release_worlds · 표준 출력 WARN 줄(판정 아님 — 요약에 적음)
 RELEASE="$(python3 -I -c 'import json,sys; print(",".join(json.load(open(sys.argv[1])).get("release_worlds", [])))' "$REPO/tests/module/content_rules.json" 2>/dev/null || true)"

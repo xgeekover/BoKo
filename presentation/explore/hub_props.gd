@@ -51,6 +51,9 @@ const DENSITY_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"rock_
 		&"stepping_stone", &"ground_cover", &"forest_mushroom_cluster"]
 ## 그림자를 만들지 않는 것(땅 덮개 — 시험 허브 수정 라운드 V-1과 같음 · 납작한 물 · 납작한 바닥 판)
 const NO_SHADOW_GENERATORS: Array[StringName] = [&"grass_tuft", &"flower", &"pond", &"plaza", &"ground_cover", &"space_deck_panel"]
+## (D-193) 공중에 뜨거나 땅에 닿지 않아 접지 그림자를 만들지 않는 것
+const FLOATING_GENERATORS: Array[StringName] = [&"cloud", &"wind_ribbon", &"tower_map", &"flag_cloth", &"space_constellation", &"forest_fog_bank",
+		&"bridge_span", &"bridge", &"factory_gear", &"stepping_stone", &"hill", &"space_planet_orb"]
 const TREE_TRUNK_RADIUS: float = 0.24
 const TREE_COLLIDE_HEIGHT: float = PlayerTuning.BODY_HEIGHT + PlayerTuning.JUMP_HEIGHT
 const FENCE_POST_HEIGHT: float = 0.7          # LowPolyProps.fence 기둥 높이
@@ -63,6 +66,7 @@ var _library: ProceduralAssetLibrary
 var _logger: BokoLog = null
 var _warnings: PackedStringArray = PackedStringArray()
 var _fx_ratio: float = 1.0
+var _placed: Array[Dictionary] = []       # (D-193) 놓은 메시 소품 — HubDecor가 길 · 접지 그림자 · 풀을 놓을 때 본다
 
 
 ## resolve_source = (Core 자산 키) -> source("procedural:<생성기>" | "res://…" | ""). library = 월드 팔레트를 단 라이브러리(없으면 W1 기본 팔레트)
@@ -111,6 +115,7 @@ func apply_world(world: WorldDefinition, scene_root: Node3D) -> Dictionary:
 ##    particles: 효과 입자 상한 합, warnings: PackedStringArray}
 func apply(props: Array, scene_root: Node3D) -> Dictionary:
 	_warnings = PackedStringArray()
+	_placed = []
 	var report: Dictionary = {"placed": 0, "skipped": 0, "instances": 0, "colliders": 0, "triangles": 0, "particles": 0}
 	if scene_root != null:
 		clear(scene_root)
@@ -124,6 +129,21 @@ func apply(props: Array, scene_root: Node3D) -> Dictionary:
 			report["skipped"] = int(report["skipped"]) + 1
 	report["warnings"] = _warnings.duplicate()
 	return report
+
+
+## (D-193) 놓은 메시 소품들 [{generator, variant, size, collide, mesh, holder, spots(허브 루트 기준 변환), to_holder(허브 루트 → holder)}]
+func get_placed() -> Array[Dictionary]:
+	return _placed
+
+
+static func _to_ancestor(node: Node3D, root: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != root:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf
 
 
 ## 이 배치기가 만든 노드(메타 boko_hub_prop)를 모두 지운다
@@ -263,6 +283,12 @@ func _place(index: int, raw: Variant, scene_root: Node3D, report: Dictionary) ->
 			g.add_to_group(QualityPresets.PROP_GROUP)
 	if collide:
 		report["colliders"] = int(report["colliders"]) + _add_collision(holder, gen, mesh, spots)
+	var place: Transform3D = _to_ancestor(holder, scene_root)
+	var at_root: Array[Transform3D] = []
+	for xf: Transform3D in spots:
+		at_root.append(place * xf)
+	_placed.append({"generator": gen, "variant": shape, "size": size, "collide": collide, "mesh": mesh, "holder": holder, "spots": at_root,
+			"to_holder": place.affine_inverse()})
 	return true
 
 

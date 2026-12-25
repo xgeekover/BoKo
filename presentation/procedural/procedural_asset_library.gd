@@ -58,6 +58,15 @@ const MESH_GENERATORS: Dictionary = {
 	&"wind_bell": &"prop",
 }
 
+## (D-193) 분류 → (바닥 그늘 높이 m, 세기). 없는 분류 = 굽지 않음
+const BAKE: Dictionary = {
+	&"prop": Vector2(0.22, 1.0), &"landmark": Vector2(0.55, 1.0), &"terrain": Vector2(0.0, 0.8), &"board": Vector2(0.0, 0.8),
+	&"puzzle": Vector2(0.0, 0.7), &"cosmetic": Vector2(0.0, 0.5),
+}
+## 납작한 것 — 바닥 그늘을 주면 통째로 어두워진다
+const FLAT: Array[StringName] = [&"plaza", &"pond", &"stepping_stone", &"space_deck_panel", &"factory_conveyor", &"bridge_span", &"bridge"]
+const NO_BAKE: Array[StringName] = [&"cloud", &"wind_ribbon", &"forest_fog_bank", &"piece_arrow", &"piece_turn_arc"]
+
 ## 크기 인수를 받는 생성기 → (뜻, 기본값 m). size ≤ 0 = 기본값. 그 밖 생성기는 크기 인수를 받지 않는다(HubProps가 경고)
 const SIZED: Dictionary = {
 	&"island_hub": {"meaning": "radius", "default": 24.0, "min": 6.0, "max": 40.0},
@@ -95,6 +104,7 @@ const RIG_SOURCES: Array[StringName] = [&"boko", &"npc_basic", &"npc_cylinder", 
 		&"npc_turtle", &"npc_tangly"]
 
 var palette: LowPolyPalette
+var baked: bool = true                # (D-193) 메시에 구운 빛을 칠함. 끄면 팔레트 값 그대로(raw — 색 역할을 보는 시험 · 진단)
 var _cache: Dictionary = {}   # "gen#variant" → ArrayMesh
 var _glass_material: StandardMaterial3D = null
 var _glow_material: StandardMaterial3D = null
@@ -102,6 +112,13 @@ var _glow_material: StandardMaterial3D = null
 
 func _init(p: LowPolyPalette = null) -> void:
 	palette = p if p != null else LowPolyPalette.new()
+
+
+## (D-193) 구운 빛 없이 만드는 라이브러리 — 정점 색 = 팔레트 역할 색 그대로
+static func raw(p: LowPolyPalette = null) -> ProceduralAssetLibrary:
+	var lib := ProceduralAssetLibrary.new(p)
+	lib.baked = false
+	return lib
 
 
 func set_palette(p: LowPolyPalette) -> void:
@@ -154,11 +171,21 @@ func build_mesh_sized(generator: StringName, variant: int, size: float) -> Array
 	var b: LowPolyMeshBuilder = builder(generator, variant, s)
 	if b == null:
 		return null
-	var mesh: ArrayMesh = b.commit(material())
+	var mesh: ArrayMesh = (bake(b, generator) if baked else b).commit(material())
 	_add_glass_surface(mesh, generator)
 	_add_glow_surface(mesh, generator)
 	_cache[cache_key] = mesh
 	return mesh
+
+
+## (D-193) 분류마다 구운 빛(LowPolyMeshBuilder.bake_light): 땅에 서는 것은 바닥 가까이 살짝 어둡게. 구름은 자기 색(LowPolySky)을 쓴다
+static func bake(b: LowPolyMeshBuilder, generator: StringName) -> LowPolyMeshBuilder:
+	if NO_BAKE.has(generator):
+		return b
+	var spec: Vector2 = BAKE.get(category_of(generator), Vector2.ZERO)
+	if FLAT.has(generator):
+		spec.x = 0.0
+	return b.bake_light(spec.x, spec.y) if spec.y > 0.0 else b
 
 
 ## (P5-WB) 반투명 부분이 있는 생성기(LowPolyCosmetics.GLASS_GENERATORS — 우주 헬멧 구)는 두 번째 표면 + 반투명 재질 하나(공유 정점 색 재질 밖 —

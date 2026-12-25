@@ -15,7 +15,9 @@ static func island_chunk(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuil
 	return island(p, 3.0, 12, 2.6, variant)
 
 
-## 떠 있는 섬: radius(m) · 둘레 점 수 sides · 뿌리 깊이 depth
+## 떠 있는 섬: radius(m) · 둘레 점 수 sides · 뿌리 깊이 depth.
+## (D-193) 윗면 = 흔든 격자점의 들로네 삼각형(바큇살 없음 — 격자라 점 고르기가 O(n)). 풀 색은 낮은 주파수 얼룩 셋으로 섞고, 가장자리로 갈수록
+## 마른 풀 → 모래빛. 옆면 = 늘어진 풀 끝(들쭉날쭉) → 흙 두 겹 → 아래로 좁아지는 바위(밑으로 갈수록 하늘빛 그늘). 윗면은 그대로 평평한 y = 0
 static func island(p: LowPolyPalette, radius: float, sides: int, depth: float, variant: int) -> LowPolyMeshBuilder:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1201 * 7919 + variant * 104729 + sides
@@ -26,92 +28,137 @@ static func island(p: LowPolyPalette, radius: float, sides: int, depth: float, v
 		var ang: float = TAU * float(i) / float(n) + rng.randf_range(-0.25, 0.25) * TAU / float(n)
 		var r: float = radius * rng.randf_range(0.9, 1.0)
 		outline.append(Vector3(cos(ang) * r, 0.0, sin(ang) * r))
-	# 윗면: 둘레 점 + 안쪽 흩뿌린 점(최소 간격)을 들로네 삼각분할 — 바큇살 무늬 없이 로우폴리 면이 고르게(면마다 밝기 ±)
-	var outline2 := PackedVector2Array()
-	for q: Vector3 in outline:
-		outline2.append(Vector2(q.x, q.z))
-	var pts := outline2.duplicate()
-	var spacing: float = maxf(radius * 0.19, 0.6)
-	var tries: int = 0
-	var target: int = int(PI * radius * radius / (spacing * spacing))
-	var inner_count: int = 0
-	while inner_count < target and tries < target * 40:
-		tries += 1
-		var cand := Vector2(rng.randf_range(-radius, radius), rng.randf_range(-radius, radius))
-		if not Geometry2D.is_point_in_polygon(cand * 1.08, outline2):
-			continue
-		var ok: bool = true
-		for e: Vector2 in pts:
-			if e.distance_to(cand) < spacing:
-				ok = false
-				break
-		if ok:
-			pts.append(cand)
-			inner_count += 1
-	var tri: PackedInt32Array = Geometry2D.triangulate_delaunay(pts)
-	for k: int in range(0, tri.size(), 3):
-		var a: Vector2 = pts[tri[k]]
-		var c2: Vector2 = pts[tri[k + 1]]
-		var d2: Vector2 = pts[tri[k + 2]]
-		if not Geometry2D.is_point_in_polygon((a + c2 + d2) / 3.0, outline2):
-			continue
-		b.color = _tone(p.grass(), rng)
-		b.add_triangle_facing(Vector3(a.x, 0.0, a.y), Vector3(c2.x, 0.0, c2.y), Vector3(d2.x, 0.0, d2.y), Vector3.UP)
-	# 옆면: 잔디 테두리 → 흙 띠(살짝 안으로)
-	var lip := _offset_ring(outline, 1.0, -0.3)
-	var soil := _offset_ring(outline, 0.97, -1.4)
-	for i: int in range(n):
-		var j: int = (i + 1) % n
-		var out: Vector3 = (outline[i] + outline[j]) * 0.5
-		b.color = p.grass().darkened(0.08)
-		b.add_quad_facing([outline[i], outline[j], lip[j], lip[i]], out)
-		b.color = _tone(p.dirt(), rng)
-		b.add_quad_facing([lip[i], lip[j], soil[j], soil[i]], out)
-	# 바위 뿌리: 고리 3개로 좁아지다 끝점(역피라미드)
-	var prev: PackedVector3Array = soil
-	var levels: Array[Vector2] = [Vector2(0.78, 0.34), Vector2(0.5, 0.62), Vector2(0.24, 0.86)]
-	for lv: Vector2 in levels:
-		var ring2 := PackedVector3Array()
-		for i: int in range(n):
-			var q: Vector3 = outline[i] * lv.x * rng.randf_range(0.85, 1.1)
-			q.y = -1.4 - depth * lv.y * rng.randf_range(0.9, 1.08)
-			ring2.append(q)
-		for i: int in range(n):
-			var j: int = (i + 1) % n
-			b.color = p.rock() if (i + int(lv.y * 10.0)) % 3 != 0 else p.rock_dark()
-			b.color = _tone(b.color, rng)
-			var mid: Vector3 = (prev[i] + prev[j] + ring2[i] + ring2[j]) * 0.25
-			mid.y = 0.0
-			b.add_quad_facing([prev[i], prev[j], ring2[j], ring2[i]], mid + Vector3(0.0, -0.4 * mid.length(), 0.0))
-		prev = ring2
-	var tip := Vector3(rng.randf_range(-0.1, 0.1) * radius, -1.4 - depth, rng.randf_range(-0.1, 0.1) * radius)
-	for i: int in range(n):
-		var j: int = (i + 1) % n
-		b.color = _tone(p.rock_dark(), rng)
-		b.add_triangle_facing(prev[i], prev[j], tip, Vector3.DOWN + ((prev[i] + prev[j]) * 0.5 - tip).normalized() * 0.3)
+	_island_top(b, p, outline, radius, rng, variant)
+	_island_sides(b, p, outline, radius, depth, rng)
 	return b
 
 
-## 낮은 언덕(윗면 평평 — 걸어 올라갈 수 있는 1 m 단): 밑 반지름 4 · 윗 반지름 2.6
+static func _island_top(b: LowPolyMeshBuilder, p: LowPolyPalette, outline: PackedVector3Array, radius: float, rng: RandomNumberGenerator, variant: int) -> void:
+	var n: int = outline.size()
+	var poly := PackedVector2Array()
+	for q: Vector3 in outline:
+		poly.append(Vector2(q.x, q.z))
+	var pts := PackedVector2Array()
+	var steps: int = 3 if radius > 8.0 else 1                 # 둘레를 잘게 — 가장자리 띠가 고르게
+	for i: int in range(n):
+		for k: int in range(steps):
+			pts.append(poly[i].lerp(poly[(i + 1) % n], float(k) / float(steps)))
+	var cell: float = clampf(radius * 0.16, 0.55, 1.75)
+	var cells: int = int(ceilf(radius / cell))
+	for gx: int in range(-cells, cells + 1):
+		for gz: int in range(-cells, cells + 1):
+			var at := Vector2((float(gx) + 0.5 * float(absi(gz) % 2)) * cell, float(gz) * cell * 0.88)
+			at += Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)) * cell
+			if Geometry2D.is_point_in_polygon(at * (1.0 + 0.55 * cell / radius), poly):
+				pts.append(at)
+	var patch := FastNoiseLite.new()
+	patch.seed = 73 + variant
+	patch.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	patch.frequency = 0.075 if radius > 8.0 else 0.22
+	patch.fractal_octaves = 2
+	var tri: PackedInt32Array = Geometry2D.triangulate_delaunay(pts)
+	for k: int in range(0, tri.size(), 3):
+		var a: Vector2 = pts[tri[k]]
+		var c: Vector2 = pts[tri[k + 1]]
+		var d: Vector2 = pts[tri[k + 2]]
+		var mid: Vector2 = (a + c + d) / 3.0
+		if not Geometry2D.is_point_in_polygon(mid, poly):
+			continue
+		var edge: float = mid.length() / (radius * 0.95)
+		b.color = _tone(ground_color(p, patch.get_noise_2dv(mid), edge), rng, 0.022)
+		b.add_triangle_facing(Vector3(a.x, 0.0, a.y), Vector3(c.x, 0.0, c.y), Vector3(d.x, 0.0, d.y), Vector3.UP)
+
+
+## 땅 색: noise(-1~1)로 짙은 풀 ↔ 밝은 풀, edge(0 가운데 ~ 1 가장자리)로 마른 풀 → 모래빛
+static func ground_color(p: LowPolyPalette, noise: float, edge: float) -> Color:
+	var c: Color = p.grass_deep().lerp(p.grass_sun(), smoothstep(-0.42, 0.42, noise))
+	return c.lerp(p.grass_dry(), smoothstep(0.80, 0.97, edge) * 0.85)
+
+
+static func _island_sides(b: LowPolyMeshBuilder, p: LowPolyPalette, outline: PackedVector3Array, radius: float, depth: float, rng: RandomNumberGenerator) -> void:
+	var n: int = outline.size()
+	var big: float = clampf(radius / 24.0, 0.3, 1.0)
+	# 풀 끝: 바깥으로 살짝 나왔다가 들쭉날쭉 늘어진다
+	var lip := PackedVector3Array()
+	var soil := PackedVector3Array()
+	var clay := PackedVector3Array()
+	var base := PackedVector3Array()
+	for i: int in range(n):
+		var q: Vector3 = outline[i]
+		lip.append(Vector3(q.x * 1.012, -rng.randf_range(0.22, 0.62) * lerpf(0.7, 1.0, big), q.z * 1.012))
+		soil.append(Vector3(q.x * 0.975, -0.35 * big, q.z * 0.975))
+		clay.append(Vector3(q.x * 0.955, -1.15 * lerpf(0.75, 1.0, big), q.z * 0.955))
+		base.append(Vector3(q.x * 0.90, -2.0 * lerpf(0.7, 1.0, big), q.z * 0.90))
+	for i: int in range(n):
+		var j: int = (i + 1) % n
+		var out: Vector3 = (outline[i] + outline[j]) * 0.5
+		var tip: Vector3 = (lip[i] + lip[j]) * 0.5 + Vector3(0.0, rng.randf_range(-0.25, 0.12) * big, 0.0)
+		b.color = _tone(p.grass_deep(), rng)
+		b.add_quad_facing([outline[i], outline[j], lip[j], lip[i]], out)
+		b.add_triangle_facing(lip[i], lip[j], tip, out)
+		b.color = _tone(p.dirt(), rng)
+		b.add_quad_facing([soil[i], soil[j], clay[j], clay[i]], out)
+		b.color = _tone(p.dirt().darkened(0.14), rng)
+		b.add_quad_facing([clay[i], clay[j], base[j], base[i]], out)
+	# 바위 뿌리: 고리 넷으로 좁아지다 끝점 셋(들쭉날쭉한 역피라미드) — 아래로 갈수록 그늘빛
+	var from: int = b.vertex_count()
+	var prev: PackedVector3Array = base
+	var top_y: float = base[0].y
+	var levels: Array[Vector2] = [Vector2(0.80, 0.20), Vector2(0.60, 0.44), Vector2(0.38, 0.68), Vector2(0.17, 0.90)]
+	for lv: Vector2 in levels:
+		var ring := PackedVector3Array()
+		for i: int in range(n):
+			var bulge: float = 1.0 + 0.16 * sin(float(i) * 2.7 + lv.y * 9.0)
+			var q: Vector3 = outline[i] * lv.x * bulge * rng.randf_range(0.88, 1.08)
+			q.y = top_y - depth * lv.y * (1.0 + 0.16 * cos(float(i) * 1.9)) * rng.randf_range(0.92, 1.06)
+			ring.append(q)
+		for i: int in range(n):
+			var j: int = (i + 1) % n
+			var mid: Vector3 = (prev[i] + prev[j] + ring[i] + ring[j]) * 0.25
+			mid.y = 0.0
+			var facing: Vector3 = mid + Vector3(0.0, -0.4 * mid.length(), 0.0)
+			b.color = _tone(p.rock() if (i + int(lv.y * 10.0)) % 3 != 0 else p.rock_dark(), rng, 0.06)
+			b.add_triangle_facing(prev[i], prev[j], ring[i], facing)
+			b.color = _tone(p.rock(), rng, 0.06)
+			b.add_triangle_facing(prev[j], ring[j], ring[i], facing)
+		prev = ring
+	var tip_y: float = top_y - depth * 1.12
+	var point := Vector3(rng.randf_range(-0.05, 0.05) * radius, tip_y, rng.randf_range(-0.05, 0.05) * radius)
+	for i: int in range(n):
+		var j: int = (i + 1) % n
+		b.color = _tone(p.rock_dark(), rng)
+		b.add_triangle_facing(prev[i], prev[j], point, ((prev[i] + prev[j]) * 0.5 - point).normalized() * 0.3 + Vector3.DOWN)
+	b.grade_height(from, tip_y, top_y, SceneLook.root_shade(p), Color.WHITE)
+
+
+## 낮은 언덕(윗면 평평 — 걸어 올라갈 수 있는 1 m 단): 밑 반지름 4 · 윗 반지름 2.6.
+## (D-193) 비탈을 두 띠로 나눠 색이 부드럽게 넘어가고, 윗면은 땅과 같은 풀 얼룩. **걷는 모양은 그대로**(윗면 y = 1, 비탈 기울기 같음)
 static func hill(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuilder:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1303 * 7919 + variant * 104729
 	var b := LowPolyMeshBuilder.new()
-	var n: int = 10
+	var n: int = 16
 	var bottom := PackedVector3Array()
+	var mid := PackedVector3Array()
 	var top := PackedVector3Array()
 	for i: int in range(n):
 		var ang: float = TAU * float(i) / float(n)
-		var k: float = rng.randf_range(0.92, 1.05)
+		var k: float = rng.randf_range(0.93, 1.04)
 		bottom.append(Vector3(cos(ang) * 4.0 * k, 0.0, sin(ang) * 4.0 * k))
+		mid.append(Vector3(cos(ang) * 3.3 * k, 0.5, sin(ang) * 3.3 * k))
 		top.append(Vector3(cos(ang) * 2.6 * k, 1.0, sin(ang) * 2.6 * k))
 	for i: int in range(n):
 		var j: int = (i + 1) % n
-		b.color = _tone(p.grass().darkened(0.05), rng)
-		var out: Vector3 = (bottom[i] + bottom[j]) * 0.5
-		b.add_quad_facing([bottom[i], bottom[j], top[j], top[i]], out + Vector3(0.0, 2.0, 0.0))
-	b.color = p.grass()
-	b.add_fan_facing(top, Vector3.UP)
+		var out: Vector3 = (bottom[i] + bottom[j]) * 0.5 + Vector3(0.0, 2.0, 0.0)
+		b.color = _tone(p.grass_deep().darkened(0.06), rng, 0.03)
+		b.add_triangle_facing(bottom[i], bottom[j], mid[i], out)
+		b.color = _tone(p.grass_deep(), rng, 0.03)
+		b.add_triangle_facing(bottom[j], mid[j], mid[i], out)
+		b.color = _tone(p.grass_deep().lerp(p.grass_sun(), 0.35), rng, 0.03)
+		b.add_quad_facing([mid[i], mid[j], top[j], top[i]], out)
+	for i: int in range(n):
+		b.color = _tone(p.grass_deep().lerp(p.grass_sun(), 0.7), rng, 0.03)
+		b.add_triangle_facing(top[i], top[(i + 1) % n], Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	return b
 
 
@@ -181,6 +228,6 @@ static func _offset_ring(ring: PackedVector3Array, scale_xz: float, y: float) ->
 	return out
 
 
-static func _tone(c: Color, rng: RandomNumberGenerator) -> Color:
-	var t: float = rng.randf_range(-0.05, 0.05)
+static func _tone(c: Color, rng: RandomNumberGenerator, amount: float = 0.05) -> Color:
+	var t: float = rng.randf_range(-amount, amount)
 	return c.lightened(t) if t > 0.0 else c.darkened(-t)

@@ -39,7 +39,7 @@ func _box(mesh: ArrayMesh, colour: Color) -> AABB:
 
 
 func test_mushroom_cap_has_no_white_spots_and_uses_forest_colours() -> void:
-	var mesh: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(&"acc_mushroom_cap")
+	var mesh: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(&"acc_mushroom_cap")
 	assert_object(mesh).is_not_null()
 	assert_int(_count(mesh, LowPolyPalette.WHITE_SOFT)).override_failure_message("white spots are back").is_equal(0)
 	assert_int(_count(mesh, LowPolyForest.MUSHROOM)).override_failure_message("the 0.2.0 pink cap colour is back").is_equal(0)
@@ -71,7 +71,7 @@ func test_mushroom_cap_has_no_white_spots_and_uses_forest_colours() -> void:
 ## (Core 0.2.2 — Queen Q-F2-4) 월드 모자 `core.mesh.hat_mushroom`(W3 완료 보상)도 같은 계열: 흰 점 · 0.2.0 분홍 없음 · 이끼 갓 · 흙 테 · 안개 줄 · 반딧불
 ## 꼭지(맨 위) · 크림 챙은 그대로(앞 요소 — 모자 규칙은 test_npc_accessories_hats_fx가 본다) · 줄은 갓 높이 안
 func test_world_mushroom_hat_has_no_white_spots_and_uses_forest_colours() -> void:
-	var mesh: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(&"hat_mushroom")
+	var mesh: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(&"hat_mushroom")
 	assert_object(mesh).is_not_null()
 	assert_int(_count(mesh, LowPolyPalette.WHITE_SOFT)).override_failure_message("white spots are back on the hat").is_equal(0)
 	assert_int(_count(mesh, LowPolyForest.MUSHROOM)).override_failure_message("the 0.2.0 pink hat colour is back").is_equal(0)

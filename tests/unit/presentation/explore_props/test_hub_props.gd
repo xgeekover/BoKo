@@ -237,6 +237,7 @@ func test_world_palette_colours_the_props() -> void:
 	world.hub_props = [{"marker": "Gate", "asset": "core.mesh.wind_gate", "variant": null, "collide": false}]
 	var scene: Node3D = _scene({"Gate": Vector3.ZERO})
 	var lib: ProceduralAssetLibrary = HubProps.library_for(world)
+	lib.baked = false   # 팔레트 역할 색 그대로(구운 빛 끔 — D-193)
 	assert_str(lib.palette.accent.to_html(false)).is_equal("4df0ff")
 	var r: Dictionary = HubProps.from_key_table(_table, lib).apply_world(world, scene)
 	assert_int(int(r["placed"])).is_equal(1)

@@ -6,33 +6,59 @@ extends RefCounted
 ## variant(int)는 결정적 모양 변화(같은 값 = 같은 메시).
 
 
-## 둥근 나무: 줄기(오각) + 잎 뭉치 2개
+const LEAF_LOW: Color = Color(0.70, 0.76, 0.86)      # 잎 아래쪽에 곱하는 그늘
+const LEAF_HIGH: Color = Color(1.08, 1.05, 0.94)     # 잎 위쪽에 곱하는 볕
+
+
+## 둥근 나무: 밑이 벌어진 줄기(육각) + 곁가지 + 잎 뭉치 4 — 잎은 아래가 짙고 위가 밝다(D-193)
 static func tree_round(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuilder:
 	var rng := _rng(101, variant)
 	var b := LowPolyMeshBuilder.new()
 	var h: float = rng.randf_range(0.9, 1.2)
 	b.color = p.trunk()
-	b.add_cylinder(0.13, 0.09, h, 5, Vector3.ZERO, false, true)
+	b.add_cylinder(0.19, 0.11, 0.22, 6, Vector3.ZERO, false, false)
+	b.add_cylinder(0.11, 0.085, h - 0.1, 6, Vector3(0.0, 0.22, 0.0), false, false)
+	b.transform = Transform3D(Basis(Vector3.BACK, -0.75), Vector3(0.05, h * 0.72, 0.0))
+	b.add_cylinder(0.05, 0.035, 0.42, 4, Vector3.ZERO, false, false)
+	b.transform = Transform3D.IDENTITY
+	var from: int = b.vertex_count()
 	b.color = p.foliage()
-	b.add_blob(Vector3(0.78, 0.72, 0.78), 7, 4, Vector3(0.0, h + 0.55, 0.0), 0.12, rng)
+	b.add_blob(Vector3(0.72, 0.62, 0.72), 8, 5, Vector3(0.0, h + 0.5, 0.0), 0.09, rng)
+	b.add_blob(Vector3(0.44, 0.38, 0.44), 7, 4, Vector3(0.52, h + 0.3, 0.16), 0.1, rng)
+	b.add_blob(Vector3(0.42, 0.36, 0.42), 7, 4, Vector3(-0.5, h + 0.36, -0.12), 0.1, rng)
 	b.color = p.foliage_light()
-	b.add_blob(Vector3(0.45, 0.42, 0.45), 6, 3, Vector3(0.32, h + 1.02, -0.18), 0.1, rng)
+	b.add_blob(Vector3(0.48, 0.42, 0.48), 7, 4, Vector3(0.1, h + 0.98, -0.1), 0.09, rng)
+	b.grade_height(from, h, h + 1.25, LEAF_LOW, LEAF_HIGH)
 	return b
 
 
-## 뾰족 나무: 줄기 + 원뿔 3단
+## 뾰족 나무: 줄기 + 치마 4단(끝이 들쭉날쭉 — 점마다 반지름 · 높이를 번갈아). 단마다 아래가 짙다(D-193)
 static func tree_pine(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuilder:
 	var rng := _rng(202, variant)
 	var b := LowPolyMeshBuilder.new()
 	b.color = p.trunk()
-	b.add_cylinder(0.11, 0.08, 0.5, 5, Vector3.ZERO, false, true)
-	var y: float = 0.38
-	var r: float = rng.randf_range(0.7, 0.82)
-	for i: int in range(3):
-		b.color = p.foliage() if i % 2 == 0 else p.foliage_light()
-		b.add_cylinder(r, 0.0, 0.8, 7, Vector3(0.0, y, 0.0), true, false, rng.randf_range(0.0, 0.6))
-		y += 0.5
-		r *= 0.74
+	b.add_cylinder(0.15, 0.09, 0.5, 6, Vector3.ZERO, false, false)
+	var y: float = 0.36
+	var r: float = rng.randf_range(0.74, 0.84)
+	var needle: Color = p.foliage_pine()
+	for i: int in range(4):
+		var from: int = b.vertex_count()
+		var tall: float = 0.78 - 0.07 * float(i)
+		var ring := PackedVector3Array()
+		var turn: float = rng.randf_range(0.0, 0.8)
+		for k: int in range(12):
+			var ang: float = turn + TAU * float(k) / 12.0
+			var out: float = r * (1.0 if k % 2 == 0 else 0.78)
+			ring.append(Vector3(cos(ang) * out, y + (0.0 if k % 2 == 0 else 0.09), sin(ang) * out))
+		var apex := Vector3(rng.randf_range(-0.03, 0.03), y + tall, rng.randf_range(-0.03, 0.03))
+		b.color = needle.lerp(p.foliage_light(), 0.13 * float(i))
+		for k: int in range(12):
+			var j: int = (k + 1) % 12
+			b.add_triangle_facing(ring[k], ring[j], apex, (ring[k] + ring[j]) * 0.5 + Vector3(0.0, 0.4, 0.0) - Vector3(0.0, y, 0.0))
+			b.add_triangle_facing(ring[k], ring[j], Vector3(0.0, y + 0.12, 0.0), Vector3.DOWN)
+		b.grade_height(from, y, y + tall, LEAF_LOW, LEAF_HIGH)
+		y += 0.45
+		r *= 0.76
 	return b
 
 
@@ -139,16 +165,11 @@ static func house_small(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuild
 	return b
 
 
-## 뭉게구름(바닥 없음 — 하늘 장식·구름 발판 표현의 바탕): 덩어리 4개
+## 뭉게구름(하늘 장식 · 구름 발판 표현의 바탕): 납작한 바닥 + 봉우리 4 + 곁 덩어리 1 (D-193 — LowPolySky)
 static func cloud(p: LowPolyPalette, variant: int = 0) -> LowPolyMeshBuilder:
 	var rng := _rng(909, variant)
 	var b := LowPolyMeshBuilder.new()
-	b.color = p.cloud()
-	b.add_blob(Vector3(0.7, 0.45, 0.55), 6, 3, Vector3(0.0, 0.0, 0.0), 0.08, rng)
-	b.add_blob(Vector3(0.5, 0.38, 0.45), 6, 3, Vector3(0.62, -0.06, 0.08), 0.08, rng)
-	b.add_blob(Vector3(0.48, 0.36, 0.42), 6, 3, Vector3(-0.6, -0.05, -0.05), 0.08, rng)
-	b.color = p.cloud().darkened(0.04)
-	b.add_blob(Vector3(0.42, 0.34, 0.4), 6, 3, Vector3(0.1, 0.24, 0.12), 0.08, rng)
+	LowPolySky.puff_cluster(b, p, Vector3(0.0, -0.18, 0.0), 0.95, rng, 4)
 	return b
 
 

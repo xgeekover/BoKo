@@ -32,14 +32,14 @@ func before_test() -> void:
 	var j := JSON.new()
 	assert_int(j.parse(FileAccess.get_file_as_string(KEYS_FILE))).is_equal(OK)
 	_table = AssetKeyTable.from_dict(j.data).value
-	_factory = RigFactory.from_key_table(_table, ProceduralAssetLibrary.new())
+	_factory = RigFactory.from_key_table(_table, ProceduralAssetLibrary.raw())
 
 
 func test_cosmetic_keys_follow_the_core_020_table() -> void:
 	var j := JSON.new()
 	assert_int(j.parse(FileAccess.get_file_as_string(BUDGETS_FILE))).is_equal(OK)
 	var by_gen: Dictionary = (j.data as Dictionary)["generators"]
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	var keys: Array = ACCESSORIES.keys()
 	keys.append_array(HATS)
 	for key: String in keys:
@@ -57,7 +57,7 @@ func test_cosmetic_keys_follow_the_core_020_table() -> void:
 		var tris: int = LowPolyMeshBuilder.count_triangles(mesh)
 		assert_int(tris).override_failure_message("%s = %d" % [key, tris]).is_between(1, DESIGN_TARGET)
 		# 결정성 · 플랫 셰이딩(모든 표면)
-		var again: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(gen)
+		var again: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(gen)
 		assert_int(again.get_surface_count()).is_equal(mesh.get_surface_count())
 		for s: int in range(mesh.get_surface_count()):
 			var a: Array = mesh.surface_get_arrays(s)
@@ -127,7 +127,7 @@ func test_npc_looks_have_distinct_silhouettes() -> void:
 
 
 func test_sem_head_is_round_not_a_box() -> void:
-	var mesh: ArrayMesh = ProceduralAssetLibrary.new().build_mesh(&"acc_number_screen")
+	var mesh: ArrayMesh = ProceduralAssetLibrary.raw().build_mesh(&"acc_number_screen")
 	var head: AABB = _colour_box(mesh, LowPolyCosmetics.SEM_HEAD)
 	var top_band: float = 0.0
 	var mid_band: float = 0.0
@@ -149,7 +149,7 @@ func test_sem_head_is_round_not_a_box() -> void:
 
 
 func test_world_hats_follow_the_hat_rules_on_boko() -> void:
-	var lib := ProceduralAssetLibrary.new()
+	var lib := ProceduralAssetLibrary.raw()
 	for key: String in HATS:
 		var gen := StringName(key.trim_prefix("core.mesh."))
 		var mesh: ArrayMesh = lib.build_mesh(gen)
@@ -229,7 +229,7 @@ func test_world_effects_resolve_and_stay_within_particle_budgets() -> void:
 	var m := Marker3D.new()
 	m.name = "Vent"
 	scene.add_child(m)
-	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.new()).apply(
+	var r: Dictionary = HubProps.from_key_table(_table, ProceduralAssetLibrary.raw()).apply(
 			[{"marker": "Vent", "asset": "core.fx.bubbles", "variant": null, "collide": false}], scene)
 	assert_array(r["warnings"] as PackedStringArray).is_empty()
 	var fx_node: Node = scene.get_node(^"Vent/HubProp0_fx_bubbles/Fx0")
