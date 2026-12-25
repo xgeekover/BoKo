@@ -7,6 +7,8 @@ extends SceneTree
 ## 월드 상징 소품의 단순 실루엣, GAME_DESIGN §9.8 독자 IP 지시: 둥근 머리·둘레 버섯·돛단 둥근 배). 기본 island.
 ## 회귀: `--module adventure_island`(기본 island)는 P4 W1 그림 4장과 **바이트가 같다**(옛 make_w1_icons.gd와 같은 그리기).
 ##
+## (0.5.0 — D-197) 출시한 네 섬의 world_icon.png · ach_world_complete.png는 이제 3D 명소를 찍은 그림이다(tests/unit/presentation/procedural/preview/bake_world_icons.gd).
+##   이 도구로 다시 그리면 옛 그림으로 덮인다 — 새 섬의 첫 그림과 thumbnail.png에만 쓴다.
 ## 실행: godot --headless --path . --script res://tools/development/content/make_world_icons.gd -- --module <id> [--root res://modules]
 ##         [--motif island|factory|forest|space] [--out <폴더>]
 ##   --out 기본 = 모듈 폴더(그림 경로는 manifest·world.json의 상대 경로 그대로) · 끝에 `WORLD_ICONS RESULT: PASS|FAIL module=<id> files=<n>`

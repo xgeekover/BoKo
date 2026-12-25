@@ -223,6 +223,7 @@ func test_the_mark_and_the_talk_bubble_do_not_overlap() -> void:
 
 # ------------------------------------------------------------------------------------------------ 리본 · 바람개비
 ## 카메라와 보코 몸 세 점 사이를 지나는 리본의 진하기(정점 알파 × 가까이서 사라짐)
+## @test-id BUG-0150
 func test_the_wind_ribbon_never_hides_boko() -> void:
 	for w: String in WORLDS:
 		await _open(w)
