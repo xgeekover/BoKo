@@ -3,7 +3,7 @@ extends Node3D
 ## 퍼즐의 보코(ARCHITECTURE §7.2 ActorView · §9.2 "퍼즐: ActorView(Node3D) → CharacterRig"). P3-C 단계 2.
 ## 리그는 주입받는다(CharacterRig 계약만 — 구현 클래스 이름을 모른다, §9.1 N-A16). 위치·방향은 리그 밖 트윈(루트 모션 금지):
 ## 이 노드 = 칸 윗면 자리, Body(자식) = 방향(yaw), 리그는 Body 아래. turn은 리그가 뛰기·기울기만 하고 90° 회전은 Body를 트윈(§9.1 N-A03).
-## 방향 표시(GAME_DESIGN §3.2 D4·D5, UI_UX_SPEC §4.7): 발밑 0.02 m V자 화살표(월드 accent 색, α 0.7) — 가려져도 보이게 깊이 검사 없이
+## 방향 표시(GAME_DESIGN §3.2 D4·D5, UI_UX_SPEC §4.7): 다음 칸 경계의 화살촉(흰색 + 잉크 테, α 0.9 · 타일 위 0.02 m) — 가려져도 보이게 깊이 검사 없이
 ## 맨 위(no_depth_test + render_priority 높음), Body와 함께 돈다. 회전 순간 원호 화살표 0.3 s(왼쪽 = 반시계, 오른쪽 = 시계). top_down에서도 보인다.
 
 const ARROW_ALPHA: float = 0.9
@@ -98,8 +98,8 @@ func get_body() -> Node3D:
 	return _body
 
 
-## 방향 화살표·회전 궤적을 만든다(색 = 월드 accent)
-func build_markers(library: ProceduralAssetLibrary, accent: Color) -> void:
+## 방향 화살표·회전 궤적을 만든다. 색 = 흰색(테는 piece_arrow의 정점 색) — 월드 accent(_accent)는 모자 · 코인과 겹치는 섬이 있어 쓰지 않는다
+func build_markers(library: ProceduralAssetLibrary, _accent: Color) -> void:
 	for old: MeshInstance3D in [_arrow, _arc]:
 		if old != null and is_instance_valid(old):
 			old.get_parent().remove_child(old)
@@ -114,7 +114,7 @@ func build_markers(library: ProceduralAssetLibrary, accent: Color) -> void:
 	_arrow_material.stencil_compare = BaseMaterial3D.STENCIL_COMPARE_NOT_EQUAL
 	_arrow_material.stencil_reference = BODY_STENCIL
 	_arrow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_arrow_material.albedo_color = Color(accent.lerp(Color.WHITE, 0.22), ARROW_ALPHA)
+	_arrow_material.albedo_color = Color(Color.WHITE, ARROW_ALPHA)
 	_arrow_material.vertex_color_use_as_albedo = true               # (D-193) 짙은 테(piece_arrow의 정점 색) — 밝은 타일 위에서도 읽힌다
 	_arrow_material.vertex_color_is_srgb = true
 	_arrow = MeshInstance3D.new()

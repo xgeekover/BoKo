@@ -4,8 +4,8 @@ extends GdUnitTestSuite
 ## ① 실제 실행(「실행」 클릭): 빈손이면 부탁하는 말 + 그 NPC의 이름 · 얼굴 색, 건네면 "고마워!" — W1 s09 · s11 · W3 s08
 ## ② 언제까지: 1.2 s ÷ 배속 · 한 단계 모드 = 다음 단계까지 · 부탁하는 말로 끝난 실패 = 실패 패널이 있는 동안(처음 자리로 · 다음 실행에서 사라짐)
 ## ③ 자리: NPC가 나오는 스테이지 전부 × Compact · Regular × (ko · en 보통 · 큰 글자, xx 큰 글자) × 보코가 설 수 있는 NPC 옆 칸 × (보통 · 실패 패널 · 한 단계 칩 · 힌트 카드 ·
-##    성공 말풍선): 말이 잘리지 않고 보드 안에 있으며 보코 · 그 NPC · 다른 표시를 덮지 않는다. 실패 패널이 보드를 거의 다 덮은 한 경우(1280×720 · en · 큰 글자 · W3 s08)는
-##    패널을 접으면(「고쳐 볼게」) 돌아온다
+##    성공 말풍선): 말이 잘리지 않고 보드 안에 있으며 보코 · 그 NPC · 다른 표시를 덮지 않는다. 실패 패널 옆에도 언제나 자리가 있다(판이 비킨다 —
+##    BoardRoom. 전에는 1280×720 · en · 큰 글자 · W3 s08에서 패널을 접어야 돌아왔다)
 ## **실물**: 셸 전부 · 실제 모듈 4 · CodingEditorScreen · BoardOverlay · BoardPresenter · 평가 사슬. **대역**: TestServices · (③) RecordingRig.
 
 const P4Shell = preload("res://tests/support/p4_shell.gd")
@@ -30,6 +30,7 @@ func after_test() -> void:
 	if _p != null and sh.services != null:
 		_p.set_speed(1.0)
 	sh.services.localization.set_locale("ko")
+	sh.services.settings.set_value(&"accessibility", &"reduce_motion", false)
 	sh.ui().apply_text_size("normal")
 	var errs: Array[Dictionary] = sh.mem_log.unconsumed_errors()
 	await sh.close()
@@ -197,6 +198,7 @@ func test_the_words_never_cover_anything() -> void:
 	_sh = ShellFixture.new()
 	await _sh.open(self, {"module_sources": [ResModuleSource.new("res://modules")]})
 	assert_bool(_sh.services.localization.register_pseudo_locale().ok).is_true()
+	_sh.services.settings.set_value(&"accessibility", &"reduce_motion", true)      # (D-193 검토) 카드를 비키는 판이 미끄러지지 않고 바로 — 자리는 같고, 재는 때마다 기다리지 않게
 	var problems: Array = []
 	L.register_module_pseudo(_sh, "res://modules", problems)
 	var seen: int = 0
@@ -209,7 +211,7 @@ func test_the_words_never_cover_anything() -> void:
 				await _walk_around(st, npc, problems, no_place if shipped else {})
 	print("NPC_BUBBLE_NO_PLACE %s" % str(no_place))
 	assert_int(int(no_place.get("away from the NPC", 0))).override_failure_message("more words than before stand away from their NPC").is_less_equal(AWAY_MAX)
-	assert_int(int(no_place.get("until folded", 0))).override_failure_message("more scenes than before have no room next to the failure panel").is_less_equal(4)
+	assert_int(int(no_place.get("until folded", 0))).override_failure_message("scenes that have no room next to the failure panel").is_equal(0)      # (D-193 검토) 판이 비켜 준 뒤로는 없다(전에는 en · 큰 글자에서 넷)
 	assert_int(seen).override_failure_message("a new NPC stage — look at it, then change this number").is_equal(3)
 	assert_array(problems).override_failure_message(L.summary(problems)).is_empty()
 

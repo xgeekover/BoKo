@@ -123,7 +123,7 @@ var _chip_armed: bool = false         # (0.2.2 — D-103 ③) 말풍선은 닫�
 var _chip_keep: bool = false          # (0.2.2) 다음 말풍선·이름 고르기 closed는 편집기가 직접 닫은 것(칩 사이 이동·팔레트로) — 대상을 건드리지 않음
 var _start_picked: bool = false       # (0.2.2 — Q-F2-5) 키보드 ↑↓로 🚩 시작 발판을 고름(블록 선택 없음 · 커서 = main 처음)
 var _var_chip_return: String = ""     # (P6-ED) 키보드로 이름 고르기를 연 변수 칩 id — 닫히면 초점을 그 칩으로
-var _fresh: PackedStringArray = PackedStringArray()   # (P6-ED N-ED-07) "NEW" 리본 블록(처음 넣으면 빠짐 — 세션 동안만)
+var _fresh: PackedStringArray = PackedStringArray()   # (P6-ED N-ED-07) "새것" 별을 단 블록(처음 넣으면 빠짐 — 세션 동안만)
 var _welcome_ghosts: Array[Control] = []   # (P6-ED) 팔레트로 날아가는 새 블록 그림
 var _step_info: StepInfo = null      # show_step_info(P3-H) — 꼬리표 자리를 다시 만들기·스크롤 뒤 다시 잡는다
 var _step_badge: PanelContainer = null
@@ -2113,12 +2113,12 @@ func _open_for_part(p: BlockView.Part) -> void:
 
 # ---- (Core 0.2.2 — Queen D-103 ③) 칩 삽입 대상의 수명 ----
 
-# ------------------------------------------------------------------ (P6-ED N-ED-07) 새 블록 맞이: "NEW" 리본 · 팔레트로 날아가기
+# ------------------------------------------------------------------ (P6-ED N-ED-07) 새 블록 맞이: "새것" 별 · 팔레트로 날아가기
 
 const WELCOME_FLY_SEC: float = 0.4
 
-## 새 블록 카드를 닫은 뒤(화면이 부른다): 그 블록 타일에 "NEW" 리본(처음 넣을 때까지) + (움직임 있으면) 카드 블록 자리(from_rects: id → Rect2 전역)에서
-## 타일로 WELCOME_FLY_SEC 동안 날아가는 그림. 움직임 줄이기 = 날지 않음(리본만)
+## 새 블록 카드를 닫은 뒤(화면이 부른다): 그 블록 타일에 "새것" 별(처음 넣을 때까지) + (움직임 있으면) 카드 블록 자리(from_rects: id → Rect2 전역)에서
+## 타일로 WELCOME_FLY_SEC 동안 날아가는 그림. 움직임 줄이기 = 날지 않음(별만)
 func welcome_blocks(block_ids: PackedStringArray, from_rects: Dictionary, reduce_motion: bool) -> void:
 	for id: String in block_ids:
 		if not _fresh.has(id):
@@ -2147,7 +2147,7 @@ func fly_ghosts() -> Array[Control]:
 	return out
 
 
-## "NEW" 리본 블록(시험·진단)
+## "새것" 별을 단 블록(시험·진단)
 func fresh_blocks() -> PackedStringArray:
 	return _fresh.duplicate()
 
@@ -2189,7 +2189,7 @@ func _welcome_land(g: Control) -> void:
 		g.queue_free()
 
 
-## 처음 넣은 블록은 리본을 뗀다(프로그램에 그 블록이 하나라도 있으면)
+## 처음 넣은 블록은 별을 뗀다(프로그램에 그 블록이 하나라도 있으면)
 func _drop_used_fresh() -> void:
 	if _fresh.is_empty() or _program == null:
 		return

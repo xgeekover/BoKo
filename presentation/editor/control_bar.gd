@@ -347,9 +347,22 @@ func get_speed() -> float:
 
 ## 힌트 단계 점(●○○ — 본 단계 = 꽉 찬 점, 모양으로 구분). max 0 = 점 없음
 func set_hint_dots(seen: int, max_level: int) -> void:
+	var room_changed: bool = (max_level > 0) != (_hint_dots.max_level > 0)
 	_hint_dots.seen = seen
 	_hint_dots.max_level = max_level
 	_hint_dots.queue_redraw()
+	if room_changed:                         # 점 자리만큼 힌트 단추의 글 칸이 달라진다
+		_forget_layout()
+	if is_inside_tree():
+		_place_hint_dots()
+		if room_changed:
+			relayout()
+
+
+## 점 = 글 오른쪽의 세로 줄(위부터 1단계 — 글과 겹치지 않게 자리를 따로 둔다: _apply_level의 HintDots.ROOM)
+func _place_hint_dots() -> void:
+	_hint_dots.size = Vector2(HintDots.D, HintDots.length_for(_hint_dots.max_level))
+	_hint_dots.position = Vector2(hint_button.size.x - 8.0 - _hint_dots.size.x, (hint_button.size.y - float(UiTokens.LIP) - _hint_dots.size.y) * 0.5)
 
 
 ## 힌트 버튼 강조(같은 실패 2회 — §6.8): 맥박 + 밝게. 움직임 줄이기면 밝기만
@@ -476,7 +489,7 @@ func relayout() -> void:
 		_place(warnings_button, x, y, warn_w, h)
 		x += warn_w + float(GAP)
 	_place(hint_button, x, y, widths[5], h)
-	_hint_dots.position = Vector2(widths[5] - 10.0 - HintDots.width_for(_hint_dots.max_level), 5.0)   # 오른쪽 위 모서리(글 위 — 겹치지 않게)
+	_place_hint_dots()
 	for b: Button in buttons:
 		if not AutoFit.fit_button(b):
 			_layout_ok = false
@@ -593,16 +606,18 @@ func _apply_level(level: int) -> void:
 	for b: Button in all:
 		b.add_theme_constant_override("icon_max_width", _icon_px() - (8 if b == warnings_button else 0))
 		for st: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
-			if int(lv["margin"]) == 0:
-				b.remove_theme_stylebox_override(st)
-				continue
+			var dots: float = HintDots.ROOM if b == hint_button and _hint_dots.max_level > 0 else 0.0
 			b.remove_theme_stylebox_override(st)
+			if int(lv["margin"]) == 0 and dots == 0.0:
+				continue
 			var box: StyleBox = b.get_theme_stylebox(st)
 			if box == null:
 				continue
 			var tight: StyleBox = box.duplicate() as StyleBox
-			tight.content_margin_left = float(lv["margin"])
-			tight.content_margin_right = float(lv["margin"])
+			if int(lv["margin"]) > 0:
+				tight.content_margin_left = float(lv["margin"])
+				tight.content_margin_right = float(lv["margin"])
+			tight.content_margin_right = tight.get_margin(SIDE_RIGHT) + dots
 			b.add_theme_stylebox_override(st, tight)
 
 
@@ -744,25 +759,27 @@ func _on_speed() -> void:
 	speed_changed.emit(SPEEDS[_speed_index])
 
 
-## 힌트 버튼 안 단계 점 ●●○(본 단계 = 꽉 찬 원, 아직 = 빈 원 — 색이 아니라 모양으로 구분, REQ-UI-801)
+## 힌트 버튼 안 단계 점 ●●○(본 단계 = 꽉 찬 원, 아직 = 빈 원 — 색이 아니라 모양으로 구분, REQ-UI-801). 글 오른쪽에 세로로(D-193 검토 — 위 모서리에 두면
+## 글에 닿고 큰 글자에서는 겹쳤다)
 class HintDots:
 	extends Control
 	const R: float = 4.5
-	const STEP: float = 12.0
+	const D: float = 2.0 * R + 2.0
+	const STEP: float = 13.0
+	const ROOM: float = 14.0             # 단추 안쪽 오른쪽 여백에 더하는 자리
 	var seen: int = 0
 	var max_level: int = 0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		size = Vector2(STEP * 3.0, 2.0 * R + 2.0)
 
-	static func width_for(n: int) -> float:
-		return STEP * float(maxi(n, 0))
+	static func length_for(n: int) -> float:
+		return STEP * float(maxi(n - 1, 0)) + D if n > 0 else 0.0
 
 	func _draw() -> void:
 		var ink: Color = BlockView.pal(self, &"ink")                # (P6-ED CR-AX-4) 색 묶음
 		for i: int in range(max_level):
-			var c := Vector2(R + 1.0 + STEP * float(i), R + 1.0)
+			var c := Vector2(R + 1.0, R + 1.0 + STEP * float(i))
 			if i < seen:
 				draw_circle(c, R, ink)
 			else:

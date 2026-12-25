@@ -3,7 +3,8 @@ extends GdUnitTestSuite
 ## 그 칸이 반짝)를 알려 준다. 고치기 전에는 실패 패널의 글뿐이었다.
 ## ① 실제 실행(「실행」 클릭) — 출시 스테이지가 쓰는 목표 종류 여섯 전부(도착 · 모으기 · 건네기 · 켜기 · 그대로 두기 · 연료 남기기) + 섞인 것: 못 이룬 목표의 칸만 · 못 이룬 목표의 칩만.
 ##    이룬 목표의 칩은 그대로(그림 · 자리). 자리가 없는 목표(연료) = 칩만. 차례 = 패널이 먼저, 그다음 반짝 · 흔들림
-## ② 1280×720에서 그 칸이 패널 뒤면 반짝이지 않고(반쯤 가린 고리 없음) 칩이 알린다 → 패널이 접힐 때(「고쳐 볼게」 · 첫 고치기) **그 칸들만 한 번** 반짝인다. 목표를 남기고 끝나는
+## ② 1280×720 — 패널이 뜨면 판이 비켜(D-193 검토, BoardRoom) 못 이룬 칸이 패널이 열린 채로 반짝인다. 힌트 카드까지 함께 떠서 다 비킬 수 없으면 그 칸은 반짝이지 않고(반쯤 가린 고리
+##    없음) 칩이 알린다 → 패널이 접힐 때(「고쳐 볼게」 · 첫 고치기) **그 칸들만 한 번** 반짝인다. 목표를 남기고 끝나는
 ##    출시 해답 전부(등록 데이터에서 셈)가 두 때 가운데 한 번은 보인다. 힌트 카드 · 처음 자리로 · 다음 실행이 먼저면 없음 ③ 움직임 줄이기 = 흔들지 않고 같은 시간 동안 멈춘 테두리 ④ 1초에 3번 넘게 깜빡이지 않음
 ## ⑤ 다른 실패 · 튜토리얼이 실패를 숨긴 실행 · 반짝이기 전에 「처음 자리로」 = 없음
 ## 기대값은 이 시험이 따로 센다: 못 이룬 목표 = 끝난 보드의 스냅숏과 스테이지 원본에서, 칸 = 그 엔티티 · 깃발의 자리.
@@ -27,6 +28,8 @@ func after_test() -> void:
 	_p.set_speed(1.0)
 	_p.sh.ui().window_size_override = Vector2i.ZERO
 	_p.services().settings.set_value(&"accessibility", &"reduce_motion", false)
+	_p.sh.ui().apply_text_size("normal")
+	_p.services().localization.set_locale("ko")
 	var errs: Array[Dictionary] = _p.sh.mem_log.unconsumed_errors()
 	await _p.close()
 	_p = null
@@ -269,34 +272,68 @@ func _glints_within(ms: int) -> Array:
 
 # ------------------------------------------------------------------ ② · ③ · ④ · ⑤
 
-## ② 1280×720 · W3 s08: 실패 패널이 반디(받을 친구)를 덮는다 → 보드는 반짝이지 않고 칩이 알린다
-func test_a_target_behind_the_panel_is_told_by_the_chip_alone() -> void:
+## ② 1280×720 · W3 s08: 판이 비켜 반디(받을 친구)가 패널 위로 나온다 → 패널이 열린 채로 반짝이고 칩도 흔들린다(전에는 패널이 반디를 덮어 칩만 알렸다)
+func test_a_target_glints_beside_the_open_panel() -> void:
 	await _open(COMPACT)
 	await _enter(&"mystery_forest.s08", _solution(&"mystery_forest.s08", "fail_no_pickup"))
 	var seen: Dictionary = await _run_and_watch()
 	var ov: BoardOverlay = _overlay()
 	assert_str(ov.get_layout_mode()).is_equal("compact")
+	assert_bool(ov.failure_panel.visible).is_true()
 	var npc: Vector2 = ov.marks.cell_point((_missed()[0] as Array)[0]) as Vector2
-	assert_bool(Rect2(ov.failure_panel.position, ov.failure_panel.size).has_point(npc)).override_failure_message("the panel no longer covers the target — pick another stage").is_true()
+	assert_bool(Rect2(ov.failure_panel.position, ov.failure_panel.size).has_point(npc)).override_failure_message("the panel covers the target").is_false()
+	assert_array(_sorted(seen["cells"])).is_equal(_sorted(_missed()[0]))
+	assert_array(seen["hidden"]).is_empty()
+	assert_array(_shaken(seen)).is_equal([0])
+
+
+## ② 1280×720 · en · 큰 글자 · W3 s08 · 힌트 카드도 열려 있다: 둘을 다 비킬 자리가 없어 반디가 가린다 → 보드는 반짝이지 않고 칩이 알린다
+func test_a_target_behind_the_cards_is_told_by_the_chip_alone() -> void:
+	await _open(COMPACT)
+	await _big_words()
+	await _enter(&"mystery_forest.s08", _solution(&"mystery_forest.s08", "fail_no_pickup"))
+	await _click(_p.screen.control_bar.hint_button)
+	var seen: Dictionary = await _run_and_watch()
+	var ov: BoardOverlay = _overlay()
+	assert_str(ov.get_layout_mode()).is_equal("compact")
+	assert_bool(ov.hint_card.visible).is_true()
+	assert_bool(_is_covered((_missed()[0] as Array)[0])).override_failure_message("the cards no longer cover the target — pick another stage").is_true()
 	assert_array(seen["cells"]).is_empty()
 	assert_array(_shaken(seen)).is_equal([0])
+
+
+## 카드와 패널이 가장 높은 꼴(en · 큰 글자) — 둘이 함께 뜨면 판이 비켜도 다 보이지 못한다
+func _big_words() -> void:
+	_p.sh.ui().apply_text_size("large")
+	_p.services().localization.set_locale("en")
+	await _p.sh.frames(2)
+
+
+## 그 칸의 반짝 고리가 카드나 패널에 걸리는가(제품의 판정을 쓰지 않는다)
+func _is_covered(cell: Vector2i) -> bool:
+	var ov: BoardOverlay = _overlay()
+	var r: float = ov.marks.goal_mark_reach(cell)
+	var ring := Rect2((ov.marks.cell_point(cell) as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)
+	return [ov.hint_card, ov.failure_panel].any(func(c: Control) -> bool: return c.visible and ring.intersects(Rect2(c.position, c.size)))
 
 
 ## ② 첫 고치기로 접혀도 한 번 · 다시 펼쳤다 접으면 없음 · "⚠" 말풍선이 바로 뒤따르면 그쪽이 먼저(다음에 접을 때) · 힌트 카드나 처음 자리로가 먼저면 없음
 func test_the_hidden_tiles_glint_once_when_the_panel_folds() -> void:
 	await _open(COMPACT)
-	var s03: StringName = &"adventure_island.s03"
-	var forgot: Dictionary = _solution(s03, "fail_forgot_pickup")
-	var gem := Vector2i(1, 0)
+	await _big_words()
+	var stage: StringName = &"mystery_forest.s08"
+	var empty_hands: Dictionary = _solution(stage, "fail_no_pickup")
+	var friend := Vector2i(4, 2)
 	var ov: BoardOverlay = null
 	for how: String in ["edit", "warning", "hint", "reset"]:
-		await _enter(s03, forgot)
+		await _enter(stage, empty_hands)
+		await _click(_p.screen.control_bar.hint_button)                                     # 카드와 패널이 함께 떠서 반디가 가린다(패널만이면 판이 비켜 가리지 않는다)
 		ov = _overlay()
 		assert_array((await _run_and_watch(1000))["cells"]).is_empty()
 		match how:
 			"edit":
 				assert_bool(_p.session().get_program().apply(EditOp.remove_node(_p.session().get_program().get_main()[0].node_id)).ok).is_true()
-				assert_array(await _glints_within(500)).override_failure_message("the first edit folds the panel but the gem does not glint").is_equal([gem])
+				assert_array(await _glints_within(500)).override_failure_message("the first edit folds the panel but the friend does not glint").is_equal([friend])
 				await _wait_for_the_early_glint_to_end()
 				await _click(ov.failure_chip)                                              # 다시 펼쳤다
 				assert_bool(ov.failure_panel.visible).is_true()
@@ -305,13 +342,13 @@ func test_the_hidden_tiles_glint_once_when_the_panel_folds() -> void:
 			"warning":
 				var bump := FailureExplanation.new()
 				bump.message_key = "core.warn.blocked.wall"
-				bump.mark_cells = [Vector2i(2, 0)]
+				bump.mark_cells = [Vector2i(0, 2)]
 				ov.fold_failure()
 				ov.show_warning(bump)
 				assert_array(await _glints_within(500)).override_failure_message("two marks at once").is_empty()
 				ov.unfold_failure()
 				ov.fold_failure()
-				assert_array(await _glints_within(500)).is_equal([gem])
+				assert_array(await _glints_within(500)).is_equal([friend])
 			"hint":
 				await _click(_p.screen.control_bar.hint_button)
 				assert_bool(ov.hint_card.visible).is_true()

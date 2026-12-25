@@ -44,7 +44,7 @@ const DEVICE_LAMP_OFF: Color = Color("#5D6880")
 const FUEL_BODY: Color = Color("#5CCB8F")
 const FUEL_CAP: Color = Color("#E9F7EE")
 const WATER_COLOR: Color = Color("#4FA8E8")
-const ARROW_EDGE: Color = Color(0.12, 0.13, 0.28, 0.50)      # 재질 α(ActorView.ARROW_ALPHA)에 곱해진다
+const ARROW_EDGE: Color = Color(0.10, 0.12, 0.25, 0.96)      # 재질 α(ActorView.ARROW_ALPHA)에 곱해진다
 const GOAL_FLAG: Color = Color("#FF5F57")
 const ARCH_Y: float = 0.80                        # 문 아치가 시작하는 높이
 
@@ -835,13 +835,13 @@ static func piece_fuel_cell(_p: LowPolyPalette, _variant: int = 0) -> LowPolyMes
 
 # ---------------------------------------------------------------- 보코 방향 표시(GAME_DESIGN §3.2 D4·D5) — 재질은 BoardPresenter가 따로(맨 위)
 
-## 앞 방향 화살표(앞 = −Z): 짙은 테 + 밝은 화살촉 — 재질 색(월드 accent)에 정점 색을 곱한다. 테가 있어 밝은 타일(별항구) 위에서도 또렷하다.
+## 앞 방향 화살표(앞 = −Z): 굵은 잉크 테 + 흰 화살촉 — 노란 모자 · 코인, 네 섬의 타일 색 어디에도 없는 짝이라 또렷하다(D-193 검토 — 전에는 월드 accent라 모험섬에서 모자에 묻혔다).
 ## 자리 = 발밑이 아니라 **다음 칸으로 넘어가는 경계**(D-193): 보코가 등을 보일 때도 모자 위로 보이고, 다음 칸 가운데의 물건은 가리지 않는다
 static func piece_arrow(_p: LowPolyPalette, _variant: int = 0) -> LowPolyMeshBuilder:
 	var b := LowPolyMeshBuilder.new()
 	for layer: int in range(2):
 		b.color = ARROW_EDGE if layer == 0 else Color.WHITE
-		var g: float = 0.028 if layer == 0 else 0.0                                      # 테 두께
+		var g: float = 0.045 if layer == 0 else 0.0                                      # 테 두께
 		var y: float = 0.0 if layer == 0 else 0.003
 		var tip := Vector3(0.0, y, -0.90 - g * 1.5)
 		var notch := Vector3(0.0, y, -0.68 + g)

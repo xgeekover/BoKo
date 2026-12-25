@@ -23,6 +23,8 @@ extends Node3D
 ## (P8-H — UI_UX_SPEC §6.15 "곧 사라짐 = 발판이 엷어지고") 구름 발판의 모습 셋 = 두툼한 구름 하나(있음) · **작은 뭉치 셋으로 갈라진 구름**(지금은 있고 다음
 ##   박자에 없음 — vanish_soon) · 없음(그리지 않음). 엷어짐은 투명 재질이 아니라 **모양**(같은 MeshInstance의 메시만 바꿈 — 정점 수도 같다)이다: 재질 ·
 ##   셰이더 · draw call이 늘지 않고, 색을 못 봐도 갈린다(후보 그림 비교 = PHASE8_NOTES_H 3절). 언제 갈라지는지는 BoardPresenter가 박자로 정한다.
+## (D-193 검토) 접힌 다리 = 다리가 놓일 자리: 점선 테두리 + 비쳐 보이는 널판(BridgeGhost). 전에는 아무것도 그리지 않아 스위치의 연결 표시가 빈 하늘을 가리켰다.
+##   비치고 끊긴 선이라 디딜 수 있는 타일 · 구름 발판과 갈린다. 펼치면 사라진다.
 
 const COLLECTIBLES: Array[StringName] = [&"gem", &"coin", &"key", &"package", &"fuel_cell"]
 const LEVER_OFF_DEG: float = -30.0
@@ -56,6 +58,8 @@ const SCRIPT_PATH: String = "res://presentation/puzzle/entity_view.gd"
 const COIN_SPIN_RAD_S: float = 1.6
 const COIN_SPIN_NODE: String = "Spin"
 
+static var _ghost_mesh: ArrayMesh = null       # 접힌 다리의 자리(모두 한 메시를 쓴다)
+
 ## 움직임 줄이기(BoardPresenter.set_reduce_motion이 넣는다) — (P6-AR) 코인 회전도 멈춘다
 var reduce_motion: bool = false:
 	set = _set_reduce_motion
@@ -80,6 +84,7 @@ var _lamp_ring: MeshInstance3D = null  # (P5-I0 CR-C4-7) 켜짐 빛 고리(장�
 var _ring: MeshInstance3D = null     # 고정 테두리 강조(움직임 줄이기 소개 반짝임 — tween_highlight)
 var _lift: Node3D = null             # (CR-FH-1) 보석의 들어 올리는 몫(결정 + 손 말풍선) — 주우면 이것만 날아간다. 없으면 통째
 var _spin: Node3D = null             # (P6-AR) 코인 원판 돌림 노드(코인만)
+var _ghost: MeshInstance3D = null    # (D-193 검토) 접힌 다리의 자리(다리만)
 var _cloud: MeshInstance3D = null    # (P8-H) 구름 발판 메시(두툼 ↔ 갈라짐을 바꿔 끼운다)
 var _cloud_thick: ArrayMesh = null
 var _cloud_thin: ArrayMesh = null
@@ -127,8 +132,11 @@ func setup(entity: Dictionary, library: ProceduralAssetLibrary, rig_factory: Rig
 			_moving = Node3D.new()
 			_body.add_child(_moving)
 			_mesh(_moving, library, primary)
+			_ghost = make_bridge_ghost()
+			_body.add_child(_ghost)
 			if String(params.get("orientation", "NS")) == "EW":
 				_moving.rotation.y = PI * 0.5
+				_ghost.rotation.y = PI * 0.5
 		&"npc":
 			npc_id = StringName(String(params.get("npc_id", "")))
 			if rig_factory != null:
@@ -203,6 +211,7 @@ func apply_state(new_state: StringName, is_collected: bool) -> void:
 		&"bridge":
 			_moving.scale = Vector3.ONE if state == &"extended" else Vector3(1.0, 1.0, GONE_SCALE)
 			_moving.visible = state == &"extended"
+			_ghost.visible = not _moving.visible
 		&"conveyor":
 			_set_lamp(state != &"off")
 		&"device":
@@ -314,6 +323,7 @@ func tween_state(tw: Tween, delay: float, duration: float, new_state: StringName
 		&"bridge":
 			var ext: bool = new_state == &"extended"
 			tw.tween_callback(_set_visible.bind(_moving, true)).set_delay(delay)
+			tw.tween_callback(_set_visible.bind(_ghost, not ext)).set_delay(delay if ext else delay + duration)
 			tw.tween_property(_moving, "scale", Vector3.ONE if ext else Vector3(1.0, 1.0, GONE_SCALE), duration) \
 					.from(Vector3(1.0, 1.0, GONE_SCALE) if ext else Vector3.ONE).set_delay(delay)
 			if not ext:
@@ -424,6 +434,46 @@ static func make_ring() -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visible = false
 	return mi
+
+
+## (D-193 검토) 접힌 다리의 자리 그림(칸 윗면에 납작하게): 비치는 널판 넷 + 점선 테두리(흰 줄 · 잉크 테 — 낮 하늘 · 밤하늘 어디서나 읽힌다)
+static func make_bridge_ghost() -> MeshInstance3D:
+	if _ghost_mesh == null:
+		var b := LowPolyMeshBuilder.new()
+		b.color = Color(LowPolyPalette.new().wood(), 0.46)
+		for i: int in range(4):
+			_flat_quad(b, Vector2(0.0, -0.375 + 0.25 * float(i)), Vector2(0.78, 0.17), 0.0)
+		for layer: int in range(2):
+			b.color = Color("#1E2A3B", 0.85) if layer == 0 else Color(1.0, 1.0, 1.0, 0.95)
+			var wide: float = 0.10 if layer == 0 else 0.05
+			var more: float = 0.05 if layer == 0 else 0.0
+			for s: float in [-1.0, 1.0]:
+				for k: float in [-0.35, 0.0, 0.35]:
+					_flat_quad(b, Vector2(0.44 * s, k), Vector2(wide, 0.18 + more), 0.002 + 0.002 * float(layer))
+				for k2: float in [-0.22, 0.22]:
+					_flat_quad(b, Vector2(k2, 0.46 * s), Vector2(0.18 + more, wide), 0.002 + 0.002 * float(layer))
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		_ghost_mesh = b.commit(m)
+	var mi := MeshInstance3D.new()
+	mi.name = "BridgeGhost"
+	mi.mesh = _ghost_mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func _flat_quad(b: LowPolyMeshBuilder, at: Vector2, size: Vector2, y: float) -> void:
+	var h: Vector2 = size * 0.5
+	b.add_quad_facing([Vector3(at.x - h.x, y, at.y - h.y), Vector3(at.x + h.x, y, at.y - h.y), Vector3(at.x + h.x, y, at.y + h.y),
+			Vector3(at.x - h.x, y, at.y + h.y)], Vector3.UP)
+
+
+## 접힌 다리의 자리가 보이는가(다리가 아니면 false — 시험·진단)
+func is_bridge_ghost_shown() -> bool:
+	return _ghost != null and _ghost.visible
 
 
 func get_rig() -> CharacterRig:
