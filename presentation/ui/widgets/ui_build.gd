@@ -23,6 +23,8 @@ class ThemedDim:
 class ThemedSky:
 	extends TextureRect
 
+	const CLOUDS: Array = [[0.24, 0.42, Color("#DCF1FF")], [0.19, 0.48, Color("#F2FAFF")]]   # [반지름(높이 비율), 아래로 내림(반지름 비율), 색(불투명 — 겹친 자리가 얼룩지지 않게)]
+
 	var _gradient: Gradient = null
 
 	func _init() -> void:
@@ -42,6 +44,19 @@ class ThemedSky:
 			if has_theme_color(&"sky_top", UiTokens.PALETTE_TYPE):
 				_gradient.set_color(0, get_theme_color(&"sky_top", UiTokens.PALETTE_TYPE))
 				_gradient.set_color(1, get_theme_color(&"sky_bottom", UiTokens.PALETTE_TYPE))
+				queue_redraw()
+
+	## (그림 다듬기) 아래쪽의 옅은 구름 두 겹 — 빈 하늘색 판이 아니라 구름 위 화면으로. 고대비 = 없음(흰 하늘에 흰 구름이라 그리지 않는다)
+	func _draw() -> void:
+		if _gradient.get_color(0) == _gradient.get_color(1):
+			return
+		for layer: int in range(CLOUDS.size()):
+			var r: float = size.y * float(CLOUDS[layer][0])
+			draw_rect(Rect2(0.0, size.y - r * 0.2, size.x, r * 0.2), CLOUDS[layer][2])          # 구름 사이 틈으로 뒤 하늘이 비치지 않게
+			var n: int = ceili(size.x / (r * 1.25)) + 2
+			for i: int in range(n):
+				var grow: float = 0.72 + 0.28 * absf(sin(float(i) * 2.1 + float(layer) * 1.3))
+				draw_circle(Vector2(r * 1.25 * (float(i) - 0.4 * float(layer)), size.y + r * float(CLOUDS[layer][1])), r * grow, CLOUDS[layer][2], true, -1.0, true)
 
 	## 지금 위·아래 색(시험·진단)
 	func colors() -> Array[Color]:

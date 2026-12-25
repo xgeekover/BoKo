@@ -94,6 +94,7 @@ var _controller: ExecutionController = null
 var _debugger: ExecutionDebugger = null
 var _layout: Dictionary = {}
 var _background: ColorRect = null
+var _bands: Bands = null
 var _reduce_motion: bool = false
 var _state: ExecutionController.State = ExecutionController.State.IDLE
 var _stepping_busy: bool = false
@@ -174,6 +175,7 @@ func _notification(what: int) -> void:
 		if is_inside_tree():
 			apply_layout()
 	if (what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_ENTER_TREE) and _background != null:
+		_bands.queue_redraw()
 		_background.color = BlockView.pal(self, &"sky_bottom")     # (P6-ED 1b CR-AX-4) 바탕 = 색 묶음(고대비 = 흰색 — 오버레이 모서리와 같은 색)
 
 
@@ -225,6 +227,8 @@ func apply_layout() -> void:
 	var mode: String = _layout["mode"]
 	_background.position = Vector2.ZERO
 	_background.size = size
+	_bands.size = size
+	_bands.queue_redraw()
 	top_bar.position = Vector2.ZERO
 	top_bar.apply_layout(mode, size.x)
 	var bar_rect: Rect2 = _layout["control_bar"]
@@ -346,6 +350,28 @@ func _in_step_mode() -> bool:
 
 # ------------------------------------------------------------------ 내부: 조립
 
+## (그림 다듬기 — D-193) 위 막대 · 제어 바 바탕 띠: 위 = 따뜻한 종이, 아래 = 한 단계 진한 하늘 — 단추가 놓인 자리가 가운데 작업 칸과 갈린다.
+## 가운데 바탕(sky.bottom)은 그대로 둔다(보드 액자 모서리 색과 같아야 한다). 고대비 = 흰 띠 + 검정 줄
+class Bands:
+	extends Control
+	var screen: CodingEditorScreen = null
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if screen == null or screen._layout.is_empty():
+			return
+		var hc: bool = BlockView.is_high_contrast(self)
+		var px: float = float(UiTokens.HC_BORDER) if hc else 2.0
+		var top: Rect2 = screen._layout["top_bar"]
+		var bar: Rect2 = screen._layout["control_bar"]
+		draw_rect(top, BlockView.pal(self, &"paper_warm"))
+		draw_rect(Rect2(0.0, top.end.y - px, top.size.x, px), BlockView.pal(self, &"border"))
+		draw_rect(bar, UiTokens.HC_PAPER if hc else UiTokens.BAR_BG)
+		draw_rect(Rect2(0.0, bar.position.y, bar.size.x, px), BlockView.pal(self, &"border"))
+
+
 func _build() -> void:
 	if top_bar != null:
 		return
@@ -356,6 +382,10 @@ func _build() -> void:
 	_background.color = UiTokens.SKY_BOTTOM
 	_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_background)
+	_bands = Bands.new()
+	_bands.name = "Bands"
+	_bands.screen = self
+	add_child(_bands)
 	board_frame = BoardFrame.new()
 	add_child(board_frame)
 	editor = _make_editor()

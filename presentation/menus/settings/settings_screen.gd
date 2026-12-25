@@ -31,7 +31,7 @@ extends Control
 
 const TAB_SIZE_REGULAR := Vector2(280.0, 80.0)
 const TAB_SIZE_COMPACT := Vector2(240.0, 64.0)
-const CARD_SIZE := Vector2(400.0, 160.0)
+const CARD_SIZE := Vector2(372.0, 128.0)   # (그림 다듬기) 두 언어 카드가 나란히(Compact 카드 안 폭)
 const SLIDER_WIDTH: float = 480.0
 ## 게임 탭 실행 속도 슬라이더(소리 슬라이더의 3/4)
 const SPEED_SLIDER_WIDTH: float = SLIDER_WIDTH * 0.75

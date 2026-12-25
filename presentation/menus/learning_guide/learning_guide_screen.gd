@@ -29,6 +29,7 @@ const WATCH_SIZE := Vector2(160.0, 64.0)
 const STEP_SIZE := Vector2(200.0, 64.0)
 const BLOCK_SCALE: float = 1.5                   # WF-13 실물 블록 1.5배(NewBlockCard와 같다)
 const EXAMPLE_SCALE: float = 1.0
+const RECORD_COLUMNS: Dictionary = {false: 3, true: 2}     # 일지 스테이지 기록 한 줄 칸 수(Compact = true)
 const MARK_PX: float = 40.0
 const STAMP_PX: float = 32.0
 const ICON_PX: int = 40
@@ -137,6 +138,55 @@ class PageScroll:
 			accept_event()
 
 
+## (그림 다듬기 — D-193) 블록 상세 열: 위에서 아래로 쌓되, 자리가 넓으면 보코 그림(side)을 오른쪽 위에 세우고 글은 그 왼쪽부터 채운다(전에는 작은 그림이 맨 아래 혼자
+## 있고 오른쪽이 비었다). 좁으면(큰 글자 · 작은 화면) 전처럼 차례대로. 줄바꿈 글의 높이는 폭을 받은 뒤 정해져 엔진이 다시 부른다(VBoxContainer와 같은 길)
+class DetailColumn:
+	extends Container
+	const TEXT_MIN: float = 380.0
+	var side: Control = null
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			_arrange(size.x, true)
+		elif what == NOTIFICATION_RESIZED:
+			update_minimum_size()
+
+	func _get_minimum_size() -> Vector2:
+		var w: float = 0.0
+		for c: Node in get_children():
+			var k := c as Control
+			if k != null and k.visible:
+				w = maxf(w, k.get_combined_minimum_size().x)
+		return Vector2(w, _arrange(maxf(size.x, w), false))
+
+	## 자리를 정하고(place) 전체 높이를 돌려준다
+	func _arrange(w: float, place: bool) -> float:
+		var art: Vector2 = side.get_combined_minimum_size() if side != null and side.visible else Vector2.ZERO
+		var beside: bool = art.x > 0.0 and w - art.x - float(UiTokens.GAP_L) >= TEXT_MIN
+		var y: float = 0.0
+		for c: Node in get_children():
+			var k := c as Control
+			if k == null or not k.visible or (beside and k == side):
+				continue
+			var need: Vector2 = k.get_combined_minimum_size()
+			var room: float = w
+			if beside and y < art.y + float(UiTokens.GAP_M):
+				if need.x > w - art.x - float(UiTokens.GAP_L):
+					y = art.y + float(UiTokens.GAP_M)              # 그림 옆에 안 들어가는 넓은 블록 = 그림 아래부터
+				else:
+					room = w - art.x - float(UiTokens.GAP_L)
+			if place:
+				var fill: bool = k.size_flags_horizontal & Control.SIZE_FILL != 0
+				fit_child_in_rect(k, Rect2(0.0, y, room if fill else need.x, need.y))
+			y += need.y + float(UiTokens.GAP_M)
+		y -= float(UiTokens.GAP_M)
+		if beside:
+			if place:
+				fit_child_in_rect(side, Rect2(w - art.x, 0.0, art.x, art.y))
+			y = maxf(y, art.y)
+		return maxf(0.0, y)
+
+
 ## ○(아직) — 테마 글자색 고리(고대비에서도 테마 색을 따른다)
 class Ring:
 	extends Control
@@ -168,7 +218,8 @@ var _lists: Array[ScrollContainer] = []  # 목록 열(블록·튜토리얼) — 
 var _cards: Array[Button] = []           # 목록 카드(블록·튜토리얼) — Compact 높이
 var _block_buttons: Dictionary = {}      # block_id → Button
 var _selected_block: StringName = &""
-var _detail: VBoxContainer = null
+var _detail: DetailColumn = null
+var _records: Array[GridContainer] = []  # 일지의 스테이지 기록 칸(배치마다 열 수)
 var _art: NewBlockArt = null
 var _story_buttons: Array[Button] = []
 var _tutorial_buttons: Dictionary = {}   # CONTROLS_ID 또는 stage_id → Button
@@ -204,7 +255,7 @@ func setup(services: AppServices, args: Dictionary) -> void:
 	UiBuild.set_icon(_back, "back", ICON_PX)
 	_back.pressed.connect(_on_back)
 	header.add_child(_back)
-	header.add_child(_icon("guide", 48.0))
+	header.add_child(RoundBadge.with_icon(_texture("guide"), 56.0, &"sunny", &"line_yellow", 0.66))
 	var title: Label = UiBuild.label("core.ui.guide.title", &"TitleLabel")
 	title.name = "Title"
 	header.add_child(title)
@@ -352,6 +403,8 @@ func _apply_layout(mode: UIManager.LayoutMode) -> void:
 		s.custom_minimum_size.x = w + float(UiTokens.GAP_M)      # 세로 막대 자리
 	for c: Button in _cards:
 		c.custom_minimum_size = Vector2(w, CARD_H_COMPACT if compact else CARD_H_REGULAR)
+	for g: GridContainer in _records:
+		g.columns = RECORD_COLUMNS[compact]
 
 
 # ------------------------------------------------------------------------------------------------ 🧩 블록 사전
@@ -389,10 +442,14 @@ func _build_blocks() -> Control:
 	detail_scroll.name = "BlockDetail"
 	detail_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(detail_scroll)
-	_detail = UiBuild.vbox(UiTokens.GAP_M)
+	var detail_card := PanelContainer.new()
+	detail_card.theme_type_variation = &"SlimPanel"
+	detail_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_scroll.add_child(detail_card)
+	_detail = DetailColumn.new()
 	_detail.name = "Detail"
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_scroll.add_child(_detail)
+	detail_card.add_child(_detail)
 	if first != &"":
 		_select_block(first)
 	return row
@@ -408,6 +465,7 @@ func _select_block(block_id: StringName) -> void:
 		_detail.remove_child(c)
 		c.queue_free()
 	_art = null
+	_detail.side = null
 	var def: BlockDefinition = _services.blocks.get_block(block_id)
 	if def == null:
 		return
@@ -434,6 +492,7 @@ func _select_block(block_id: StringName) -> void:
 	_art.set_reduce_motion(_reduce_motion())
 	_art.setup(def.block_id, def.category)
 	_art.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_detail.side = _art
 	_detail.add_child(_art)
 	var known: PackedStringArray = LearningGuideModel.categories(_services)
 	var ideas := HFlowContainer.new()
@@ -452,7 +511,9 @@ func _select_block(block_id: StringName) -> void:
 		_detail.add_child(ideas)
 	else:
 		ideas.free()
-	_detail.add_child(SpeakButton.create(_services, speak_sources))
+	var speak: SpeakButton = SpeakButton.create(_services, speak_sources)
+	speak.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_detail.add_child(speak)
 
 
 ## 실물 블록 그림(BlockView — 입력 없음, NewBlockCard와 같은 길). 그림 안 조각은 누를 수 없게(초점·마우스 끔)
@@ -468,7 +529,9 @@ func _block_picture(node_name: String, node: ProgramNode, scale_k: float) -> Con
 	holder.name = node_name
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(v)
-	holder.custom_minimum_size = v.get_combined_minimum_size() * scale_k
+	var fit := func() -> void: holder.custom_minimum_size = v.get_combined_minimum_size() * scale_k   # 글꼴 · 언어가 닿으면 블록이 넓어진다
+	fit.call()
+	v.minimum_size_changed.connect(fit)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	return holder
 
@@ -489,11 +552,12 @@ func _build_learned() -> Control:
 	if worlds.is_empty():
 		v.add_child(_line("LearnedNone", "core.ui.status.guide_learned_none"))
 	for w: Dictionary in worlds:
+		var box: VBoxContainer = _box_in(v)
 		var head: Label = UiBuild.label(String(w["name_key"]), &"HeadingLabel")
 		head.name = node_name_for("World_", String(w["world_id"]))
-		v.add_child(head)
+		box.add_child(head)
 		for o: Dictionary in (w["objectives"] as Array[Dictionary]):
-			v.add_child(_objective_row(o))
+			box.add_child(_objective_row(o))
 	if LearningGuideModel.unreached_world_count(_services) > 0:
 		v.add_child(_line("MoreIslands", "core.ui.status.guide_more_islands"))
 	var met: PackedStringArray = LearningGuideModel.met_categories(_services)
@@ -502,7 +566,7 @@ func _build_learned() -> Control:
 		for c: String in met:
 			var card := PanelContainer.new()
 			card.name = "Idea_" + c
-			card.theme_type_variation = &"CardPanel"
+			card.theme_type_variation = &"SlimPanel"
 			var cv: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 			card.add_child(cv)
 			cv.add_child(UiBuild.label("core.learn.%s.title" % c, &"HeadingLabel"))
@@ -546,7 +610,8 @@ func _objective_row(o: Dictionary) -> Control:
 # ------------------------------------------------------------------------------------------------ 📒 탐험 일지
 func _build_journal() -> Control:
 	var row: HBoxContainer = UiBuild.hbox(0)
-	var v: VBoxContainer = _page_column(row, "Journal")
+	var page: VBoxContainer = _page_column(row, "Journal")
+	var v: VBoxContainer = _box_in(page)
 	var head: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	head.name = "StoriesHead"
 	head.add_child(_icon("story", MARK_PX))
@@ -579,6 +644,7 @@ func _build_journal() -> Control:
 		v.add_child(line)
 	if not hint.is_empty():
 		v.add_child(_line("StoryHint", hint))
+	v = _box_in(page)
 	v.add_child(_section_title("RecordsTitle", "core.ui.guide.records.title", &"HeadingLabel"))
 	var worlds: Array[Dictionary] = LearningGuideModel.journal_worlds(_services)
 	if worlds.is_empty():
@@ -587,31 +653,40 @@ func _build_journal() -> Control:
 		var wl: Label = UiBuild.label(String(jw["name_key"]), &"BodyLabel")
 		wl.name = node_name_for("JournalWorld_", String(jw["world_id"]))
 		v.add_child(wl)
+		var grid := GridContainer.new()
+		grid.name = node_name_for("Records_", String(jw["world_id"]))
+		grid.add_theme_constant_override("h_separation", UiTokens.GAP_M)
+		grid.add_theme_constant_override("v_separation", UiTokens.GAP_M)
+		grid.columns = RECORD_COLUMNS[_layout == UIManager.LayoutMode.COMPACT]
+		v.add_child(grid)
+		_records.append(grid)
 		for st: Dictionary in (jw["stages"] as Array[Dictionary]):
-			v.add_child(_stage_record(st))
+			grid.add_child(_stage_record(st))
 	return row
 
 
 func _stage_record(st: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.name = node_name_for("Stage_", String(st["stage_id"]))
-	card.theme_type_variation = &"CardPanel"
+	card.theme_type_variation = &"InsetPanel"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var cv: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	card.add_child(cv)
-	var t: Label = UiBuild.label(String(st["title_key"]), &"BodyLabel")
+	var t: Label = UiBuild.wrap_label(String(st["title_key"]), &"ChipLabel")
 	t.name = "StageTitle"
 	cv.add_child(t)
 	var stamps: PackedStringArray = st["stamps"]
-	var flow := HFlowContainer.new()
+	var flow: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	flow.name = "Stamps"
-	flow.add_theme_constant_override("h_separation", UiTokens.GAP_L)
-	flow.add_theme_constant_override("v_separation", UiTokens.GAP_S)
 	cv.add_child(flow)
 	for s: String in stamps:
 		var one: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 		one.name = "Stamp_" + s
 		one.add_child(_icon(String(STAMP_ICONS.get(s, "star")), STAMP_PX))
-		one.add_child(UiBuild.label(String(STAMP_KEYS.get(s, "")), &"CaptionLabel"))
+		var word: Label = UiBuild.wrap_label(String(STAMP_KEYS.get(s, "")), &"CaptionLabel")
+		word.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.add_child(word)
 		flow.add_child(one)
 	if stamps.is_empty():
 		var done: Label = UiBuild.label("core.ui.status.guide_stage_done", &"CaptionLabel")
@@ -647,7 +722,7 @@ func _build_parents() -> Control:
 	for c: String in LearningGuideModel.categories(_services):
 		var card := PanelContainer.new()
 		card.name = "Concept_" + c
-		card.theme_type_variation = &"CardPanel"
+		card.theme_type_variation = &"SlimPanel"
 		var cv: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 		card.add_child(cv)
 		cv.add_child(UiBuild.label("core.learn.%s.title" % c, &"HeadingLabel"))
@@ -697,12 +772,19 @@ func _build_tutorial() -> Control:
 		list.add_child(_line("TutorialLocked", "core.ui.status.guide_tutorial_locked"))
 	var card := PanelContainer.new()
 	card.name = "Replay"
-	card.theme_type_variation = &"CardPanel"
+	card.theme_type_variation = &"SlimPanel"
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(card)
+	var beside: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	card.add_child(beside)
+	var face: RoundBadge = RoundBadge.with_icon(_texture("tip"), 96.0, &"sunny", &"line_yellow", 0.62)
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	beside.add_child(face)
 	var cv: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
-	card.add_child(cv)
+	cv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cv.alignment = BoxContainer.ALIGNMENT_CENTER
+	beside.add_child(cv)
 	_replay_title = UiBuild.label("", &"HeadingLabel")
 	_replay_title.name = "ReplayTitle"
 	cv.add_child(_replay_title)
@@ -804,6 +886,16 @@ func _page_column(row: HBoxContainer, node_name: String) -> VBoxContainer:
 	return v
 
 
+## 쪽 안의 카드 하나(묶음 — 하늘 바탕 위에 글을 그대로 두지 않는다)
+func _box_in(page: VBoxContainer) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"SlimPanel"
+	page.add_child(card)
+	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
+	card.add_child(box)
+	return box
+
+
 func _section_title(node_name: String, key: String, variation: StringName = &"CaptionLabel") -> Label:
 	var l: Label = UiBuild.label(key, variation)
 	l.name = node_name
@@ -816,11 +908,14 @@ func _line(node_name: String, key: String) -> Label:
 	return l
 
 
+static func _texture(icon_name: String) -> Texture2D:
+	var path: String = UiBuild.UI_ICON_DIR + icon_name + ".svg"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
 func _icon(icon_name: String, px: float) -> TextureRect:
 	var r := TextureRect.new()
-	var path: String = UiBuild.UI_ICON_DIR + icon_name + ".svg"
-	if ResourceLoader.exists(path):
-		r.texture = load(path) as Texture2D
+	r.texture = _texture(icon_name)
 	r.custom_minimum_size = Vector2(px, px)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

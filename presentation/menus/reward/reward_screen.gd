@@ -44,8 +44,9 @@ const MASH_MAX_SEC: float = 1.5             # (BUG-0136) 이어 누름을 먹는
 const SAME_SPOT_PX: float = 48.0           # (BUG-0127) 이어 누르는 손으로 보는 거리 — 누를 곳(64)보다 작게
 const KEY_SPOT := Vector2(-9999.0, -9999.0)  # Enter · Space의 "자리"(마우스 자리와 겹치지 않게)
 const MODAL_W: Dictionary = {"regular": 1200.0, "compact": 1040.0}
-const STAR_PX: Dictionary = {"regular": 120.0, "compact": 72.0}
-const CARD_SIZE: Dictionary = {"regular": Vector2(260.0, 120.0), "compact": Vector2(220.0, 96.0)}
+const STAR_PX: Dictionary = {"regular": 128.0, "compact": 84.0}
+const STAR_MID: float = 1.25                 # 가운데 별은 더 크다
+const CARD_SIZE: Dictionary = {"regular": Vector2(260.0, 104.0), "compact": Vector2(200.0, 80.0)}
 const UNLOCK_CARDS: Dictionary = {"regular": 3, "compact": 2}   # 넘치는 것은 마지막 카드에 "+n"(한 줄에 카드 4~5장 — Compact 높이 안에)
 const BUTTON_H: float = 88.0
 const BUTTON_W: float = 240.0
@@ -67,6 +68,34 @@ const BUTTONS: Dictionary = {
 	&"mission_end": ["MissionEnd", "core.ui.reward.to_island", "island.svg"],
 	&"new_world": ["NewWorld", "core.ui.reward.new_world", "map.svg"],
 }
+
+
+## (그림 다듬기 — D-193) 별 무대: 별 세 칸 뒤에 햇살(가운데 별에서 칸 끝까지 퍼지는 옅은 빛줄기 + 둥근 빛)과 옅은 노란 바닥을 그린다. 고대비 = 흰 바탕 + 검정 테두리만
+class StarStage:
+	extends PanelContainer
+	const RAYS: int = 14
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_THEME_CHANGED or what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		if get_theme_constant(&"high_contrast", UiTokens.PALETTE_TYPE) == 1:
+			return
+		var c := Vector2(size.x * 0.5, size.y * 0.42)
+		var glow: Color = get_theme_color(&"glow_star", UiTokens.PALETTE_TYPE)
+		for i: int in range(RAYS):
+			var a: float = TAU * (float(i) + 0.5) / float(RAYS)
+			var w: float = TAU / float(RAYS) * 0.25
+			draw_colored_polygon(PackedVector2Array([c, _edge(c, a - w), _edge(c, a + w)]), Color(glow, 0.42))
+		draw_circle(c, size.y * 0.40, Color(glow, 0.45), true, -1.0, true)
+
+	## 가운데에서 그 방향으로 칸 안쪽 끝까지(테두리 밖으로 나가지 않게)
+	func _edge(c: Vector2, a: float) -> Vector2:
+		var d := Vector2(cos(a), sin(a))
+		var room := Vector2(size.x - 6.0 - c.x if d.x > 0.0 else c.x - 6.0, size.y - 6.0 - c.y if d.y > 0.0 else c.y - 6.0)
+		return c + d * minf(room.x / maxf(0.001, absf(d.x)), room.y / maxf(0.001, absf(d.y)))
+
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -205,6 +234,7 @@ func _clamp_body() -> void:
 	var avail: float = view.y - 2.0 * UiTokens.GAP_L - buttons_h - 2.0 * float(UiTokens.GAP_L)
 	var full: float = content.get_combined_minimum_size().y
 	_body.custom_minimum_size.y = maxf(0.0, full if full <= avail else _cut_above_pressable(content, avail))
+	_body.clip_contents = full > avail                      # 다 보이면 자르지 않는다 — 카드 그림자가 끝에서 끊기지 않게
 
 
 ## (Core 0.3.2 BUG-0092) 몸통이 넘칠 때 아래 끝(한도 h)이 누를 것이 든 줄(🎬 다시 보기 등)을 가로지르면 그 줄 위에서 끊는다 — 단추가 몇 px만
@@ -308,19 +338,30 @@ func _build() -> void:
 	_body.add_child(col)
 	col.minimum_size_changed.connect(_clamp_body, CONNECT_DEFERRED)   # (Core 0.3.2 BUG-0092) 언어 · 글자 크기 · 줄바꿈으로 몸통 길이가 바뀌면 다시
 	col.add_child(_title_row())
-	col.add_child(_stars_row(float(STAR_PX[mode]), card.custom_minimum_size.x - 2.0 * UiTokens.GAP_XL))   # ModalPanel 좌우 여백 = GAP_XL
+	col.add_child(_stars_row(float(STAR_PX[mode]), card.custom_minimum_size.x - 2.0 * UiTokens.GAP_XL - 2.0 * UiTokens.GAP_M))   # ModalPanel 좌우 여백 = GAP_XL
+	# 어떻게 풀었나: 블록 · 걸음 비교 + 🎬 다시 보기를 한 줄에(넘치면 다음 줄)
+	var how := HFlowContainer.new()
+	how.name = "How"
+	how.alignment = FlowContainer.ALIGNMENT_CENTER
+	how.add_theme_constant_override(&"h_separation", UiTokens.GAP_L)
+	how.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
 	var stats: Control = _stats_line()
 	if stats != null:
-		col.add_child(stats)
+		stats.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		how.add_child(stats)
+	var replay: Control = _replay_row()
+	if replay != null:
+		how.add_child(replay)
+	if how.get_child_count() > 0:
+		col.add_child(how)
+	else:
+		how.free()
 	for line: Control in _note_lines():
 		col.add_child(line)
 	col.add_child(_cards_row())
 	var tr_line: Control = _try_line()
 	if tr_line != null:
 		col.add_child(tr_line)
-	var replay: Control = _replay_row()
-	if replay != null:
-		col.add_child(replay)
 	box.add_child(_buttons_row())
 	add_child(UiBuild.centered(card))
 
@@ -337,12 +378,13 @@ func _title_row() -> Control:
 	row.alignment = FlowContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
 	row.add_theme_constant_override(&"v_separation", UiTokens.GAP_S)
-	var t: Label = UiBuild.label("core.ui.reward.title", &"TitleLabel")
+	var t: Label = UiBuild.label("core.ui.reward.title", &"DisplayLabel" if not _compact else &"TitleLabel")
 	t.name = "Title"
 	row.add_child(t)
 	if _stage != null and not _stage.title_key.is_empty():
-		var st: Label = UiBuild.label(_stage.title_key, &"HeadingLabel")
+		var st: Label = UiBuild.label(_stage.title_key, &"HeadingLabel" if not _compact else &"MessageLabel")
 		st.name = "StageTitle"
+		st.size_flags_vertical = Control.SIZE_SHRINK_END
 		row.add_child(st)
 	var level: Control = _level_line()
 	if level != null:
@@ -353,26 +395,30 @@ func _title_row() -> Control:
 ## 별 3칸 + 칸마다 기준 문장(채워진 별 = 칠한 별 모양, 빈 별 = 테두리만 — 색만으로 가르지 않는다).
 ## (P4-I2 결함 D4) 기준 문장은 칸 폭(카드 안 폭 − 칸 사이 2개 ÷ 3)에서 줄바꿈 — 큰 글자·긴 번역에서도 별 줄이 카드(화면)보다 넓어지지 않는다
 func _stars_row(px: float, inner_w: float) -> Control:
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_XL)
-	var col_w: float = floorf(maxf(px, (inner_w - 2.0 * float(UiTokens.GAP_XL)) / 3.0))
+	var stage := StarStage.new()
+	stage.name = "StarStage"
+	stage.theme_type_variation = &"SunnyPanel"
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_L)
+	var col_w: float = floorf(maxf(px, (inner_w - 2.0 * float(UiTokens.GAP_L)) / 3.0))
 	row.name = "Stars"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stage.add_child(row)
 	var criteria: Array[Dictionary] = star_criteria(_stage)
 	var keys: Array = []
 	for i: int in range(3):
 		var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 		col.name = "Star%d" % (i + 1)
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		var tex := TextureRect.new()
 		tex.name = "Icon"
-		tex.custom_minimum_size = Vector2(px, px)
+		var side: float = roundf(px * (STAR_MID if i == 1 else 1.0))
+		tex.custom_minimum_size = Vector2(side, roundf(px * STAR_MID))      # 칸 높이는 셋이 같고 그림은 칸 가운데(가운데 별만 크다)
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tex.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		col.add_child(tex)
 		_stars.append(tex)
 		var c: Dictionary = criteria[i]
-		var lab: LocText = UiBuild.loc_text(String(c["key"]), c["args"] as Dictionary, &"CaptionLabel")
+		var lab: LocText = UiBuild.loc_text(String(c["key"]), c["args"] as Dictionary, &"CaptionLabel" if i >= _star_count() else &"BodyLabel")
 		lab.name = "Criterion"
 		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -383,7 +429,7 @@ func _stars_row(px: float, inner_w: float) -> Control:
 		_set_star(i, false)
 	_shown["stars"] = _star_count()
 	_shown["star_keys"] = keys
-	return row
+	return stage
 
 
 ## 별 기준 문장(§6.12): [{key, args}] × 3. ★★ 블록 수는 StarRater.rate로 잰다(같은 공식 — UI가 다시 쓰지 않음)
@@ -594,7 +640,7 @@ static func _def_icon(path: String, fallback: String) -> String:
 func _card(node_name: String) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = node_name
-	card.theme_type_variation = &"CardPanel"
+	card.theme_type_variation = &"SlimPanel"
 	card.custom_minimum_size = CARD_SIZE[_mode()] as Vector2
 	var box: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	box.name = "Box"
@@ -608,7 +654,7 @@ func _count_card(node_name: String, icon: String, key: String, value: int) -> Co
 	var card: PanelContainer = _card(node_name)
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(_icon(icon, 48.0))
+	row.add_child(RoundBadge.with_icon(load(icon) as Texture2D, 56.0, &"sunny", &"line_yellow", 0.72))
 	var lab: LocText = UiBuild.loc_text(key, {"n": 0 if not _reduce else value}, &"HeadingLabel")
 	lab.name = "Value"
 	row.add_child(lab)
@@ -620,18 +666,19 @@ func _count_card(node_name: String, icon: String, key: String, value: int) -> Co
 ## 이름 카드: 아이콘 + 머리(새로 열림 · 새 꾸미기 · 새 배지) + 이름(모듈·Core 키)
 func _name_card(node_name: String, icon: String, head_key: String, name_key: String) -> Control:
 	var card: PanelContainer = _card(node_name)
-	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_S)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(_icon(icon, 40.0))
-	row.add_child(UiBuild.label(head_key, &"CaptionLabel"))
-	var box: VBoxContainer = card.get_node(^"Box") as VBoxContainer
-	box.add_child(row)
+	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+	row.add_child(RoundBadge.with_icon(load(icon) as Texture2D, 56.0, &"paper_sky", &"line", 0.72))
+	var texts: VBoxContainer = UiBuild.vbox(0)
+	texts.alignment = BoxContainer.ALIGNMENT_CENTER
+	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	texts.add_child(UiBuild.label(head_key, &"CaptionLabel"))
 	var n: Label = UiBuild.label(name_key, &"BodyLabel")
 	n.name = "Name"
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	n.custom_minimum_size.x = (CARD_SIZE[_mode()] as Vector2).x - 2.0 * UiTokens.GAP_M
-	box.add_child(n)
+	n.custom_minimum_size.x = (CARD_SIZE[_mode()] as Vector2).x - 72.0
+	texts.add_child(n)
+	row.add_child(texts)
+	(card.get_node(^"Box") as VBoxContainer).add_child(row)
 	return card
 
 
@@ -728,7 +775,7 @@ func _play_sfx(ref: StringName) -> void:
 		_ui.request_sfx(ref)
 
 
-## (P6-CS — CR-ED-6) 🎬 보여 주기 줄(몸통 맨 아래 왼쪽 — 아래 퍼즐 화면에 start_replay가 있을 때만)
+## (P6-CS — CR-ED-6) 🎬 보여 주기(블록 · 걸음 비교 옆 — 아래 퍼즐 화면에 start_replay가 있을 때만)
 func _replay_row() -> Control:
 	_shown["replay"] = ""
 	var editor: Control = _ui.get_screen(EDITOR_SCREEN) if _ui != null else null

@@ -3,9 +3,11 @@ extends RefCounted
 ## 단추에 마우스를 올리면 **그림만** 1.03배(UI_UX_SPEC §6.14 "버튼 마우스 올림" — P8-M, BUG-0119). 밝아지는 것은 테마 hover 상자가 이미 한다.
 ## 크기 · 자리 · 누를 곳은 그대로다(offset_transform_visual_only — 이웃 단추를 밀지 않고 배치도 다시 하지 않는다). 매 프레임 일 없음 — 올리고 내릴 때 트윈 하나.
 ## 커지지 않는 때: 못 누르는 단추 · 바탕이 없는 단추(flat — 보이는 것이 없다) · 움직임 줄이기(밝아지기만) · 커지면 가장자리가 잘리는 자리(넘김 칸 등 잘라 그리는 상자의 끝).
+## (그림 다듬기 — D-193) 누르는 동안 0.97배로 살짝 줄었다가 돌아온다(마우스 · 키보드 같은 길 — button_down · button_up. 움직임 줄이기면 없음: 테마의 눌린 상자만).
 ## 붙이는 곳 = UIManager(호스트 아래로 들어오는 모든 BaseButton — 화면 코드는 모른다).
 
 const GROW: float = 1.03
+const PRESS: float = 0.97
 const META: StringName = &"hover_grow"
 const META_TWEEN: StringName = &"hover_grow_tween"
 
@@ -17,6 +19,8 @@ static func attach(b: BaseButton, reduce: Callable) -> void:
 	b.set_meta(META, true)
 	b.mouse_entered.connect(_on_enter.bind(b, reduce))
 	b.mouse_exited.connect(_on_exit.bind(b))
+	b.button_down.connect(_on_down.bind(b, reduce))
+	b.button_up.connect(_on_up.bind(b))
 
 
 ## 지금 그림 배율(시험 · 진단)
@@ -49,15 +53,31 @@ static func _would_be_cut(b: Control) -> bool:
 static func _on_enter(b: BaseButton, reduce: Callable) -> void:
 	if bool(reduce.call()) or not can_grow(b):
 		return
-	b.offset_transform_enabled = true
-	b.offset_transform_visual_only = true
-	b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	_ready_to_scale(b)
 	_to(b, GROW)
+
+
+static func _on_down(b: BaseButton, reduce: Callable) -> void:
+	if bool(reduce.call()) or b.disabled or (b is Button and (b as Button).flat):
+		return
+	_ready_to_scale(b)
+	_to(b, PRESS)
+
+
+static func _on_up(b: BaseButton) -> void:
+	if b.offset_transform_enabled and b.has_meta(META_TWEEN):
+		_to(b, GROW if b.is_hovered() and can_grow(b) else 1.0)
 
 
 static func _on_exit(b: BaseButton) -> void:
 	if b.offset_transform_enabled and b.has_meta(META_TWEEN):
 		_to(b, 1.0)
+
+
+static func _ready_to_scale(b: BaseButton) -> void:
+	b.offset_transform_enabled = true
+	b.offset_transform_visual_only = true
+	b.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
 
 
 static func _to(b: BaseButton, scale: float) -> void:

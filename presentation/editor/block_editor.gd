@@ -2020,7 +2020,7 @@ func _make_more_menu() -> PanelContainer:
 	pc.visible = false
 	var b := BlockView.Part.new(&"tool", &"tool")
 	b.name = "ClearAll"
-	b.use_tokens(&"paper", &"disabled_bg")
+	b.use_tokens(&"paper", &"line")
 	b.min_size = Vector2(64.0, 64.0)
 	b.set_pad(12.0, 4.0, 16.0, 10.0)
 	b.payload = &"clear_all"
