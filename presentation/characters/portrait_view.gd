@@ -142,8 +142,8 @@ func _on_settings_changed(section: StringName) -> void:
 		set_reduce_motion(bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion")))
 
 
-func _on_progress_changed(kind: StringName, _id: StringName) -> void:
-	if kind == &"cosmetic" and _rig != null:
+func _on_progress_changed(change: ProgressChange) -> void:
+	if change != null and change.kind == &"cosmetic" and _rig != null:
 		LoadoutResolver.apply(_rig, _services.progression)
 		_wake()
 

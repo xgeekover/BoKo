@@ -293,3 +293,8 @@ func test_boko_portrait_wears_the_current_outfit() -> void:
 	assert_object(rig).is_not_null()
 	assert_bool(rig is ProceduralRig and not rig is ProceduralNpcRig).is_true()
 	assert_int(rig.get_socket(&"head").get_child_count()).override_failure_message("no hat").is_greater(0)
+	# 갈아입음 알림을 받으면 저장된 장착을 다시 입는다(기본 = 탐험 모자 그대로)
+	var change := ProgressChange.new()
+	change.kind = &"cosmetic"
+	_sh.services.events.progress_changed.emit(change)
+	assert_int(rig.get_socket(&"head").get_child_count()).is_greater(0)
