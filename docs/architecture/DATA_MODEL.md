@@ -1,4 +1,4 @@
-# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.18, Phase 6 단계 6 — 통합 정본 줄)
+# BoKo DATA_MODEL — 데이터 스키마 정본 (v0.7.19, 그림 다듬기 — `display.quality_auto`. 앞 판 v0.7.18, Phase 6 단계 6 — 통합 정본 줄)
 
 | 항목 | 내용 |
 |---|---|
@@ -1881,7 +1881,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
   "schema_version": 1,
   "locale": "ko",
   "audio": { "master": 0.8, "music": 0.6, "sfx": 0.8, "voice": 0.8, "mute_when_unfocused": true },
-  "display": { "window_mode": "windowed", "vsync": true, "max_fps": 60, "ui_scale_auto": true, "ui_scale": 1.0, "quality": "low" },
+  "display": { "window_mode": "windowed", "vsync": true, "max_fps": 60, "ui_scale_auto": true, "ui_scale": 1.0, "quality_auto": true, "quality": "low" },
   "accessibility": { "reduce_motion": false, "text_size": "normal", "high_contrast": false,
                      "color_patterns": false, "read_aloud": false, "sticky_drag": false },
   "gameplay": { "execution_speed": 1.0, "show_step_numbers": true, "auto_pause_on_focus_loss": true, "offer_hints_after_failures": 2,
@@ -1900,7 +1900,8 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | `display.max_fps` | int | 60 | 0(무제한) 또는 30~240 |
 | `display.ui_scale_auto` | bool | **true** | true면 `ui_scale`을 무시하고 **자동 배율** `clamp(1 / min(창W/1920, 창H/1080), 1.0, 1.5)`을 루트 `content_scale_factor`로 쓴다 — 1280×720 창에서도 64 px 버튼이 실제 64 px(D-036, UI_UX_SPEC §4.2, ADR-0020). 편집기 보조 대상(삽입 지점·숫자 칩 등)의 히트 하한 48 px은 UI_UX_SPEC |
 | `display.ui_scale` | number | 1.0 | **1.0~1.5**(D-017 UI 배율 — 수동일 때만 쓰임. **하한 1.0, D-036**). 화면 선택지는 1.0·1.25·1.5(+ "자동"). 수동 값은 자동 배율보다 작게 만들 수 없다: 실제 배율 = `max(자동 배율, ui_scale)` → 지원 해상도(≥ 1280×720)에서 버튼이 늘 실제 64 px 이상(64 px = 1080p 기준 논리 px), 최대 1.5라 논리 화면은 늘 ≥ 1280×720. 범위 밖 값(예: v0.2 이전 0.75)은 읽을 때 1.0으로 자른다 |
-| `display.quality` | Enum{`low`,`medium`,`high`} | `low`(첫 실행 — 저사양 우선) | 값마다의 뜻(그림자·`render_scale`·MSAA 등)은 **PERFORMANCE_PLAN §6**이 정본 |
+| `display.quality_auto` | bool | **true** | (0.5.0 — D-194) true면 `quality`를 무시하고 그래픽 칩을 보고 고른다(PERFORMANCE_PLAN §6). 화질을 직접 고르면(같은 값이라도) false. **이 키가 없는 옛 설정**: `quality`가 `medium`·`high`면 false(고른 것을 지킴), 그 밖 true. `schema_version`은 그대로 1(더한 키 — 옛 앱은 모르는 키로 지킨다) |
+| `display.quality` | Enum{`low`,`medium`,`high`} | `low`(자동이 꺼졌을 때만 쓰임) | 값마다의 뜻(그림자·`render_scale`·MSAA 등)은 **PERFORMANCE_PLAN §6**이 정본 |
 | `accessibility.reduce_motion` | bool | false | |
 | `accessibility.text_size` | Enum{`normal`,`large`} | `normal` | `large` = 글자 ×1.2 |
 | `accessibility.high_contrast` | bool | false | |
@@ -2094,6 +2095,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | 2026-12-13 | 0.7.16 | **Phase 6 단계 1.5 정본 동기화**(Queen D-114·D-115 — `docs/phase-reports/PHASE6_STEP15_BRIEF.md` 5절 1·3·7, 반영 P6-ID(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID.md`, **문구만 — 모든 `schema_version` 불변(M-1), 새 필드·검증 코드 없음**): §8.2.2 HubCollectible 줍는 거리 = 수평 ≤ 0.8 m · 높이 차 0.3~1.8 m(마커 약 1.3 m — Q-C-2) · 런타임 마커 없음·Node3D 아님 = 그 방울만 빼고 월드 연다(N-EX-02) · 분모 = 정의된 수(Q-EX-4) · 줍기 쓰기 실패 = 되돌림(Q-PR-2) · §10.8 `started_by` += `replay`·`exploration` 다시 보여 주기도 참(CR-ED-5 — 메모리 객체) · §11.2 둥근 안경 = `outfit` + `socket: face`(N-PR-03) · §12 `character.equipped` 기본 꾸미기 입기 = 그 칸 null(N-PR-07) · §12.3 `stats.play_time_sec` 멈출 때도 더함(N-PR-09) | P6-ID |
 | 2026-12-14 | 0.7.17 | **Phase 6 단계 6 정본 동기화 2**(Queen D-116 · D-119 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 5절, 반영 P6-ID2(Queen 배정) — 반영표 `docs/phase-reports/PHASE6_NOTES_ID2.md`, **선택 필드 · 문구만 — 모든 `schema_version` 불변(M-1)**): §8.2.2 바람방울 보너스 = 지급 표시로 월드마다 한 번 · 더한 방울로 다시 안 줌 · 뺀 방울로 못 받는 일 없음 · 옛 저장 보충 지급(BUG-0081 — Core 0.3.1) · 줍기 판정은 입력이 켜진 동안만 · 거절은 벗어났다 들어올 때까지 안 물음(N-EX-01) · §11.1 규칙 10 스테이지 밖 업적 XP로는 레벨 보상 없음(N-PR-08 — 지금 영향 없음) · §11.3 「모든 월드」 = 설치된 모든 월드(RA-08 결함 아님) · §12.3 `progress.worlds` 선택 필드 `hub_collectibles_bonus`(BUG-0081) · 관대한 읽기 = 깨진 선택 키만 버리고 WARN · `play_time_sec` 상한 고정(BUG-0085 — Core 0.3.1) | P6-ID2 |
 | 2026-12-18 | 0.7.18 | **Phase 6 단계 6 통합 정본 줄**(Queen D-120 — `docs/phase-reports/PHASE6_STEP6_BRIEF.md` 8절 5, 반영 P6-I1(Queen 배정) — ID2 메모 5절 "I1 확인 요청" 4 · 5 · 7, F2 메모 5절 요청): §3.3 `messages` 값 안 태그 꼴 · 제어 문자 · 양방향 제어 = `LOC_BAD_VALUE`(BUG-0083 — 새 코드 없음) · §12.3 `hub_collectibles_bonus` = bool · "P6 새 선택 필드 — 쓰는 규칙" 표에 그 행(줍기 · 불러온 직후 보충 — BUG-0081, 0.3.0 저장의 한 번 더 지급 = Q-F2-1) · R-5 — 0.2.2가 이 키도 지우지 않음(F2 왕복 실측) · 관대한 읽기 키마다 처리 · 누적 통계 상한 2,147,483,647(BUG-0085). 필드 추가 없음 · 모든 `schema_version` 불변(M-1) | P6-I1 |
+| 2026-12-25 | 0.7.19 | **그림 다듬기**(Queen D-194): §12.4 `display.quality_auto`(bool, 기본 참) 더함. `schema_version` 1 그대로 |
 
 ---
 

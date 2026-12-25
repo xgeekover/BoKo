@@ -11,6 +11,9 @@ extends RefCounted
 @abstract func apply_display(window_mode: StringName, vsync: bool, max_fps: int) -> void
 @abstract func get_user_data_dir_display() -> String    # 보호자 안내용(저장 위치 표시 — 글자만, 링크·파일 관리자 열기 없음)
 @abstract func get_screen_scale() -> float              # HiDPI 배율(macOS Retina 2.0 등, 그 밖 1.0)
+## (0.5.0 — D-194) 모니터 주사율(Hz). 모르면 0 — 자동 화질이 "모니터가 느린 것"과 "컴퓨터가 느린 것"을 가른다
+func get_refresh_rate() -> float:
+	return 0.0
 @abstract func get_memory_usage_bytes() -> int          # 성능 표시
 @abstract func request_quit(exit_code: int) -> void
 ## --- 단일 인스턴스 잠금(규칙 LK-1~LK-7, §5.8 표) ---

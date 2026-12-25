@@ -34,6 +34,7 @@
     "core.settings.ui_scale.larger": "아주 크게",
     "core.settings.at_least_auto.desc": "이 창에서는 이미 이 크기예요.",
     "core.settings.quality": "그래픽",
+    "core.settings.quality.auto": "자동",
     "core.settings.quality.low": "낮음",
     "core.settings.quality.medium": "보통",
     "core.settings.quality.high": "높음",

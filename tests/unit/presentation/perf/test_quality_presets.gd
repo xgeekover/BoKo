@@ -9,8 +9,8 @@ const FIX := "res://tests/fixtures/scene_perf_check/"
 
 ## PERFORMANCE_PLAN §6 표(+ §5.4 SH-3) — 문서에서 옮겨 적음
 const EXPECTED: Dictionary = {
-	&"low": {"shadow": false, "mode": -1, "dist": 0.0, "msaa": Viewport.MSAA_DISABLED, "scale": 0.75, "density": 60, "range": 40.0,
-			"glow": false, "particles": 0.5, "blob": true, "puzzle_scale": 0.75, "puzzle_cap": 1.0, "edit_hz": 30},
+	&"low": {"shadow": false, "mode": -1, "dist": 0.0, "msaa": Viewport.MSAA_2X, "scale": 1.0, "density": 75, "range": 40.0,
+			"glow": false, "particles": 0.5, "blob": true, "puzzle_scale": 1.0, "puzzle_cap": 1.6, "edit_hz": 30},
 	&"medium": {"shadow": true, "mode": DirectionalLight3D.SHADOW_ORTHOGONAL, "dist": 30.0, "msaa": Viewport.MSAA_2X, "scale": 1.0,
 			"density": 100, "range": 60.0, "glow": false, "particles": 1.0, "blob": false, "puzzle_scale": 1.0, "puzzle_cap": 2.1,
 			"edit_hz": 30},

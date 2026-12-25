@@ -24,6 +24,7 @@ const SCHEMA: Dictionary = {
 		"max_fps": {"type": "fps", "default": 60, "min": 30, "max": 240},
 		"ui_scale_auto": {"type": "bool", "default": true},
 		"ui_scale": {"type": "number", "default": 1.0, "min": 1.0, "max": 1.5, "clamp_on_read": true},
+		"quality_auto": {"type": "bool", "default": true},      # (0.5.0 — D-194) 참 = 그래픽 칩을 보고 고름(QualityAdvisor), quality 값은 쓰지 않음
 		"quality": {"type": "enum", "default": "low", "values": ["low", "medium", "high"]},
 	},
 	"accessibility": {
@@ -128,6 +129,10 @@ static func from_dict(d: Dictionary, preferred_locale: String = "en") -> Result:
 			else:
 				warnings.append(_warn(&"setting_reset", "%s.%s" % [section, String(key)], checked.error.message))
 		s._unknown[section] = unknown
+	# (0.5.0 — D-194) 0.4.0까지의 설정에는 quality_auto가 없다: 아이가 고른 보통 · 높음은 지키고, 기본값이던 낮음은 자동으로
+	var shown: Variant = d.get("display", null)
+	if shown is Dictionary and not (shown as Dictionary).has("quality_auto") and String(s.get_value("display", "quality")) != "low":
+		(s._values["display"] as Dictionary)["quality_auto"] = false
 	var res := Result.success(s)
 	for w: BokoError in warnings:
 		res.add_warning(w)
@@ -175,8 +180,15 @@ func set_value_checked(section: String, key: String, value: Variant) -> bool:
 	var r := validate_value(section, key, value)
 	if not r.ok:
 		return false
+	if ends_auto(section, key):
+		(_values["display"] as Dictionary)["quality_auto"] = false
 	(_values[section] as Dictionary)[key] = r.value
 	return true
+
+
+## (0.5.0 — D-194) 이 값을 고르면 "자동"이 꺼지는가(화질을 직접 고름 — 같은 값을 골라도)
+func ends_auto(section: String, key: String) -> bool:
+	return section == "display" and key == "quality" and bool((_values["display"] as Dictionary)["quality_auto"])
 
 
 func get_section(section: String) -> Dictionary:

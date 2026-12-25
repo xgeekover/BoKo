@@ -5,7 +5,7 @@ extends Panel
 ## (사각형 논리 크기 × 캔버스 최종 배율 × render_scale)·PERFORMANCE_PLAN §5.10 SV-1 픽셀 상한·SV-2 갱신 빈도·100 ms 디바운스를 맡는다.
 ## `SubViewportContainer(stretch)`는 쓰지 않는다(BRIEF §8 B4). 공개 API = ARCHITECTURE v0.9.6 §7.2(Queen D-057 CR-9) + 보조(아래 N-C).
 ##
-## SV-1: 계산한 w × h가 품질별 상한(low 1.0 · medium 2.1 · high 3.7 MP — 1 MP = 1,000,000 px, QualityPresets 표)을 넘으면
+## SV-1: 계산한 w × h가 품질별 상한(low 1.6 · medium 2.1 · high 3.7 MP — 1 MP = 1,000,000 px, QualityPresets 표)을 넘으면
 ##   render_scale_eff = render_scale × √(상한 ÷ (w × h))로 가로·세로를 같은 비율로 줄이고 내림(상한을 넘지 않게) — TextureRect가 늘려 보여 준다.
 ## SV-2(C-9 — PERFORMANCE_PLAN이 정본): &"running" = 매 프레임(UPDATE_ALWAYS) · &"editing" = low·medium 30 Hz(60 FPS의 두 프레임에 한 번
 ##   UPDATE_ONCE, 그 사이 DISABLED) / high 매 프레임 / 움직임 줄이기면 상태가 바뀔 때 한 번(ONCE) · &"suspended"(모달 아래)·트리 일시정지 = DISABLED
@@ -254,9 +254,8 @@ func _read_settings() -> void:
 	if _services == null or _services.settings == null or not _services.settings.is_loaded():
 		return
 	var s: SettingsData = _services.settings.get_settings()
-	var q: Variant = s.get_value("display", "quality")
 	_reduce_motion = bool(s.get_value("accessibility", "reduce_motion"))
-	set_quality(StringName(String(q)) if q != null else QualityPresets.DEFAULT_QUALITY)
+	set_quality(QualityPresets.from_settings(s))
 
 
 func _on_settings_changed(section: StringName) -> void:

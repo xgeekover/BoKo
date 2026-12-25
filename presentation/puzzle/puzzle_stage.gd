@@ -394,8 +394,7 @@ func _apply_settings_quality() -> void:
 	if _services == null or _services.settings == null or not _services.settings.is_loaded():
 		apply_quality(_quality)
 		return
-	var q: Variant = _services.settings.get_settings().get_value("display", "quality")
-	apply_quality(StringName(String(q)) if q != null else QualityPresets.DEFAULT_QUALITY)
+	apply_quality(QualityPresets.from_settings(_services.settings.get_settings()))
 
 
 func _on_settings_changed(section: StringName) -> void:

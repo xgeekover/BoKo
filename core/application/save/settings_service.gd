@@ -127,7 +127,7 @@ func set_value(section: StringName, key: StringName, value: Variant) -> Result:
 	if not checked.ok:
 		return checked
 	var current: Variant = _data.get_value(String(section), String(key))
-	if typeof(current) == typeof(checked.value) and current == checked.value:
+	if typeof(current) == typeof(checked.value) and current == checked.value and not _data.ends_auto(String(section), String(key)):
 		return Result.success(checked.value)
 	_data.set_value_checked(String(section), String(key), checked.value)
 	var res := Result.success(checked.value)

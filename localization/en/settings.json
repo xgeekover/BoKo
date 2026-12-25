@@ -34,6 +34,7 @@
     "core.settings.ui_scale.larger": "Extra large",
     "core.settings.at_least_auto.desc": "This window already shows things this big.",
     "core.settings.quality": "Graphics",
+    "core.settings.quality.auto": "Auto",
     "core.settings.quality.low": "Low",
     "core.settings.quality.medium": "Medium",
     "core.settings.quality.high": "High",

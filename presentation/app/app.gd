@@ -105,6 +105,8 @@ func boot(main: Node, services: AppServices = null, profile: StringName = &"") -
 	var catalogs: Result = s.localization.load_core_catalogs()
 	s.settings.load_or_default()
 	s.settings.apply_all()
+	if main.has_method(&"apply_view_quality"):
+		main.call(&"apply_view_quality")
 	ui.recompute_scale()
 	if not catalogs.ok:
 		_boot_failed(s, catalogs.error)
