@@ -120,8 +120,7 @@ func test_space_only_jumps_after_the_menu_was_used_with_the_mouse() -> void:
 	await _all_keys("pause by mouse and Esc")
 
 
-## @test-id BUG-0152
-## 같은 까닭의 다른 단추: 할 일 카드(길 안내가 Space마다 켜졌다 꺼짐) · 👕(보코 화면이 다시 열림) · 조작 안내 ✕
+## (BUG-0152) 같은 까닭의 다른 단추: 할 일 카드(길 안내가 Space마다 켜졌다 꺼짐) · 👕(보코 화면이 다시 열림) · 조작 안내 ✕
 func test_the_other_hub_buttons_leave_the_keys_alone_too() -> void:
 	var hud: ExploreHud = await _enter()
 	assert_bool(hud.is_controls_card_visible()).is_true()
@@ -139,8 +138,7 @@ func test_the_other_hub_buttons_leave_the_keys_alone_too() -> void:
 	await _all_keys("the Boko screen")
 
 
-## @test-id BUG-0152
-## 뒤에 단추가 더 생겨도: 이 화면에는 초점을 받는 것이 하나도 없다(글의 화면 읽기 전용 초점은 괜찮다)
+## (BUG-0152) 뒤에 단추가 더 생겨도: 이 화면에는 초점을 받는 것이 하나도 없다(글의 화면 읽기 전용 초점은 괜찮다)
 func test_nothing_on_the_hub_screen_can_take_the_focus() -> void:
 	var hud: ExploreHud = await _enter()
 	var bad: PackedStringArray = PackedStringArray()
