@@ -23,7 +23,7 @@
 ## 설치
 
 보호자용 설치 안내: [한국어](docs/release/INSTALL_ko.md) · [English](docs/release/INSTALL_en.md) · [릴리스 노트 0.5.0](docs/release/0.5.0/RELEASE_NOTES.md)([0.4.0](docs/release/0.4.0/RELEASE_NOTES.md) · [0.3.5](docs/release/0.3.5/RELEASE_NOTES.md)).
-게임 파일: [GitHub Releases](https://github.com/xgeekover/BoKo/releases)에 **시험판(Pre-release)**으로 있다(맥 · Windows · Linux). **Windows와 Linux에서는 아직 켜 보지 않았다.** 서명이 없어 처음 켤 때 보안 경고가 나온다 — 설치 안내대로 연다.
+게임 파일: [GitHub Releases](https://github.com/xgeekover/BoKo/releases)에 **시험판(Pre-release)**으로 있다(맥 · Windows · Linux). **Windows는 Windows 10 컴퓨터 한 대에서 켜지는 것까지만 확인했고(끝까지는 아직), Linux에서는 켜 보지 않았다.** 서명이 없어 처음 켤 때 보안 경고가 나온다 — 설치 안내대로 연다.
 
 ## 기술 스택
 

@@ -324,7 +324,7 @@ func test_hud_bell_chip_and_boko_entry() -> void:
 	hud.bind_ui(ui)
 	var registered: bool = ui.has_screen(&"character_status")
 	assert_bool(hud.get_boko_button().visible).is_equal(registered)
-	assert_bool(hud.get_boko_button().focus_mode != Control.FOCUS_NONE).is_true()   # 키보드로 닿는다
+	assert_int(hud.get_boko_button().focus_mode).is_equal(Control.FOCUS_NONE)       # 섬 화면의 단추는 초점을 받지 않는다(Q-I0-2 · BUG-0152 — 키보드 길은 월드맵 👕)
 	if registered:
 		hud.get_boko_button().pressed.emit()
 		await _frames(2)
