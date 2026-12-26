@@ -47,7 +47,7 @@
 
 ## 2. 먼저 알아 두실 것
 
-1. **Windows와 Linux에서는 이 게임 파일을 켜 본 적이 없어요.** 파일은 만들지만 잘 켜지는지 저희도 아직 몰라요. 맥이 있으면 맥에서 하시길 권해요.
+1. **Windows는 한 대에서만 켜 봤고, Linux에서는 켜 본 적이 없어요.** Windows 10 컴퓨터 한 대에서 켜져서 섬에 들어가는 것까지 봤어요. 처음부터 끝까지 되는지, 다른 컴퓨터나 Windows 11에서 어떤지는 아직 몰라요. 맥이 있으면 맥에서 하시길 권해요.
 2. **처음 켤 때 보안 경고가 나와요.** 등록 절차(서명 · 공증)를 거치지 않았기 때문이에요. 설치 안내대로 하면 돼요.
 3. **어린이가 직접 해 본 시험을 하지 않았어요.** 얼마나 재미있는지, 어디서 막히는지, 정말 배우는지는 아직 몰라요. 처음에는 곁에서 함께 해 주세요.
 4. **오래된 느린 컴퓨터에서는 끊길 수 있어요.** 저사양 노트북 한 대로 쟀을 때 가장 복잡한 시험용 화면이 목표에 못 미쳤어요. 그 뒤 고치고 이번에 그림도 바꿨지만, 그런 컴퓨터에서 다시 재지 않았어요.
@@ -64,7 +64,7 @@
 
 | # | 무엇인가요 | 아이와 보호자에게는 | 단계 · 번호 |
 |---|---|---|---|
-| K-01 | Windows에서 이 게임 파일을 켜 보지 않았어요. 속도를 재려고 만든 옛 시험용 빌드만 노트북 한 대(Windows 10)에서 돌려 봤어요 | 안 켜지거나 다르게 보일 수 있어요. 안 되면 알려 주세요 | P8 · REQ-PROC-182 · 183 Windows = 판정 불가 · REQ-PLAT-001 · D-165 ① |
+| K-01 | Windows는 **Windows 10 컴퓨터 한 대에서 켜 본 것까지** 확인했어요(앞 판 — 켜짐 · 섬에 들어감 · 설정). 처음부터 끝까지 하기, Windows 11, 다른 컴퓨터는 아직이에요 | 다르게 보이거나 안 켜지는 컴퓨터가 있을 수 있어요. 안 되면 알려 주세요 | P8 · REQ-PROC-182 · 183 Windows = 판정 불가 · REQ-PLAT-001 · D-165 ① |
 | K-02 | Linux에서 켜 보지 않았어요. 확인을 뒤로 미뤘어요 | 위와 같아요 | P1 · P8 · REQ-PROC-182 · 183 Linux = 판정 불가(사용자 지정 연기) · REQ-PLAT-002 · D-040 · D-165 ② |
 | K-03 | 맥에서 사람이 설치부터 끝까지 따라가는 점검을 미뤘어요. 자동 점검만 해요 | 자동 점검이 못 보는 불편이 남아 있을 수 있어요 | P8 · MAN-P8-01 · 02 macOS = 사람 확인 대기 · D-167 U-P8-4 |
 | K-04 | 만든 사람이 아닌 분이 설치 안내를 따라 해 본 적이 없어요 | 안내에 헷갈리는 곳이 있을 수 있어요 | P8 · REQ-PROC-184 ④ · MAN-P8-03 = 판정 불가 · REQ-PLAT-014 · D-165 ③ |
@@ -147,7 +147,7 @@
 | 5 | 최소 4개 월드 | **충족** | 네 섬 44스테이지가 모두 등록되고 정답이 확인됐어요 | [P5 보고서](../../phase-reports/PHASE5_REPORT.md) 2절 151 |
 | 6 | Plug & Play 방식의 월드 추가 | **충족** | 다섯째 예제 섬을 게임 본체를 고치지 않고 꽂았고, 다른 섬의 결과가 바뀌지 않았어요. 섬을 더하던 때 찾은 본체의 결함은 따로 고쳐 냈어요(D-109 ②) | P5 보고서 2절 154 · [P7 보고서](../../phase-reports/PHASE7_REPORT.md) 0절 |
 | 7 | 저사양 PC 최적화 | **미달** | 저사양 노트북(근사)에서 가장 복잡한 화면이 목표에 못 미쳤어요. 그 뒤 고친 판은 다시 재지 않았어요(K-16) | P7 보고서 2절 172 · [저사양 측정](../perf/2026-12-20_RD-LOW-01_P7_r1.md) |
-| 8 | Windows/Linux/macOS 지원 | **판정 불가** | 세 운영체제 파일을 만들었고 맥에서는 자동 점검으로 잘 켜졌어요. 하지만 Windows와 Linux에서는 켜 보지 않았어요(K-01 · K-02). 맥 사람 점검도 대기예요(K-03) | [P8 보고서](../../phase-reports/PHASE8_REPORT.md) 2절 182 |
+| 8 | Windows/Linux/macOS 지원 | **판정 불가** | 세 운영체제 파일을 만들었고 맥에서는 자동 점검으로 잘 켜졌어요. Windows 10 컴퓨터 한 대에서 켜지는 것도 봤어요. 하지만 Windows에서 끝까지 해 보지 않았고 Linux에서는 켜 보지 않았어요(K-01 · K-02). 맥 사람 점검도 대기예요(K-03) | [P8 보고서](../../phase-reports/PHASE8_REPORT.md) 2절 182 |
 | 9 | 한국어/영어 지원 | **부분** | 모든 글이 두 언어로 있고 바꾸기 시험이 통과했어요. 내보낸 게임에서 사람이 확인하는 일과 말맛 검토가 남았어요(K-03 · K-13) | [P1 보고서](../../phase-reports/PHASE1_REPORT.md) 114 · P7 보고서 0절 |
 | 10 | 오프라인 플레이 | **충족(자동 — 맥)** | 게임 코드에 인터넷 기능이 없는 것을 매번 자동으로 검사해요. 맥에서 인터넷을 막고 네 섬 44스테이지를 처음부터 끝까지 자동으로 해 봤어요. 사람이 해 보는 일과 Windows · Linux는 남았어요(K-01 ~ K-03) | [ARCHITECTURE](../../architecture/ARCHITECTURE.md) 11.1절 · P8 보고서 2.1절 16 |
 | 11 | 자동화된 테스트와 품질 게이트 | **충족** | 자동 시험이 명령 한 줄로 돌고, 단계마다 자동 게이트를 통과한 뒤 넘어갔어요. 확인하지 못했거나 못 미친 기준은 이름을 적어 승인받고 넘어갔어요 | P7 보고서 0절 · [시험 계획](../../quality/TEST_PLAN.md) |
@@ -200,7 +200,7 @@ BoKo 0.5.1 is a 3D coding adventure for children aged 8–12: four islands, 44 s
 
 Please know before you install:
 
-- **We have never opened these game files on Windows or Linux.** We build and test on a Mac.
+- **Windows was only opened once, and Linux never.** The game started on one Windows 10 computer; we have not played it to the end there, and Windows 11 is not checked. We build and test on a Mac.
 - **You will see a security warning the first time**, because the game is not signed or notarized. The [install guide](../INSTALL_en.md) shows what to do.
 - **No child has tested the game yet**, so we do not know how fun, how hard or how effective it is. Please play the first stages together.
 - **On one older, low-power laptop the heaviest test screen missed our speed target.** We have changed the game and its art since then but have not measured that laptop again.

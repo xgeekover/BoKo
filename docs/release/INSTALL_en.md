@@ -20,7 +20,7 @@ You do not need to be good with computers to follow this guide. Each step is one
 | Computer | Where things stand | Read |
 |---|---|---|
 | Mac (macOS) | This is the kind of computer we build and test on | Part 1, then Part 2 |
-| Windows | **Not checked yet.** We make the file, but we have never opened it on Windows | Part 1, then Part 3 |
+| Windows | **Opened on one Windows 10 computer.** We have not played it to the end there, and Windows 11 is not checked | Part 1, then Part 3 |
 | Linux | **Check postponed.** We make the file, but we have never opened it on Linux | Part 1, then Part 4 |
 
 Where you see `[not checked]`, we have not seen that part with our own eyes yet. Your screen may look a little different.
@@ -125,9 +125,9 @@ You never need to switch off your Mac's security or allow apps from "Anywhere". 
 - **My child has played before, but the language screen came back** → The progress was not found. Do not start again; tell the person who gave you the game first.
 - **I want to change the language** → On the main menu, open **Settings → Language** (설정 → 언어 in Korean).
 
-## 3. Install on Windows — not checked yet
+## 3. Install on Windows — opened on one computer only
 
-> **We have never opened this game file on Windows.** The steps and button names below may not match your screen.
+> **We saw the game start on one Windows 10 computer** (2026-12-26). A blue security warning came up the first time, and the game started after it. Button names were not checked one by one, so they may differ a little. Windows 11 is [not checked].
 > If something does not work, do not force it. Tell the person who gave you the file, as in Part 7. All of this part is [not checked].
 
 **You need**: BoKo is made with Windows 10 and 11 (64-bit) in mind.
@@ -151,7 +151,7 @@ You never need to switch off your Mac's security or allow apps from "Anywhere". 
 ### 3-2. Open it the first time
 
 1. In the `BoKo` folder, double-click **BoKo.exe**. (You may see only "BoKo".)
-   → A window saying **"Windows protected your PC"** may appear. Windows shows it for programs whose maker is not registered.
+   → A blue window saying **"Windows protected your PC"** comes up. It does not mean the file is broken or has a virus. Windows shows it for programs whose maker is not registered.
 
    > Picture goes here (taken when Windows is checked — empty for now) — W-b: the security warning
 

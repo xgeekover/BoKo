@@ -35,7 +35,7 @@ you downloaded it from the BoKo page on GitHub
  then Open again.
 
 
-* Windows (we have not opened it on Windows yet; your screen may differ)
+* Windows (opened on one Windows 10 PC only; your screen may differ)
 
  1. Right-click the zip file you received and choose Extract All.
     Do not start the game from inside the zip file.
