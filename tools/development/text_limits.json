@@ -19,7 +19,7 @@
       "sentence_rule": false
     },
     {
-      "key_regex": "^core\\.(ui\\.notice|parent|module)\\.|^core\\.settings\\..*\\.desc$",
+      "key_regex": "^core\\.(ui\\.notice|parent|module)\\.|^core\\.settings\\..*\\.desc$|^core\\.ui\\.update\\.(gate|keep|versions|size|downloading|unpacking|restarting|error\\.[a-z_]+|block\\.[a-z_]+)$",
       "category": "guardian",
       "ko": 80,
       "en": 170,
@@ -82,7 +82,7 @@
       "sentence_rule": true
     },
     {
-      "key_regex": "^core\\.ui\\.(status|step|event|rhythm|banner|test_scene|loading|slot|cursor)\\.|^core\\.ui\\.(block_count|palette\\.limit_reached)$|^core\\.unlock\\.|^core\\.ui\\.hub\\.(find_npc|talk|use|controls|mission_progress)$",
+      "key_regex": "^core\\.ui\\.(status|step|event|rhythm|banner|test_scene|loading|slot|cursor)\\.|^core\\.ui\\.(block_count|palette\\.limit_reached)$|^core\\.unlock\\.|^core\\.ui\\.hub\\.(find_npc|talk|use|controls|mission_progress)$|^core\\.ui\\.(update\\.card|profile\\.full)$",
       "category": "line",
       "ko": 30,
       "en": 64,
@@ -122,6 +122,13 @@
       "ko": 30,
       "en": 64,
       "sentence_rule": true
+    },
+    {
+      "key_regex": "^core\\.ui\\.menu\\.profile$",
+      "category": "friend_chip",
+      "ko": 12,
+      "en": 28,
+      "sentence_rule": false
     },
     {
       "key_regex": "^core\\.(ui|dialog)\\.",

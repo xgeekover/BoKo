@@ -279,7 +279,7 @@ Once you empty the Trash, it cannot be brought back.
 On Windows the game helps you. When there is a new version, the first screen shows **A new version is out!**
 
 1. Press **Update**. A grown-up holds the button for 2 seconds.
-2. Press **Download and update**. When it is ready, the game closes and opens again as the new version. Please do not turn off the computer meanwhile.
+2. Press **Update now**. When it is ready, the game closes and opens again as the new version. Please do not turn off the computer meanwhile.
 
 If it does not work, the game you have stays as it is. In that case, and on Mac and Linux, change it by hand as below. Versions up to 0.5.1 cannot do this, so the change to 0.6.0 is also by hand.
 

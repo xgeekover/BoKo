@@ -30,7 +30,6 @@ const HALO_PX: int = 8                     # 하늘 위 글의 흰 테 두께
 ## (P6-PC) 👪 단추가 여는 화면(UI_UX_SPEC §2.1 SCREENS — 등록은 I0)
 const PARENT_SCREEN_ID: StringName = &"parent_corner"
 const PROFILE_SCREEN_ID: StringName = &"profile_select"
-const PROFILE_CHIP_MAX_W: float = 544.0
 const UPDATE_SCREEN_ID: StringName = &"update"
 
 var _services: AppServices = null
@@ -121,6 +120,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	_profile.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # 별명은 번역하지 않는다(글은 _name_profile이 만든다)
 	_profile.focus_mode = Control.FOCUS_ALL
 	_profile.custom_minimum_size = Vector2(UiTokens.TARGET_MIN, UiTokens.TARGET_MIN)
+	UiBuild.set_icon(_profile, "friends", 40)
 	_profile.visible = false                                             # 화면이 등록돼 있고 저장이 있을 때만(bind_ui)
 	_profile.pressed.connect(_on_profile)
 	add_child(_profile)
@@ -365,7 +365,7 @@ func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	_profile.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_profile.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_profile.offset_right = -float(MARGIN_REGULAR if regular else MARGIN_COMPACT)
-	_profile.offset_top = float(UiTokens.GAP_XL if regular else UiTokens.GAP_M)
+	_profile.offset_top = float(UiTokens.GAP_XL if regular else UiTokens.GAP_S)
 	_place_update()
 	_margin.add_theme_constant_override(&"margin_top", MARGIN_REGULAR - UiTokens.GAP_XL if regular else UiTokens.GAP_M)
 	_margin.add_theme_constant_override(&"margin_bottom", MARGIN_REGULAR if regular else MARGIN_COMPACT)

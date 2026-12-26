@@ -15,7 +15,7 @@ const SETTINGS_EXAMPLE := """{
                      "color_patterns": false, "read_aloud": false, "sticky_drag": false },
   "gameplay": { "execution_speed": 1.0, "show_step_numbers": true, "auto_pause_on_focus_loss": true, "offer_hints_after_failures": 2,
                 "allow_camera_rotate": false, "show_trail": true },
-  "parental": { "break_reminder_min": 0 }
+  "parental": { "break_reminder_min": 0, "check_updates": true }
 }"""
 
 
@@ -155,7 +155,7 @@ func test_settings_round_trip() -> void:
 				"color_patterns": false, "read_aloud": false, "sticky_drag": false},
 		"gameplay": {"execution_speed": 1.0, "show_step_numbers": true, "auto_pause_on_focus_loss": true,
 				"offer_hints_after_failures": 2, "allow_camera_rotate": false, "show_trail": true},
-		"parental": {"break_reminder_min": 0},
+		"parental": {"break_reminder_min": 0, "check_updates": true},
 	}
 	_assert_same(s.to_dict(), expected, "settings round trip")
 	# 정수 필드는 int, 실수 필드는 float로 나온다(JSON은 모두 float로 읽힌다)

@@ -27,6 +27,7 @@ const EXEMPT: Dictionary = {
 	"parent_corner|Break_45": "숫자 칩 45분 — 숫자가 그림",
 	"parent_corner|GateHold": "꾹 누르기 — 채워지는 원을 단추가 스스로 그린다(ParentHoldButton._draw)",
 	"parent_corner|EraseHold": "꾹 누르기 — 위와 같은 단추",
+	"update|GateHold": "꾹 누르기 — 위와 같은 단추(「새 버전」의 어른 확인)",
 	"studio_name|Look_*": "낱말 카드 — 글이 고를 낱말 그 자체(고른 것은 ✓ 그림, STUDIO.md 3.6절)",
 	"studio_name|Place_*": "낱말 카드 — 위와 같음",
 	"coding_editor|Step-10": "숫자 칩 −10 — 숫자가 그림(±1은 − · ＋ 그림)",

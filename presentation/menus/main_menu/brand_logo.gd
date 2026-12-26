@@ -27,6 +27,8 @@ func _init() -> void:
 	name = "BrandName"
 	theme_type_variation = &"DisplayLabel"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	visible_characters = 0                                       # 투명한 글도 그리기를 한 번 부른다
 	add_theme_color_override(&"font_color", Color(1.0, 1.0, 1.0, 0.0))
 	add_theme_font_size_override(&"font_size", 22)               # 숨긴 원래 글 — 배치 크기는 아래 _measure가 정한다
 	_shine = Control.new()

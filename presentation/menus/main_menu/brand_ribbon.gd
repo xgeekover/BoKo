@@ -58,10 +58,18 @@ func _draw() -> void:
 		b.fan(Vector2(x + d * TAIL, (h + DROP) * 0.5), PackedVector2Array([Vector2(x, DROP), Vector2(x + d * TAIL * 1.7, DROP), Vector2(x + d * TAIL * 1.7, h), Vector2(x, h),
 				Vector2(x + d * TAIL * 0.55, (h + DROP) * 0.5)]), dark)
 		b.triangle(Vector2(x + d * TAIL * 0.8, h - DROP), Vector2(x + d * TAIL * 1.7, h - DROP), Vector2(x + d * TAIL * 1.7, h), blue.darkened(0.52))
+	var face := Rect2(TAIL * 0.8, 0.0, w - TAIL * 1.6, h - DROP + 4.0)     # 앞면 = 아래쪽 4 px 두께 위의 둥근 네모(꼬리와 한 번에 그린다)
+	b.soft_fan(face.get_center(), _rounded(face), blue.darkened(0.18), -0.5)
+	face.size.y -= 4.0
+	b.soft_fan(face.get_center(), _rounded(face), blue, -0.5)
 	b.draw_into(self)
-	var face := StyleBoxFlat.new()
-	face.bg_color = blue
-	face.set_corner_radius_all(UiTokens.RADIUS_S)
-	face.border_width_bottom = 4
-	face.border_color = blue.darkened(0.18)
-	draw_style_box(face, Rect2(TAIL * 0.8, 0.0, w - TAIL * 1.6, h - DROP + 4.0))
+
+
+static func _rounded(r: Rect2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var rad := float(UiTokens.RADIUS_S)
+	for k: int in range(4):                                          # 오른쪽 아래 → 왼쪽 아래 → 왼쪽 위 → 오른쪽 위
+		var corner := Vector2(r.end.x - rad if k == 0 or k == 3 else r.position.x + rad, r.end.y - rad if k < 2 else r.position.y + rad)
+		for i: int in range(7):
+			out.append(corner + Vector2.from_angle(PI * 0.5 * (float(k) + float(i) / 6.0)) * rad)
+	return out

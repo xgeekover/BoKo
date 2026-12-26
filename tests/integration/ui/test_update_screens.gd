@@ -4,6 +4,8 @@ extends GdUnitTestSuite
 
 const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const NEW: String = "99.0.0"
+const ButtonIcons = preload("res://tests/integration/ui/test_button_icons.gd")
+const UiCheck = preload("res://tools/development/ui_check.gd")
 
 var _sh: ShellFixture = null
 var _port: FakeUpdatePort = null
@@ -11,6 +13,10 @@ var _platform: FakePlatform = null
 
 
 func after_test() -> void:
+	await _close()
+
+
+func _close() -> void:
 	if _sh == null:
 		return
 	var errs: Array[Dictionary] = _sh.mem_log.unconsumed_errors()
@@ -173,20 +179,70 @@ func test_the_result_of_the_last_update_is_told() -> void:
 
 
 ## 카드가 이름 단추 · 메뉴 단추를 덮지 않고 창 안에 있다
-func test_the_card_fits(window: Vector2i, _test_parameters := [[Vector2i(1280, 720)], [Vector2i(1920, 1080)], [Vector2i(1366, 768)], [Vector2i(2560, 1080)]]) -> void:
-	await _open(window)
-	_port.answer_new(NEW)
-	await _sh.frames(3)
-	var card: Rect2 = _card().get_global_rect()
-	assert_bool(_menu().get_global_rect().encloses(card)).override_failure_message("%s outside %s" % [card, _menu().get_global_rect()]).is_true()
-	for n: String in ["Profile", "Continue", "Start", "WorldMap", "Settings", "Parent", "Quit"]:
-		var b: Control = _menu().find_child(n, true, false) as Control
-		if b != null and b.is_visible_in_tree():
-			assert_bool(b.get_global_rect().intersects(card)).override_failure_message("%s %s covers %s" % [n, b.get_global_rect(), card]).is_false()
+func test_the_card_fits() -> void:
+	for window: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1366, 768), Vector2i(2560, 1080)]:
+		for locale: String in ["ko", "en"]:
+			await _open(window)
+			_sh.services.settings.set_locale(locale)
+			_port.answer_new(NEW)
+			await _sh.frames(3)
+			var at: String = "%s %s: " % [window, locale]
+			var card: Rect2 = _card().get_global_rect()
+			assert_bool(_menu().get_global_rect().encloses(card)).override_failure_message(at + "%s outside %s" % [card, _menu().get_global_rect()]).is_true()
+			for n: String in ["Profile", "Continue", "Start", "WorldMap", "Settings", "Parent", "Quit"]:
+				var b: Control = _menu().find_child(n, true, false) as Control
+				if b != null and b.is_visible_in_tree():
+					assert_bool(b.get_global_rect().intersects(card)).override_failure_message(at + "%s %s covers %s" % [n, b.get_global_rect(), card]).is_false()
+			await _close()
+
+
+## 화면 공통 규칙(UX-A01 크기 · UX-A02 간격 · UX-A06 주 행동 · 모든 단추에 그림)을 화면 순회가 열지 않는 상태에서도 지킨다 —
+## 순회의 앱에는 인터넷 포트가 없어 카드도, 관문 뒤도 열리지 않는다
+func test_every_state_keeps_the_screen_rules() -> void:
+	for window: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		await _open(window)
+		_port.answer_new(NEW)
+		await _sh.frames(3)
+		_check_rules("%s card" % window, 1)
+		_sh.ui().push(&"update", {})
+		await _sh.frames(3)
+		_check_rules("%s gate" % window, 0)
+		_screen().pass_gate()
+		await _sh.frames(3)
+		_check_rules("%s offer" % window, 1)
+		(_part("StartUpdate") as Button).pressed.emit()                          # 창 크기를 바꿔 끼운 시험 — 마우스 자리는 창마다 다르다
+		await _sh.frames(3)
+		_check_rules("%s downloading" % window, 0)
+		_port.download_ended.emit(&"download_failed")
+		await _sh.frames(3)
+		_check_rules("%s failed" % window, 1)
+		_port.block = &"read_only"
+		_sh.services.updates.changed.emit()
+		await _sh.frames(3)
+		_check_rules("%s blocked" % window, 0)
+		await _close()
+
+
+func _check_rules(where: String, primary: int) -> void:
+	var root: Node = _sh.ui().get_top_screen()
+	var controls: Array[Control] = UiCheck.hit_controls(root)
+	assert_int(controls.size()).override_failure_message(where + ": nothing to press").is_greater(0)
+	var problems: Array = Array(UiCheck.min_size_problems(controls, root, where)) + Array(UiCheck.spacing_problems(controls, root, where))
+	for b: Control in ButtonIcons.buttons_of(root):
+		if not b is ParentHoldButton and not ButtonIcons.has_picture(b):
+			problems.append("%s: %s has no icon" % [where, b.name])
+	assert_array(problems).override_failure_message("\n".join(problems)).is_empty()
+	assert_int(UiCheck.primary_count(root)).override_failure_message(where + ": primary actions").is_equal(primary)
 
 
 ## 「새 버전」 화면: 가장 긴 소식 · 큰 글자 · 모든 까닭에서 카드와 단추가 1280×720 창 안에 있다(내려받을 길이 없어지지 않게)
-func test_the_screen_fits_with_the_longest_news(locale: String, _test_parameters := [["ko"], ["en"]]) -> void:
+func test_the_screen_fits_with_the_longest_news() -> void:
+	for locale: String in ["ko", "en"]:
+		await _longest_news(locale)
+		await _close()
+
+
+func _longest_news(locale: String) -> void:
 	await _open(Vector2i(1280, 720))
 	_sh.services.settings.set_locale(locale)
 	_sh.services.settings.set_value(&"accessibility", &"text_size", "large")
@@ -203,7 +259,8 @@ func test_the_screen_fits_with_the_longest_news(locale: String, _test_parameters
 		if code != &"":
 			assert_bool(updates.start()).is_true()
 			await _sh.frames(3)
-			assert_bool(window.encloses(_part("StopUpdate").get_global_rect())).override_failure_message("stop %s" % _part("StopUpdate").get_global_rect()).is_true()
+			var running: Rect2 = (_part("StopUpdate").get_parent().get_parent() as Control).get_global_rect()
+			assert_bool(window.encloses(running)).override_failure_message("downloading %s" % running).is_true()
 			_port.download_ended.emit(code)
 			await _sh.frames(3)
 		var card: Rect2 = (_part("StartUpdate").get_parent().get_parent() as Control).get_global_rect()

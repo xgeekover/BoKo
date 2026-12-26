@@ -440,6 +440,7 @@ func _build_updates() -> Control:
 	into[0].add_child(_update_state)
 	_update_go = UiBuild.button("core.parent.update.check", &"SecondaryButton", REMOVE_SIZE)
 	_update_go.name = "UpdateGo"
+	UiBuild.set_icon(_update_go, "download", 40)
 	_update_go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_update_go.pressed.connect(_on_update_go)
 	into[0].add_child(_update_go)

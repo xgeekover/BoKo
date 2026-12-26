@@ -6,7 +6,6 @@
   "note": "새 버전 알리기와 바꾸기(ADR-0033): 메인 메뉴 카드 · 「새 버전」 화면 · 보호자 공간.",
   "messages": {
     "core.ui.update.card": "새 버전이 나왔어!",
-    "core.ui.update.card_version": "BoKo {version}",
     "core.ui.update.now": "업데이트",
     "core.ui.update.later": "나중에",
     "core.ui.update.title": "새 버전",
@@ -14,7 +13,7 @@
     "core.ui.update.versions": "{from} → {to}",
     "core.ui.update.keep": "아이의 기록과 스튜디오에서 만든 것은 그대로 있어요.",
     "core.ui.update.size": "받는 크기 {mb}MB",
-    "core.ui.update.start": "내려받고 바꾸기",
+    "core.ui.update.start": "지금 바꾸기",
     "core.ui.update.stop": "그만두기",
     "core.ui.update.downloading": "내려받는 중 {percent}%",
     "core.ui.update.unpacking": "받은 파일을 확인하고 있어요",

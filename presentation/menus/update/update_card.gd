@@ -17,21 +17,18 @@ static func create(services: AppServices) -> UpdateCard:
 	c.theme_type_variation = &"SlimPanel"
 	var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
 	c.add_child(row)
-	var words: VBoxContainer = UiBuild.vbox(0)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(words)
-	var title: Label = UiBuild.label("core.ui.update.card", &"BodyLabel")
+	var title: Label = UiBuild.label("core.ui.update.card", &"BodyLabel")       # 판 번호는 다음 화면에 — 카드는 한 줄(메뉴 그리기 한도 80)
 	title.name = "Title"
-	words.add_child(title)
-	var version: LocText = UiBuild.loc_text("core.ui.update.card_version", {"version": services.updates.offer().version}, &"CaptionLabel")
-	version.name = "Version"
-	words.add_child(version)
-	var go: Button = UiBuild.button("core.ui.update.now", &"PrimaryButton", BUTTON)
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(title)
+	var go: Button = UiBuild.button("core.ui.update.now", &"SecondaryButton", BUTTON)       # 주 행동은 「이어하기」 하나(UX-R01)
 	go.name = "Now"
+	UiBuild.set_icon(go, "download", 36)
 	go.pressed.connect(c.update_pressed.emit)
 	row.add_child(go)
 	var later: Button = UiBuild.button("core.ui.update.later", &"SecondaryButton", BUTTON)
 	later.name = "Later"
+	UiBuild.set_icon(later, "back", 36)      # 미션 「나중에」와 같은 그림(하던 곳으로)
 	later.pressed.connect(services.updates.put_off)
 	row.add_child(later)
 	return c

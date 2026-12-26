@@ -1,7 +1,7 @@
 class_name UpdateScreen
 extends Control
 ## 「새 버전」 `update`(0.6.0 — ADR-0033 · 사용자 요청 2026-12-26) — 메인 메뉴 카드 · 보호자 공간에서 push, args {gate_passed}.
-## 어른 확인(2초 꾹 — 보호자 공간과 같은 단추) → 무엇이 새로워졌나 · 받는 크기 · 기록은 그대로 → 「내려받고 바꾸기」 → 진행 막대 → 게임이 꺼졌다 새 버전으로 켜진다.
+## 어른 확인(2초 꾹 — 보호자 공간과 같은 단추) → 무엇이 새로워졌나 · 받는 크기 · 기록은 그대로 → 「지금 바꾸기」 → 진행 막대 → 게임이 꺼졌다 새 버전으로 켜진다.
 ## 스스로 바꿀 수 없는 컴퓨터(맥 · 리눅스 · 쓸 수 없는 폴더)에서는 까닭과 할 일을 글로만 알린다 — 링크를 열지 않는다(REQ-SAFE-906 그대로).
 ## 뒤로 · Esc = 닫기(받는 중이면 그만둔다). 확인 · 풀기 · 다시 켜기 동안에는 닫히지 않는다(몇 초).
 
@@ -161,11 +161,13 @@ func _build_content() -> Control:
 	box.add_child(_note)
 	_start = UiBuild.button("core.ui.update.start", &"PrimaryButton", BUTTON)
 	_start.name = "StartUpdate"
+	UiBuild.set_icon(_start, "download", 48)
 	_start.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_start.pressed.connect(_on_start)
 	box.add_child(_start)
 	_stop = UiBuild.button("core.ui.update.stop", &"SecondaryButton", BUTTON)
 	_stop.name = "StopUpdate"
+	UiBuild.set_icon(_stop, "stop", 48)
 	_stop.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_stop.pressed.connect(_on_stop)
 	box.add_child(_stop)
@@ -206,7 +208,7 @@ func _refresh() -> void:
 	_start.visible = at == UpdateService.Stage.OFFER and block == &""
 	_stop.visible = at == UpdateService.Stage.DOWNLOADING
 	_state.visible = block == &""
-	_badge.visible = at != UpdateService.Stage.OFFER or (block == &"" and error == &"")   # 까닭을 적을 자리
+	_badge.visible = at == UpdateService.Stage.OFFER and block == &"" and error == &""   # 까닭 · 진행 막대를 적을 자리
 	_note.visible = at == UpdateService.Stage.OFFER and (block != &"" or error != &"")
 	if _note.visible:
 		_note.text = String(BLOCKS.get(block, BLOCKS[&"not_here"])) if block != &"" else String(ERRORS.get(error, ERRORS[&"start_failed"]))
