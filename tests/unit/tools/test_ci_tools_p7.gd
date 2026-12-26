@@ -259,10 +259,49 @@ func test_windowed_gate_monitor_must_be_single_2560x1440() -> void:
 	for bad: Variant in ["1920", "x1080", "1920x", "1920x1080x2", "abcxdef"]:
 		var res := _gate_preflight(quiet, {}, "unlocked", ["--monitor", bad])
 		assert_int(int(res["exit"])).override_failure_message("--monitor %s\n%s" % [String(bad), String(res["output"])]).is_equal(2)
+	# (D-204) --displays 2 = 켜진 모니터 수를 선언 — 주 모니터 크기는 똑같이 요구 · 한 대면 오히려 기다림 · 꼴이 틀리면 사용법(종료 2)
+	var two := ["--displays", "2"]
+	var both: Array = [["2560 x 1440 @ 60.00Hz", true], ["1920 x 1080 @ 60.00Hz", false]]
+	for c: Variant in [
+		[both, 0, "WINDOWED_GATE RESULT: READY phase=7 display=main-of-2 2560x1440(source=file) need=main-of-2 2560x1440(from=default)"],
+		[[["2560 x 1440 @ 60.00Hz", true]], 5, "WINDOWED_GATE RESULT: WAITING reason=monitor main=2560x1440 displays=1 need=main-of-2 2560x1440"],
+		[[["1920 x 1080 @ 60.00Hz", true], ["2560 x 1440 @ 60.00Hz", false]], 5, "WINDOWED_GATE RESULT: WAITING reason=monitor main=1920x1080 displays=2 need=main-of-2 2560x1440"],
+	]:
+		var a := c as Array
+		var res := _gate_preflight(quiet, _displays(a[0] as Array), "unlocked", two)
+		var out := String(res["output"])
+		assert_str(out).override_failure_message("--displays 2 %s\n%s" % [str(a[0]), out]).contains(String(a[2]))
+		assert_int(int(res["exit"])).override_failure_message("--displays 2 %s exit\n%s" % [str(a[0]), out]).is_equal(int(a[1]))
+	for bad: Variant in ["0", "5", "two", ""]:
+		var res := _gate_preflight(quiet, {}, "unlocked", ["--displays", bad])
+		assert_int(int(res["exit"])).override_failure_message("--displays %s\n%s" % [String(bad), String(res["output"])]).is_equal(2)
 	# 잠금 시험 값 locked = 1)에서 멈춤(모니터를 보기 전) — 시험 값이 실제로 읽히는지
 	var locked := _gate_preflight(quiet, _displays([["1920 x 1080 @ 60.00Hz", true]]), "locked")
 	assert_str(String(locked["output"])).override_failure_message(String(locked["output"])).contains("WINDOWED_GATE RESULT: WAITING reason=screen_locked")
 	assert_int(int(locked["exit"])).is_equal(3)
+
+
+## (D-204) 모니터 여럿을 선언한 게이트의 끝 확인: 창이 주 모니터에 있었는가 — 시험이 남긴 두 줄로. 없는 줄 · 작은 모니터의 크기 = no
+func test_windowed_gate_checks_that_the_windows_were_on_the_main_monitor() -> void:
+	var full := "UX_A03_WINDOWS { \"1280x720\": \"real\", \"fullscreen\": \"ok %s\", \"fs1280x720\": \"fs_scaled %s\" }\n"
+	var tour := "[w2] screen=%s source=NSScreen.visibleFrame\n"
+	var i: int = 0
+	for c: Variant in [
+		[full % ["2560x1440", "2560x1440"], tour % "2560x1332", 0, "windows_on_main=yes fullscreen=2560x1440 w2_screen=2560x1332"],
+		[full % ["1920x1080", "1920x1080"], tour % "2560x1332", 1, "windows_on_main=no fullscreen=1920x1080"],
+		[full % ["2560x1440", "2560x1440"], tour % "1920x1055", 1, "windows_on_main=no"],
+		["", tour % "2560x1332", 1, "windows_on_main=no fullscreen=? "],
+		[full % ["2560x1440", "2560x1440"], "", 1, "w2_screen=?"],
+	]:
+		var a := c as Array
+		i += 1
+		var run_dir := _tmp.path_join("displays_run_%d" % i)
+		_write(run_dir.path_join("logs/W1_gdunit_wnd.log"), String(a[0]))
+		_write(run_dir.path_join("logs/W2_ui_w2.log"), String(a[1]))
+		var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root() + "/tools/development/gate_displays.py", run_dir, "2560", "1440"]), 60, {})
+		var out := String(res["output"])
+		assert_str(out).override_failure_message("case %d\n%s" % [i, out]).contains(String(a[3]))
+		assert_int(int(res["exit"])).override_failure_message("case %d exit\n%s" % [i, out]).is_equal(int(a[2]))
 
 
 func _write(file_path: String, text: String) -> void:

@@ -32,7 +32,10 @@
 #   4) 시연 그림 모으기: W1 창 suite의 SCN-04 창 짝 시험(tests/ui/test_w1_playthrough_windowed.gd)이 남긴 build/evidence/P4/demo/<UTC>/shots/*.png
 #      (첫 실행 → 오프닝 → 허브 첫 진입 → s01 보상 → 미션마다 허브 변화 → 다음 섬 카드 → 끝 월드맵)를 build/evidence/P4/demo/gate_<run_id>/로 복사
 #   5) 요약 줄(P7-T2 — 앞에 `WINDOWED_GATE MONITOR` · `WINDOWED_GATE UX_A03` · `WINDOWED_GATE W2` 줄, 마지막 줄에 monitor= · ux_a03= · w2=): run_id · CI_VERDICT · W1 단계 시간(초 — 타임아웃 개정 자료, 한도는 숫자를 여기 적지 않고 tools/ci/ci_pipeline.py TIMEOUTS에서 읽어 적는다) · C6 시간 · 그림 수
-# 사용: tools/development/run_windowed_gate.sh [--phase N] [--allow-dirty] [--preflight] [--monitor <W>x<H>]
+#   6) (Queen D-204) `--displays N`(N ≥ 2)을 선언했을 때만: 모니터가 실행 중 바뀌지 않았고 **창이 모두 주 모니터에 있었는지**(tools/development/gate_displays.py)를
+#      보고, 아니면 게이트가 PASS여도 종료 7(증거로 쓰지 않는다). 한 대일 때는 창이 갈 곳이 하나라 보지 않는다.
+# 사용: tools/development/run_windowed_gate.sh [--phase N] [--allow-dirty] [--preflight] [--monitor <W>x<H>] [--displays <1-4>]
+#   --displays    = 켜진 모니터 수(기본 1 — 하나). 둘을 켜 둔 컴퓨터에서 그대로 돌릴 때 **미리 선언**한다. 주 모니터 크기는 똑같이 요구하고, 위 6)이 더해진다.
 #   --monitor     = 1b)의 기대 크기(기본 2560x1440 · 모니터 하나는 그대로 요구 — D-158 Phase 7 = `--monitor 1920x1080`)
 #   --allow-dirty = 2) 건너뜀 — 연습용, 게이트 증거로 쓰지 않는다
 #   --preflight   = 0) · 1) · 1b) · 2) 확인만 하고 끝(`WINDOWED_GATE RESULT: READY …` 종료 0 — 2시간 실행 전에 조건만 본다. 조건이 어긋나면 같은
@@ -42,7 +45,7 @@
 #     읽는다(검사 자체 시험용 — 게이트 실행에 쓰지 않는다. self_pid가 없으면 이 스크립트의 pid).
 #   시험용 환경 변수 BOKO_SCREEN_LOCK_STATE=locked|unlocked: **--preflight일 때만** 1)이 ioreg 대신 이 값을 쓴다(P7-T2 — 화면이 잠긴 CI에서도 1b) 모니터
 #     시험이 1)에서 멈추지 않게. 게이트 실행(--preflight 없음)에서는 무시하고 늘 ioreg를 본다 — 잠금 확인을 건너뛰는 길이 되지 않게).
-# 종료 코드: 0 READY/게이트 PASS · 2 사용법 · 3 화면 잠김 · 4 더러운 트리 · 5 모니터(reason=monitor · display_unknown) · 6 다른 Godot · CI · 그 밖 = run_ci.sh 종료 코드.
+# 종료 코드: 0 READY/게이트 PASS · 2 사용법 · 3 화면 잠김 · 4 더러운 트리 · 5 모니터(reason=monitor · display_unknown) · 6 다른 Godot · CI · 7 선언한 여러 모니터의 끝 확인 실패(위 6)) · 그 밖 = run_ci.sh 종료 코드.
 # 그림은 사람이 직접 열어 본다(W2 후보·시연 그림 = 사람 확인 대기 — Queen D-079 D-Q2).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -50,8 +53,8 @@ REPO="$(cd "$HERE/../.." && pwd)"
 ALLOW_DIRTY=0
 PHASE=4
 PREFLIGHT=0
-NEED_W=2560; NEED_H=1440; NEED_DISPLAYS=1; NEED_FROM="default"
-USAGE="usage: run_windowed_gate.sh [--phase N] [--allow-dirty] [--preflight] [--monitor <W>x<H>]"
+NEED_W=2560; NEED_H=1440; NEED_DISPLAYS=1; NEED_FROM="default"; NEED_KIND="single"
+USAGE="usage: run_windowed_gate.sh [--phase N] [--allow-dirty] [--preflight] [--monitor <W>x<H>] [--displays <1-4>]"
 while [ $# -gt 0 ]; do
   case "$1" in
     --allow-dirty) ALLOW_DIRTY=1; shift ;;
@@ -61,6 +64,10 @@ while [ $# -gt 0 ]; do
       MON="${2:-}"; NEED_W="${MON%%x*}"; NEED_H="${MON#*x}"; NEED_FROM="option"
       case "$MON" in *x*) ;; *) NEED_W="" ;; esac
       case "$NEED_W:$NEED_H" in :*|*:|*[!0-9:]*) echo "$USAGE (--monitor takes <W>x<H>, e.g. 1920x1080)" >&2; exit 2 ;; esac
+      shift 2 ;;
+    --displays)
+      case "${2:-}" in [1-4]) NEED_DISPLAYS="$2" ;; *) echo "$USAGE (--displays takes 1 to 4)" >&2; exit 2 ;; esac
+      [ "$NEED_DISPLAYS" = "1" ] || NEED_KIND="main-of-$NEED_DISPLAYS"
       shift 2 ;;
     *) echo "$USAGE" >&2; exit 2 ;;
   esac
@@ -162,7 +169,7 @@ if [ "$LOCK_STATE" = "locked" ]; then
   echo "WINDOWED_GATE RESULT: WAITING reason=screen_locked (창 실행 대기 — 화면 잠금을 풀고 다시)"
   exit 3
 fi
-DISPLAY_NOTE="display=skipped(not macOS) need=single ${NEED_W}x${NEED_H}(from=$NEED_FROM)"
+DISPLAY_NOTE="display=skipped(not macOS) need=$NEED_KIND ${NEED_W}x${NEED_H}(from=$NEED_FROM)"
 # 1b) 모니터 읽기 — 한 줄 "<W> <H> <켜진 모니터 수> <근거>" 또는 "? ? ? <까닭>"(시험용 BOKO_DISPLAY_PROFILE_JSON이 있으면 그 파일)
 read_display() {
   local profile
@@ -196,14 +203,14 @@ if [ "$(uname)" = "Darwin" ]; then
   MAIN_W="${MAIN_W:-?}"; MAIN_H="${MAIN_H:-?}"; N_DISP="${N_DISP:-?}"; WHY="${WHY:-?}"
   case "$MAIN_W$MAIN_H" in
     ''|*[!0-9]*)
-      echo "WINDOWED_GATE RESULT: WAITING reason=display_unknown source=$PROFILE_SRC detail=$WHY displays=$N_DISP need=single ${NEED_W}x${NEED_H} need_from=$NEED_FROM (창 실행 대기 — 주 모니터 크기를 못 읽음: 모니터가 켜진 macOS 세션에서 다시)"
+      echo "WINDOWED_GATE RESULT: WAITING reason=display_unknown source=$PROFILE_SRC detail=$WHY displays=$N_DISP need=$NEED_KIND ${NEED_W}x${NEED_H} need_from=$NEED_FROM (창 실행 대기 — 주 모니터 크기를 못 읽음: 모니터가 켜진 macOS 세션에서 다시)"
       exit 5 ;;
   esac
   if [ "$MAIN_W" != "$NEED_W" ] || [ "$MAIN_H" != "$NEED_H" ] || [ "$N_DISP" != "$NEED_DISPLAYS" ]; then
-    echo "WINDOWED_GATE RESULT: WAITING reason=monitor main=${MAIN_W}x${MAIN_H} displays=$N_DISP need=single ${NEED_W}x${NEED_H} source=$PROFILE_SRC need_from=$NEED_FROM (창 실행 대기 — 게이트 모니터 조건 = 모니터 하나 · 논리 ${NEED_W}×${NEED_H}: 작으면 W2 큰 창이 줄어 size_mismatch(D-108) · UX-A03 줄인 창이 최소 1280×720 아래로 계산돼 건너뜀, 둘 이상이면 창이 놓인 모니터에 따라 결과가 바뀜(Q-I2-3))"
+    echo "WINDOWED_GATE RESULT: WAITING reason=monitor main=${MAIN_W}x${MAIN_H} displays=$N_DISP need=$NEED_KIND ${NEED_W}x${NEED_H} source=$PROFILE_SRC need_from=$NEED_FROM (창 실행 대기 — 게이트 모니터 조건 = 모니터 하나 · 논리 ${NEED_W}×${NEED_H}: 작으면 W2 큰 창이 줄어 size_mismatch(D-108) · UX-A03 줄인 창이 최소 1280×720 아래로 계산돼 건너뜀, 둘 이상이면 창이 놓인 모니터에 따라 결과가 바뀜(Q-I2-3))"
     exit 5
   fi
-  DISPLAY_NOTE="display=single ${MAIN_W}x${MAIN_H}(source=$PROFILE_SRC) need=single ${NEED_W}x${NEED_H}(from=$NEED_FROM)"
+  DISPLAY_NOTE="display=$NEED_KIND ${MAIN_W}x${MAIN_H}(source=$PROFILE_SRC) need=$NEED_KIND ${NEED_W}x${NEED_H}(from=$NEED_FROM)"
 fi
 echo "WINDOWED_GATE CHECK $DISPLAY_NOTE"
 if [ "$ALLOW_DIRTY" = "0" ] && [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no)" ]; then
@@ -237,7 +244,7 @@ if [ -n "$DISPLAY_BEFORE" ]; then
   fi
 fi
 python3 -I - "$RUN_DIR" "$RUN_ID" "$SHOTS" "$STAMP_BEFORE" "$PHASE" "$REPO/tools/ci/ci_pipeline.py" \
-    "${NEED_W}x${NEED_H}" "$NEED_FROM" "$DISPLAY_BEFORE" "${DISPLAY_AFTER:-$DISPLAY_BEFORE}" <<'PY' | tee -a "$REPO/build/windowed_gate_last.log"
+    "$NEED_KIND ${NEED_W}x${NEED_H}" "$NEED_FROM" "$DISPLAY_BEFORE" "${DISPLAY_AFTER:-$DISPLAY_BEFORE}" <<'PY' | tee -a "$REPO/build/windowed_gate_last.log"
 import glob, json, os, re, sys
 run_dir, run_id, shots, since, phase, pipeline = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
 need, need_from, disp_before, disp_after = sys.argv[7], sys.argv[8], sys.argv[9], sys.argv[10]
@@ -249,7 +256,8 @@ if disp_before:
     after = "same" if disp_after == disp_before else "changed(%s)" % " ".join(disp_after.split()[:3])
 else:
     got, got_short, after = "skipped(not macOS)", "skipped", "-"
-print("WINDOWED_GATE MONITOR need=single %s(from=%s) got=%s after=%s" % (need, need_from, got, after))
+print("WINDOWED_GATE MONITOR need=%s(from=%s) got=%s after=%s" % (need, need_from, got, after))
+need = need.split()[-1]
 # (P7-T2 — D-158) UX-A03 건너뜀(창 조건)은 통과로 세지 않는다: W1 로그의 UX_A03_WINDOW_SKIP · UX_A03_STOPS 줄 + 창 XML의 그 시험 결과
 try:
     w1 = open(os.path.join(run_dir, "logs", "W1_gdunit_wnd.log"), encoding="utf-8", errors="replace").read()
@@ -311,4 +319,11 @@ except Exception:
 print("WINDOWED_GATE RESULT: %s phase=%s run_id=%s monitor=%s(need %s) ux_a03=%s(skipped %d) w2=%s(skipped %d) W1_s=%s C6_s=%s W2_s=%s PR_s=%s demo_shots=%s (W1 한도 %s s — 실측 × 5가 넘으면 개정)" % (
     verdict, phase, run_id, got_short, need, status, skipped, w2_status, len(w2_skips), secs("W1"), secs("C6"), secs("W2"), secs("PR"), shots, w1_limit()))
 PY
+if [ "$NEED_DISPLAYS" != "1" ] && [ -n "$DISPLAY_BEFORE" ]; then
+  python3 -I "$HERE/gate_displays.py" "$RUN_DIR" "$NEED_W" "$NEED_H" | tee -a "$REPO/build/windowed_gate_last.log"
+  if [ "${PIPESTATUS[0]}" != "0" ] || [ "${DISPLAY_AFTER:-}" != "$DISPLAY_BEFORE" ]; then
+    echo "WINDOWED_GATE WARNING displays_not_as_declared (모니터 $NEED_DISPLAYS대를 선언했는데 도는 동안 바뀌었거나 창이 주 모니터 밖에 있었음 — 창 결과를 증거로 쓰지 않는다)"
+    [ "$CODE" = "0" ] && CODE=7
+  fi
+fi
 exit "$CODE"

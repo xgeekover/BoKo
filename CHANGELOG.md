@@ -30,6 +30,14 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.5.1] — 공개 전 (Core PATCH — 사용자가 찾은 결함 하나, BRIEF D-203)
+
+### Fixed
+- **BUG-0152**: 섬에서 마우스로 단추를 쓴 뒤 스페이스를 누를 때마다 「잠깐 쉬기」가 다시 열리던 것(할 일 카드 · 「보코」 단추도 같음). 섬 화면의 단추는 이제 초점을 받지 않는다 — 스페이스는 점프만, 엔터는 말하기만. 공개된 0.4.0 · 0.5.0에도 있었다
+
+### Changed
+- 걷기 대본 `p6_full` · `p6_tour` · `p6_menu`에 "마우스로 메뉴를 쓴 뒤 스페이스" 다섯 걸음을 더함
+
 ## [0.5.0] — 2026-12-26 (Core MINOR — 그림 다듬기, 게이트 PASS · 2026-12-26 병합과 공개 승인 · GitHub 시험판, BRIEF D-193 ~ D-202 · ADR-0030 · 태그 `core-v0.5.0`)
 
 사용자 요청으로 게임 전체의 그림과 화면을 다듬었다(`docs/game-design/ART_POLISH.md`, 화면 검토 두 번 — D-195 · D-197). 저장 `boko.save` v1 · 스튜디오 파일 · 스테이지 · 문장 · 규칙과 판정은 그대로다. 네 섬 모듈은 1.1.1 — 이야기 카메라 · 친구와 게시판의 방향 · 모자와 섬 그림만 바뀌었다.

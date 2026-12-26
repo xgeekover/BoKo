@@ -10,6 +10,7 @@ extends Control
 ##   (P4-FH RB-04) 말풍선 "E · 클릭 말하기"를 누르면(왼쪽 클릭) 그 대상과 상호작용 — WorldHubController.use_target(E와 같은 길).
 ## - (P4-FH RB-11) 진행 중 미션이 없을 때 추적 카드: 받을 새 미션(! — MissionService.npc_indicator new)이 있으면 "! 표시 친구를 찾아봐", 없으면
 ##   "게시판에서 스테이지를 골라 봐"(길 안내 목표도 게시판 — WorldHubController.guide_target). 진행 글 = 「스테이지 n / m」(아이 말 사전 — 한 단계 ≠ 스테이지).
+## - (BUG-0152) 이 화면의 단추는 초점을 받지 않는다 — Space(점프) · Enter(말하기) · 화살표(걷기)가 단추도 누르거나 고르지 않게(_never_take_focus).
 ## - 조작 안내 카드 760×96(왼쪽 아래): 월드 첫 방문에만(허브가 show_controls_card) · ✕ 닫기.
 ##   (P6-F1 BUG-0079) 키보드 길: 카드가 떠 있으면 Esc(뒤로 규칙 — 맨 위 것부터)가 먼저 카드를 닫는다(handle_back), 그다음 Esc = 일시정지.
 ##   길 안내 켜기/끄기 키 = G(InputManager.GUIDE_TOGGLE — 허브가 받음) — 카드 둘째 줄 `core.ui.hub.controls_guide`(「G 길 안내」 — 첫 줄은
@@ -558,6 +559,17 @@ func _build() -> void:
 	_prompt.add_child(_prompt_text)
 	_prompt.visible = false
 	add_child(_prompt)
+	_never_take_focus()
+
+
+## (BUG-0152) 걷는 동안 키는 보코의 것이다: Space = 점프 · Enter = 말하기 · 화살표 = 걷기. 단추가 초점을 갖고 있으면 같은 키가 그 단추도 누른다
+## (마우스로 ≡을 누른 뒤 메뉴를 닫으면 Space마다 일시정지가 다시 열렸다). 그래서 이 화면의 것은 초점을 받지 않는다 — 마우스는 그대로 되고,
+## 키보드 길은 Esc(일시정지) · G(길 안내)다. 단추가 더 생겨도 지켜지게 하나하나가 아니라 여기서 한꺼번에 끈다.
+func _never_take_focus() -> void:
+	for n: Node in find_children("*", "Control", true, false):
+		var c: Control = n as Control
+		if c.focus_mode == Control.FOCUS_ALL or c.focus_mode == Control.FOCUS_CLICK:      # 글의 FOCUS_ACCESSIBILITY(화면 읽기 도구만)는 그대로
+			c.focus_mode = Control.FOCUS_NONE
 
 
 func _place_prompt() -> void:

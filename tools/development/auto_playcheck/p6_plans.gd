@@ -221,6 +221,12 @@ static func tour_from_map(ws: Array[Dictionary], bell_worlds: Array[Dictionary])
 		{"id": "p6_ux_break", "do": "ux", "name": "p6_break_reminder"},
 		{"id": "p6_break_continue", "do": "click", "target": "Continue", "expect": {"screen": "explore_hud", "not_visible": "Continue"},
 			"timeout_s": 10.0},
+		# (BUG-0152) 마우스로 ≡ → 설정 → 뒤로 → 계속하기 다음의 Space = 점프뿐. 메뉴가 다시 열렸으면 바로 뒤 Esc가 그것을 닫아 p6_pause가 떨어진다
+		{"id": "p6_mouse_pause", "do": "click", "target": "Pause", "expect": {"screen": "pause", "visible": "Settings"}, "timeout_s": 10.0},
+		{"id": "p6_mouse_settings", "do": "click", "target": "Settings", "expect": {"screen": "settings"}, "timeout_s": 20.0},
+		{"id": "p6_mouse_settings_back", "do": "click", "target": "Back", "expect": {"screen": "pause"}, "timeout_s": 20.0},
+		{"id": "p6_mouse_resume", "do": "click", "target": "Resume", "expect": {"screen": "explore_hud"}, "timeout_s": 10.0},
+		{"id": "p6_space_after_mouse", "do": "key", "key": "SPACE", "expect": {"screen": "explore_hud"}, "timeout_s": 5.0},
 		{"id": "p6_pause", "do": "key", "key": "ESCAPE", "expect": {"screen": "pause", "visible": "Guide"}, "timeout_s": 10.0},
 		{"id": "p6_pause_guide", "do": "click", "target": "Guide", "expect": {"screen": "learning_guide"}, "timeout_s": 20.0},
 		{"id": "p6_shot_pause_guide", "do": "shot", "name": "p6_11_pause_guide"},
