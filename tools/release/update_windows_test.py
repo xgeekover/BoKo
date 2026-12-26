@@ -181,7 +181,7 @@ def main():
 
     r, game, data = play("good", work, os.path.join(work, "old"), old)
     need(r.get("what") == "new" and r.get("version") == new, "the new version opened by itself")
-    need("--updated" in r.get("args", []), "it was told that the update worked")
+    need(r.get("last") == "updated", "it was told that the update worked")
     need(r.get("coins", 0) >= 4321 and abs(r.get("music", 0) - 0.35) < 0.001, "progress and settings are still there")
     need({f: sha(os.path.join(game, f)) for f in new_sha} == new_sha, "the game folder holds the new files, byte for byte")
     need(os.path.isfile(os.path.join(game, "licenses", "a.txt")), "files in sub-folders arrived")
@@ -193,7 +193,7 @@ def main():
     need({ua for _p, ua in Quiet.seen} == {"BoKo"}, "the only name sent was BoKo")
 
     r, game, data = play("blocked_file", work, os.path.join(work, "old"), old, hold="README_ko.txt")
-    need(r.get("what") == "came_back" and r.get("version") == old and "--update-failed" in r.get("args", []), "a file in use: everything is put back and the old game opens again")
+    need(r.get("what") == "came_back" and r.get("version") == old and r.get("last") == "failed", "a file in use: everything is put back and the old game opens again")
     need({f: sha(os.path.join(game, f)) for f in old_sha} == old_sha, "the old files are back, byte for byte")
     need(r.get("coins", 0) >= 4321, "progress is still there")
     rest = [f for f in os.listdir(game) if f.endswith((".old", ".new", ".tmp"))]

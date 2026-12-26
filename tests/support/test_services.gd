@@ -55,6 +55,7 @@ static func build(overrides: Dictionary = {}) -> AppServices:
 	parts["module_probe"] = overrides.get("module_probe", null)
 	if not bool(overrides.get("product_speech", false)):
 		parts["speech"] = overrides.get("speech", null)   # (P6-I0) 기본 = 읽어 주기 없음(결정적) — 제품 조립은 GodotSpeechAdapter
+	parts["update_port"] = overrides.get("update_port", null)   # (0.6.0) 기본 = 새 버전 확인 없음 — 시험은 인터넷에 나가지 않는다
 	var mem_log: Variant = overrides.get("log", null)
 	if overrides.has("log_sinks"):
 		parts["log_sinks"] = overrides["log_sinks"]

@@ -25,7 +25,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _done:
 		return
-	var app: Node = get_node_or_null(^"/root/App")
+	var app: Node = get_parent().get_node_or_null(^"App")
 	var s: Object = app.call(&"get_services") if app != null else null
 	if Time.get_ticks_msec() - _t0 > LIMIT_MS:
 		_write(s, "timeout")
@@ -41,7 +41,7 @@ func _process(_delta: float) -> void:
 			_write(s, "new")
 			(s.get(&"game") as Object).call(&"request_quit")
 		return
-	if OS.get_cmdline_user_args().has("--update-failed"):          # 바꾸기가 안 돼 되돌아온 옛 게임 — 다시 누르지 않는다
+	if _last(u) == "failed":          # 바꾸기가 안 돼 되돌아온 옛 게임 — 다시 누르지 않는다
 		if _ready_ms == 0:
 			_ready_ms = Time.get_ticks_msec()
 		elif Time.get_ticks_msec() - _ready_ms > SETTLE_MS:
@@ -63,6 +63,11 @@ func _process(_delta: float) -> void:
 		(s.get(&"game") as Object).call(&"request_quit")
 
 
+## 게임이 알고 있는 지난 바꾸기의 결말: updated · failed · 빈 글
+func _last(u: Object) -> String:
+	return String((u.get(&"_port") as Object).call(&"last_result"))
+
+
 func _mark(s: Object) -> void:
 	var save: Object = s.get(&"save")
 	(save.call(&"get_data") as Object).set(&"coins", COINS)
@@ -76,7 +81,7 @@ func _write(s: Object, what: String) -> void:
 	if s != null and s.get(&"updates") != null:
 		var u: Object = s.get(&"updates")
 		d["version"] = String(u.call(&"current_version"))
-		d["args"] = Array(OS.get_cmdline_user_args())
+		d["last"] = _last(u)
 		var data: Object = (s.get(&"save") as Object).call(&"get_data")
 		d["coins"] = int(data.get(&"coins")) if data != null else -1
 		d["music"] = float(((s.get(&"settings") as Object).call(&"get_settings") as Object).call(&"get_value", "audio", "music"))

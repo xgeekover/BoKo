@@ -123,7 +123,7 @@ func cancel() -> void:
 ## 0.0 ~ 1.0
 func progress() -> float:
 	if _stage == Stage.DOWNLOADING:
-		return clampf(float(_port.downloaded_bytes()) / float(maxi(1, _offer.size)), 0.0, 1.0)
+		return clamp(float(_port.downloaded_bytes()) / float(maxi(1, _offer.size)), 0.0, 1.0)
 	return 1.0 if _stage == Stage.UNPACKING or _stage == Stage.RESTARTING else 0.0
 
 

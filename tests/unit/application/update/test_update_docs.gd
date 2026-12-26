@@ -30,7 +30,8 @@ func test_nothing_new() -> void:
 func test_odd_lists_are_nothing_new() -> void:
 	var now: SemVer = SemVer.parse(NOW)
 	for odd: Variant in [null, 3, "x", {"message": "rate limit"}, [1, null, "x"], [{"tag_name": 5}], [{"tag_name": "core-v9.0.0", "assets": "x"}],
-			[{"tag_name": "core-v9.0.0", "assets": [1, {"name": 2}]}]]:
+			[{"tag_name": "core-v9.0.0", "assets": [1, {"name": 2}]}],
+			[{"tag_name": "core-v9.0.0", "draft": "no", "assets": [{"name": UpdateDocs.manifest_name("9.0.0")}]}]]:
 		assert_str(UpdateDocs.newest_version(odd, now)).override_failure_message(str(odd)).is_empty()
 
 
@@ -73,10 +74,10 @@ func test_old_or_different_versions_are_refused() -> void:
 
 
 func test_odd_packages_are_refused() -> void:
-	for bad: Dictionary in [{"name": "../BoKo.zip"}, {"name": "BoKo-0.7.1-windows-x86_64.zip"}, {"size": 0}, {"size": -5}, {"size": 1.5}, {"size": 999999999999},
+	for bad: Dictionary in [{"name": 5}, {"name": "../BoKo.zip"}, {"name": "BoKo-0.7.1-windows-x86_64.zip"}, {"size": 0}, {"size": -5}, {"size": 1.5}, {"size": 999999999999},
 			{"size": "55"}, {"sha256": "abc"}, {"sha256": "g".repeat(64)}, {"sha256": 5}]:
 		assert_bool(_read(_payload({}, bad)).ok).override_failure_message(str(bad)).is_false()
-	for bad: Dictionary in [{"format": "boko.save"}, {"schema_version": 2}, {"schema_version": "1"}, {"packages": []}]:
+	for bad: Dictionary in [{"format": 5}, {"format": "boko.save"}, {"schema_version": 2}, {"schema_version": "1"}, {"packages": []}]:
 		assert_bool(_read(_payload(bad)).ok).override_failure_message(str(bad)).is_false()
 	assert_bool(_read("[]").ok).is_false()
 	assert_bool(_read("{").ok).is_false()

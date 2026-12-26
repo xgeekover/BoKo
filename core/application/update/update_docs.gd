@@ -29,7 +29,7 @@ static func newest_version(releases: Variant, current: SemVer) -> String:
 	if typeof(releases) != TYPE_ARRAY or current == null:
 		return ""
 	for r: Variant in releases as Array:
-		if typeof(r) != TYPE_DICTIONARY or (r as Dictionary).get("draft", false) == true:
+		if typeof(r) != TYPE_DICTIONARY or not _is_public(r as Dictionary):
 			continue
 		var tag: Variant = (r as Dictionary).get("tag_name", "")
 		if typeof(tag) != TYPE_STRING or not String(tag).begins_with(TAG_PREFIX):
@@ -47,7 +47,7 @@ static func _has_asset(release: Dictionary, file_name: String) -> bool:
 	if typeof(assets) != TYPE_ARRAY:
 		return false
 	for a: Variant in assets as Array:
-		if typeof(a) == TYPE_DICTIONARY and (a as Dictionary).get("name", "") == file_name:
+		if typeof(a) == TYPE_DICTIONARY and _is_text((a as Dictionary).get("name", null), file_name):
 			return true
 	return false
 
@@ -69,7 +69,7 @@ static func read_offer(payload: String, version: String, current: SemVer, os_fam
 	if typeof(v) != TYPE_DICTIONARY:
 		return _bad("not an object")
 	var d: Dictionary = v
-	if d.get("format", "") != FORMAT or not _is_int(d.get("schema_version", null), SCHEMA, SCHEMA):
+	if not _is_text(d.get("format", null), FORMAT) or not _is_int(d.get("schema_version", null), SCHEMA, SCHEMA):
 		return _bad("format")
 	var named: SemVer = SemVer.parse(String(d["version"])) if typeof(d.get("version", null)) == TYPE_STRING else null
 	if named == null or str(named) != version or current == null or named.compare(current) <= 0:
@@ -83,7 +83,7 @@ static func read_offer(payload: String, version: String, current: SemVer, os_fam
 	if typeof(p) == TYPE_DICTIONARY:
 		var row: Dictionary = p
 		var sha: Variant = row.get("sha256", null)
-		if row.get("name", "") != package_name(version, os_family) or not _is_int(row.get("size", null), 1, MAX_PACKAGE_BYTES) \
+		if not _is_text(row.get("name", null), package_name(version, os_family)) or not _is_int(row.get("size", null), 1, MAX_PACKAGE_BYTES) \
 				or typeof(sha) != TYPE_STRING or String(sha).length() != 64 or not String(sha).is_valid_hex_number():
 			return _bad("package")
 		o.file_name = row["name"]
@@ -115,10 +115,21 @@ static func _object(text: String) -> Variant:
 	return j.data if j.parse(text) == OK else null
 
 
+## 남이 보낸 값은 종류부터 본다 — 다른 종류를 ==로 견주면 엔진 오류다(5 == "core")
+static func _is_text(v: Variant, want: String) -> bool:
+	return typeof(v) == TYPE_STRING and String(v) == want
+
+
+## 초안이 아니다. draft 칸이 참 · 거짓이 아니면 모르는 꼴이니 건너뛴다
+static func _is_public(release: Dictionary) -> bool:
+	var draft: Variant = release.get("draft", false)
+	return typeof(draft) == TYPE_BOOL and not bool(draft)
+
+
 static func _is_int(v: Variant, low: int, high: int) -> bool:
 	if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
 		return false
-	return float(v) == floorf(float(v)) and float(v) >= float(low) and float(v) <= float(high)
+	return float(v) == floor(float(v)) and float(v) >= float(low) and float(v) <= float(high)
 
 
 static func _bad(what: String) -> Result:
