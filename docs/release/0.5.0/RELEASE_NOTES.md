@@ -4,7 +4,7 @@
 |---|---|
 | 판 | 0.5.0 |
 | 이름 | BoKo – Coding Adventure (보코) |
-| 내보낸 날 | (아직 내보내지 않음 — 게이트와 사용자 승인 뒤에 채움) |
+| 내보낸 날 | 2026-12-26 — [GitHub 페이지](https://github.com/xgeekover/BoKo/releases/tag/core-v0.5.0)에 **시험판(Pre-release)**으로 올렸어요 |
 | 받는 파일 | 맥 `BoKo-0.5.0-macos-universal.dmg` · Windows `BoKo-0.5.0-windows-x86_64.zip` · Linux `BoKo-0.5.0-linux-x86_64.tar.gz` |
 | 설치 안내 | 함께 보내는 `BoKo-0.5.0-INSTALL_ko.pdf` · `BoKo-0.5.0-INSTALL_en.pdf`(저장소 정본: [한국어](../INSTALL_ko.md) · [English](../INSTALL_en.md)) |
 | 저작권 | © 2026 BoKo · 모든 권리 보유 |
