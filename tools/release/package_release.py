@@ -24,6 +24,7 @@
 마지막 줄: `PACKAGE_RELEASE RESULT: PASS|TEST_ONLY|FAIL …`. 종료 0 PASS · 1 FAIL · 2 사용법 · 3 TEST_ONLY · 4 더러운 트리.
 """
 import datetime
+import filecmp
 import gzip
 import hashlib
 import io
@@ -766,9 +767,22 @@ def install_records(folder, repo):
     for kind in ("AUTO-P8-01", "AUTO-P8-02"):          # 흐름 점검을 빼먹은 채 기록을 옮기지 않는다(BUG-0141)
         if not [n for n, _to in wanted if n.startswith(kind + "_macos_")]:
             raise Stop("auto_record_missing:" + kind)
+    done = []
     for name, to in wanted:                            # 모두 본 뒤에만 옮긴다(반만 옮겨지지 않게)
-        shutil.copyfile(os.path.join(folder, name), os.path.join(to, name))
-    return [os.path.relpath(os.path.join(to, name), repo) for name, to in wanted]
+        target = os.path.join(to, name) if to == release else free_name(os.path.join(to, name), os.path.join(folder, name))
+        shutil.copyfile(os.path.join(folder, name), target)
+        done.append(os.path.relpath(target, repo))
+    return done
+
+
+def free_name(target, source):
+    """같은 날 내보낸 앞 판의 기록을 덮어쓰지 않는다 — 내용이 다른 파일이 이미 있으면 날짜 뒤에 _2, _3 …(D-210)"""
+    stem, ext = os.path.splitext(target)
+    n = 1
+    while os.path.exists(target) and not filecmp.cmp(target, source, shallow=False):
+        n += 1
+        target = "%s_%d%s" % (stem, n, ext)
+    return target
 
 
 def main(argv):
