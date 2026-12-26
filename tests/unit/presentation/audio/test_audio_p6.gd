@@ -9,10 +9,12 @@ extends GdUnitTestSuite
 ## 이 파일 안 SpeechPort 대역 _Speech(stop 횟수만 센다 — 읽어 주기 포트 실구현은 P6-AX).
 
 const KEYS_PATH := "res://core/data/assets/asset_keys.json"
-## GAME_DESIGN §9.9 효과음 31 — 합성 파일(`assets/audio/sfx/boko_synth/`)
+## GAME_DESIGN §9.9 · §10.2 효과음 — 합성 파일(0.6.0 ADR-0032부터 모두 BoKo가 만든 것. foot_grass는 파일 넷의 묶음 .tres)(`assets/audio/sfx/boko_synth/`)
 const SYNTH: Array[String] = ["run_start", "step", "stop", "reset", "foot_metal", "foot_moss", "foot_panel", "turn", "bump", "fall",
 		"cloud_puff", "splash", "pickup_gem", "coin", "pickup_item", "switch", "bridge_extend", "door_open", "door_locked", "device_on",
-		"conveyor", "deliver", "nothing", "goal", "level_up", "achievement", "unlock_world", "equip", "hint_open", "wind_bell", "npc_voice"]
+		"conveyor", "deliver", "nothing", "goal", "level_up", "achievement", "unlock_world", "equip", "hint_open", "wind_bell", "npc_voice",
+		"ui_tap", "block_pick", "block_snap", "block_reject", "block_delete", "param_change", "rewind", "star", "jump", "land", "interact",
+		"success_1", "success_2", "success_3", "fail"]
 ## §9.9 "효과음(≤ 2 s)" — 진행 소리
 const SHORT_2S: Array[String] = ["level_up", "achievement", "unlock_world"]
 const MUSIC: Array[String] = ["title", "island", "factory", "forest", "space", "ending"]
@@ -450,6 +452,29 @@ func test_synth_sfx_files_match_the_name_contract() -> void:
 		assert_bool(table.has_key("core.sfx." + old)).override_failure_message("old name is a key: " + old).is_false()
 
 
+## (0.6.0 — ADR-0032) 가락이 있는 소리는 지금 곡의 조로 옮겨 튼다 — 가장 멀어야 반음 넷, 가락 없는 소리와 모르는 곡은 그대로. 곡 여섯이 모두 표에 있다
+func test_melodic_sounds_follow_the_key_of_the_music() -> void:
+	for name: String in MUSIC:
+		var song := StringName("core.music." + name)
+		assert_bool(AudioManager.MUSIC_KEY_SHIFT.has(song)).override_failure_message(name).is_true()
+		assert_float(absf(12.0 * log(AudioManager.tuned_pitch(&"core.sfx.coin", song)) / log(2.0))).is_between(0.5, 4.01)
+		assert_float(AudioManager.tuned_pitch(&"core.sfx.ui_tap", song)).is_equal(1.0)
+		assert_float(AudioManager.tuned_pitch(&"core.sfx.foot_grass", song)).is_equal(1.0)
+	assert_float(AudioManager.tuned_pitch(&"core.sfx.coin", &"")).is_equal(1.0)
+	assert_float(AudioManager.tuned_pitch(&"core.sfx.coin", &"some.module.song")).is_equal(1.0)
+	for key: StringName in AudioManager.TUNED_SFX:
+		assert_bool(AudioManager.SFX_TABLE.has(key)).override_failure_message(String(key)).is_true()
+	_audio.play_music(&"core.music.island", 0.0)
+	_audio.play_sfx(&"core.sfx.coin")
+	var heard: bool = false
+	for p: Node in _audio.get_children():
+		var pl := p as AudioStreamPlayer
+		if pl != null and pl.stream != null and pl.stream.resource_path.ends_with("coin.wav"):
+			heard = true
+			assert_float(pl.pitch_scale).is_equal_approx(pow(2.0, 3.0 / 12.0), 0.0001)
+	assert_bool(heard).is_true()
+
+
 ## 음악(GAME_DESIGN §9.9 · §10.3): 표에 있는 곡 키마다 OGG Vorbis · 반복 켬 · 파일 ≤ 2.5 MB(목표 2 MB) · 서드파티 대장에 파일 행 · 곡 음량 행
 func test_music_keys_are_looping_ogg_within_budget() -> void:
 	var table: AssetKeyTable = _table()
@@ -472,7 +497,6 @@ func test_music_keys_are_looping_ogg_within_budget() -> void:
 		assert_bool(ledger.contains("`%s`" % src.trim_prefix("res://"))).override_failure_message(src + " not in ledger").is_true()
 		assert_bool(AudioManager.MUSIC_TABLE.has(StringName(key))).override_failure_message(key + " has no volume row").is_true()
 		assert_float(AudioManager.music_volume_db(StringName(key))).is_between(-12.0, 12.0)
-	assert_bool(ledger.contains("`assets/audio/music/License.txt`")).is_true()
 
 
 ## 곡 표 음량이 플레이어 음량에 더해진다(편집 중 −3 dB와 함께)

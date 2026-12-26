@@ -186,6 +186,12 @@ func set_value_checked(section: String, key: String, value: Variant) -> bool:
 	return true
 
 
+## (0.6.0 — ADR-0031) 다른 SettingsData의 값을 그대로 옮긴다(이미 검사된 값 — "자동" 화질을 끄지 않는다)
+func copy_value(section: String, key: String, value: Variant) -> void:
+	if has_setting(section, key):
+		(_values[section] as Dictionary)[key] = value
+
+
 ## (0.5.0 — D-194) 이 값을 고르면 "자동"이 꺼지는가(화질을 직접 고름 — 같은 값을 골라도)
 func ends_auto(section: String, key: String) -> bool:
 	return section == "display" and key == "quality" and bool((_values["display"] as Dictionary)["quality_auto"])

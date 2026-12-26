@@ -50,6 +50,7 @@ const SCREENS: Dictionary = {
 	&"world_map": "res://presentation/menus/world_map/world_map_screen.tscn",          # P4 #2 WF-03 · args {}
 	&"stage_select": "res://presentation/menus/stage_select/stage_select_screen.tscn", # P4 #3 WF-05 · args {world_id} — push
 	&"first_run": "res://presentation/menus/first_run/first_run_screen.tscn",          # P4 #12 WF-01 · args {} — 메인 메뉴 위 push(SceneManager)
+	&"profile_select": "res://presentation/menus/profile/profile_select_screen.tscn",  # 0.6.0 ADR-0031 · args {at_start} — 메인 메뉴 위 push(「누가 놀까?」)
 	&"explore_hud": "res://presentation/hud/explore_hud.tscn",                         # P4 #14 WF-04(H) · args {world_id} — P4-H
 	&"character_status": "res://presentation/menus/character_status/character_status_screen.tscn",   # P6 WF-12 · args {tab} — push(P6-CS)
 	&"learning_guide": "res://presentation/menus/learning_guide/learning_guide_screen.tscn",   # P6 #10 WF-13 · args {tab, stage_id} — push(P6-LG · 등록 P6-I0)

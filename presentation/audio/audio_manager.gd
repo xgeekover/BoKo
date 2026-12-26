@@ -43,49 +43,46 @@ const BUS_NAMES: Dictionary = {"music": &"Music", "sfx": &"Sfx", "voice": &"Voic
 const SFX_POOL_SIZE: int = 8
 const UI_SOUNDS: Dictionary = {&"tap": &"core.sfx.ui_tap", &"back": &"core.sfx.ui_tap", &"toast": &"core.sfx.ui_tap"}
 const PLAY_LOG_MAX: int = 64
-## 키 → {"volume_db": 재생 음량, "start_sec": 시작 위치}. 출력 피크(기본 음량, 가장 큰 경우) 목표 ≈ −7 dBFS(정본 −6 dBFS보다 1 dB 여유 — Movie
-## Maker 48 kHz 리샘플·무작위 음높이). 주석 = 자산 피크(dBFS) → 기본 음량 출력 피크
+## 키 → {"volume_db": 재생 음량, "start_sec": 시작 위치}. (0.6.0 — ADR-0032) 소리는 파일에서 이미 종류별로 크기를 맞췄다(tools/development/audio/music/sfx.py LEVEL —
+## 자주 나는 것일수록 작게, 피크 ≤ −5 dBFS, 들리기 전 빈 앞머리 ≤ 10 ms) → 표는 모두 0 dB · 처음부터. 귀로 듣고 하나만 바꾸고 싶을 때 이 표를 쓴다.
 const SFX_TABLE: Dictionary = {
-	&"core.sfx.foot_grass": {"volume_db": -4.0},     # 발소리 5개 최대 −0.93 + 무작위 +1.5 → −7.3
-	&"core.sfx.jump": {"volume_db": -2.0, "start_sec": 0.10},   # −1.25 → −7.1 · phaseJump1.ogg 앞 약 111 ms가 −40 dBFS 아래(D-SND-1) → 0.10 s부터
-	&"core.sfx.land": {"volume_db": -2.5},           # −0.96 → −7.3
-	&"core.sfx.interact": {"volume_db": -3.0},       # −0.46 → −7.3
-	&"core.sfx.ui_tap": {"volume_db": -2.0},         # −1.35 → −7.2
-	&"core.sfx.success_1": {"volume_db": 0.0},       # −4.56 → −8.4
-	&"core.sfx.success_2": {"volume_db": 0.0},       # −3.88 → −7.8
-	&"core.sfx.success_3": {"volume_db": -2.5, "start_sec": 0.005},   # −0.80 → −7.2 · 앞 약 20 ms가 출력 −40 dBFS 언저리 → 5 ms 건너뜀
-	&"core.sfx.fail": {"volume_db": 0.0},            # −5.58 → −9.5
-	# (P4-R 단계 3) 편집기·보상 소리 — Kenney Interface Sounds(CC0). 출력 피크 = test_sfx_levels가 0 dB에서 잰 값 + 이 값
-	&"core.sfx.block_pick": {"volume_db": -4.0},     # 0 dB에서 −3.45 → −7.45
-	&"core.sfx.block_snap": {"volume_db": -2.5},     # −4.93 → −7.43
-	&"core.sfx.block_reject": {"volume_db": -2.5},   # −4.77 → −7.27
-	&"core.sfx.block_delete": {"volume_db": -2.5, "start_sec": 0.03},   # −4.80 → −7.30 · 이 음량에서 앞 약 42 ms가 출력 −40 dBFS 아래 → 30 ms 건너뜀
-	&"core.sfx.param_change": {"volume_db": -2.0},   # −5.08 → −7.08
-	&"core.sfx.rewind": {"volume_db": -2.5},         # −4.84 → −7.34
-	&"core.sfx.star": {"volume_db": -2.5},           # −4.92 → −7.42
-	# (P6-SN) 합성 효과음 31(GAME_DESIGN §9.9 — 파일 피크 −4.00 dBFS, 앞 무음 < 4 ms). 0 dB = 기본 음량 출력 ≈ −7.9 dBFS(QOA 풀어 잰 값은
-	# test_sfx_levels). 오래 이어지는 소리(컨베이어·장치·떨어짐)와 자주 나는 소리(발소리·한 단계)는 조금 낮춘다(같은 종류끼리 맞춤 — §10.1)
+	&"core.sfx.foot_grass": {"volume_db": 0.0},
+	&"core.sfx.jump": {"volume_db": 0.0},
+	&"core.sfx.land": {"volume_db": 0.0},
+	&"core.sfx.interact": {"volume_db": 0.0},
+	&"core.sfx.ui_tap": {"volume_db": 0.0},
+	&"core.sfx.success_1": {"volume_db": 0.0},
+	&"core.sfx.success_2": {"volume_db": 0.0},
+	&"core.sfx.success_3": {"volume_db": 0.0},
+	&"core.sfx.fail": {"volume_db": 0.0},
+	&"core.sfx.block_pick": {"volume_db": 0.0},
+	&"core.sfx.block_snap": {"volume_db": 0.0},
+	&"core.sfx.block_reject": {"volume_db": 0.0},
+	&"core.sfx.block_delete": {"volume_db": 0.0},
+	&"core.sfx.param_change": {"volume_db": 0.0},
+	&"core.sfx.rewind": {"volume_db": 0.0},
+	&"core.sfx.star": {"volume_db": 0.0},
 	&"core.sfx.run_start": {"volume_db": 0.0},
-	&"core.sfx.step": {"volume_db": -2.0},
+	&"core.sfx.step": {"volume_db": 0.0},
 	&"core.sfx.stop": {"volume_db": 0.0},
 	&"core.sfx.reset": {"volume_db": 0.0},
-	&"core.sfx.foot_metal": {"volume_db": -3.0},
-	&"core.sfx.foot_moss": {"volume_db": -3.0},
-	&"core.sfx.foot_panel": {"volume_db": -3.0},
-	&"core.sfx.turn": {"volume_db": -1.0},
+	&"core.sfx.foot_metal": {"volume_db": 0.0},
+	&"core.sfx.foot_moss": {"volume_db": 0.0},
+	&"core.sfx.foot_panel": {"volume_db": 0.0},
+	&"core.sfx.turn": {"volume_db": 0.0},
 	&"core.sfx.bump": {"volume_db": 0.0},
-	&"core.sfx.fall": {"volume_db": -1.0},
+	&"core.sfx.fall": {"volume_db": 0.0},
 	&"core.sfx.cloud_puff": {"volume_db": 0.0},
 	&"core.sfx.splash": {"volume_db": 0.0},
 	&"core.sfx.pickup_gem": {"volume_db": 0.0},
-	&"core.sfx.coin": {"volume_db": -1.0},
+	&"core.sfx.coin": {"volume_db": 0.0},
 	&"core.sfx.pickup_item": {"volume_db": 0.0},
 	&"core.sfx.switch": {"volume_db": 0.0},
 	&"core.sfx.bridge_extend": {"volume_db": 0.0},
 	&"core.sfx.door_open": {"volume_db": 0.0},
 	&"core.sfx.door_locked": {"volume_db": 0.0},
-	&"core.sfx.device_on": {"volume_db": -1.0},
-	&"core.sfx.conveyor": {"volume_db": -3.0},
+	&"core.sfx.device_on": {"volume_db": 0.0},
+	&"core.sfx.conveyor": {"volume_db": 0.0},
 	&"core.sfx.deliver": {"volume_db": 0.0},
 	&"core.sfx.nothing": {"volume_db": 0.0},
 	&"core.sfx.goal": {"volume_db": 0.0},
@@ -95,8 +92,16 @@ const SFX_TABLE: Dictionary = {
 	&"core.sfx.equip": {"volume_db": 0.0},
 	&"core.sfx.hint_open": {"volume_db": 0.0},
 	&"core.sfx.wind_bell": {"volume_db": 0.0},
-	&"core.sfx.npc_voice": {"volume_db": -1.0},
+	&"core.sfx.npc_voice": {"volume_db": 0.0},
 }
+## (0.6.0 — ADR-0032) 음높이가 또렷한 소리는 **지금 흐르는 음악의 조로** 옮겨 튼다 — 동전 · 별 · 성공이 음악과 어긋나지 않게. 파일은 모두 마장조(E).
+const TUNED_SFX: Array[StringName] = [&"core.sfx.block_snap", &"core.sfx.block_reject", &"core.sfx.rewind", &"core.sfx.star", &"core.sfx.run_start", &"core.sfx.stop",
+		&"core.sfx.reset", &"core.sfx.interact", &"core.sfx.bump", &"core.sfx.pickup_gem", &"core.sfx.coin", &"core.sfx.pickup_item", &"core.sfx.door_open",
+		&"core.sfx.device_on", &"core.sfx.deliver", &"core.sfx.nothing", &"core.sfx.goal", &"core.sfx.success_1", &"core.sfx.success_2", &"core.sfx.success_3",
+		&"core.sfx.fail", &"core.sfx.level_up", &"core.sfx.achievement", &"core.sfx.unlock_world", &"core.sfx.equip", &"core.sfx.hint_open", &"core.sfx.wind_bell"]
+## 곡 → 마장조에서 그 곡의 조까지 반음(다 · 사 · 바 · 내림마 · 라 · 다장조). 표에 없는 곡(모듈 곡) · 음악 없음 = 0
+const MUSIC_KEY_SHIFT: Dictionary = {&"core.music.title": -4, &"core.music.island": 3, &"core.music.factory": 1, &"core.music.forest": -1,
+		&"core.music.space": -2, &"core.music.ending": -4}
 
 # --- P6 음악(GAME_DESIGN §10.3 · ARCHITECTURE §5.15 v0.9.17) ---
 const MUSIC_FADE_SEC: float = 1.0                     # 곡을 바꿀 때 MusicA ↔ MusicB 교차 페이드
@@ -110,15 +115,14 @@ const MUSIC_SILENT_GAIN: float = 0.001     # = −60 dB
 const MUSIC_TITLE: StringName = &"core.music.title"
 const MUSIC_ENDING: StringName = &"core.music.ending"
 const MUSIC_PLAYER_NAMES: Array[String] = ["MusicA", "MusicB"]
-## 곡마다 재생 음량(dB) — CC0 곡은 원본 그대로 들여(다시 인코딩 없음) 곡끼리 크기가 다르다 → 곡 전체 RMS ≈ −18 dBFS로 맞춤(플레이어 피크 ≤ −3 dBFS 한도).
-## 주석 = 원본 RMS / 피크(헤드리스 디코드 실측, P6-SN 메모 3절). 값은 추정 — 사람 귀 확인 대기. 표에 없는 곡(모듈 곡) = 0 dB
+## 곡마다 재생 음량(dB). (0.6.0 — ADR-0032) 여섯 곡 모두 만들 때 −19 ~ −20 LUFS로 맞췄다(차분하게 — 전의 곡 셋은 −11.6이었다) → 0 dB. 표에 없는 곡(모듈 곡) = 0 dB
 const MUSIC_TABLE: Dictionary = {
-	&"core.music.title": {"volume_db": -4.5},     # −13.6 / −1.0
-	&"core.music.island": {"volume_db": -2.5},    # −15.3 / −2.9
-	&"core.music.factory": {"volume_db": 0.0},    # −19.2 / −0.1(올리면 피크가 0 dBFS를 넘는다)
-	&"core.music.forest": {"volume_db": 12.0},    # −31.6 / −15.8(아주 작게 만든 곡)
-	&"core.music.space": {"volume_db": -4.5},     # −13.5 / −0.9
-	&"core.music.ending": {"volume_db": -5.0},    # −12.8 / −1.3
+	&"core.music.title": {"volume_db": 0.0},
+	&"core.music.island": {"volume_db": 0.0},
+	&"core.music.factory": {"volume_db": 0.0},
+	&"core.music.forest": {"volume_db": 0.0},
+	&"core.music.space": {"volume_db": 0.0},
+	&"core.music.ending": {"volume_db": 0.0},
 }
 ## 실행 소리 결 상태(get_run_state)
 const RUN_NONE: int = 0          # 필터 없음(허브·월드맵·보상 — 퍼즐 밖)
@@ -174,8 +178,10 @@ const ACHIEVEMENT_SFX: StringName = &"core.sfx.achievement"
 const FAIL_SFX: StringName = &"core.sfx.fail"
 const SUCCESS_SFX: Array[StringName] = [&"core.sfx.success_1", &"core.sfx.success_2", &"core.sfx.success_3"]   # 별 1 · 2 · 3
 const RESULT_WAIT_MAX_SEC: float = 1.0                # 앞 보드 소리를 기다리는 상한(그림과 너무 떨어지지 않게)
-## 끝부분이 이미 작은 소리 — 그만큼은 결과 소리와 겹쳐도 된다(s). 파일을 0.1 s씩 잰 값: goal은 0.48 s 뒤, pickup_gem은 0.45 s 뒤 시작보다 10 dB 안팎 작다
-const RESULT_TAIL_SEC: Dictionary = {&"core.sfx.goal": 0.45, &"core.sfx.pickup_gem": 0.45}
+## 결과 소리와 겹쳐도 되는 끝부분(s). (0.6.0 — ADR-0032) 새 소리는 작은 방 울림이 길게 남지만 결과 소리와 **같은 조 · 같은 화음**이라 울림 위에 얹혀도 어울린다 →
+## 또렷한 앞부분(0.5 s쯤)만 기다린다. 떨어짐 · 물은 가락이 아니라 이야기라서 끝까지 기다린다(표에 없음)
+const RESULT_TAIL_SEC: Dictionary = {&"core.sfx.goal": 0.55, &"core.sfx.pickup_gem": 1.0, &"core.sfx.coin": 0.5, &"core.sfx.deliver": 0.5,
+		&"core.sfx.device_on": 0.6, &"core.sfx.door_open": 0.6, &"core.sfx.pickup_item": 0.3}
 
 var _services: AppServices = null
 var _applied_master: float = -1.0
@@ -300,6 +306,11 @@ static func sfx_volume_db(ref: StringName) -> float:
 ## 효과음 표의 시작 위치(s) — 표에 없으면 0
 static func sfx_start_sec(ref: StringName) -> float:
 	return float((SFX_TABLE.get(ref, {}) as Dictionary).get("start_sec", 0.0))
+
+
+## 이 소리를 지금 곡의 조로 옮기는 배율(가락 없는 소리 · 모르는 곡 = 1)
+static func tuned_pitch(ref: StringName, music: StringName) -> float:
+	return pow(2.0, float(MUSIC_KEY_SHIFT.get(music, 0)) / 12.0) if TUNED_SFX.has(ref) else 1.0
 
 
 ## 버튼·뒤로·토스트 소리(kind = &"tap" | &"back" | &"toast"). 모르는 kind = tap
@@ -673,7 +684,7 @@ func _play(ref: StringName, pitch: float) -> bool:
 	player.stop()
 	player.stream = stream
 	player.volume_db = sfx_volume_db(ref)
-	player.pitch_scale = pitch
+	player.pitch_scale = pitch * tuned_pitch(ref, _music_ref)
 	if _output:
 		player.play(sfx_start_sec(ref))
 		_pool_held[slot] = player.get_stream_playback()

@@ -6,6 +6,7 @@ extends Control
 ## 내용(한 줄 세로 목록 — 넘치면 위아래로 넘긴다):
 ##   진행 요약(섬 · 스테이지 · 별 · 플레이 시간 — 숫자만, 순위·비교 없음) · 아이가 배운 것(월드 학습 목표 ✔/○ + 끝낸 스테이지 수, PROG-022) · 이 게임의 약속 ·
 ##   함께 하는 방법 · 설정(쉬어 가기 알림 끔·20·30·45분 — `parental.break_reminder_min`) · 위험 구역(진행 처음부터 = **3초 꾹 → 확인 대화 상자**, 기본 포커스 = 취소) ·
+##   놀이 친구(0.6.0 — ADR-0031: 친구가 둘 이상일 때만 — 별명 · 스테이지 · 별, 지금 놀지 않는 친구는 3초 꾹 → 확인 → 빼기. 파일은 profiles/removed_…에 남는다) ·
 ##   기록과 섬(저장 위치 글 — 사용자 이름 없이 · 섬 정보 — 오류 코드 없이) · 문제 해결(OD-30 — 자리만).
 ## 읽기는 질의만(ParentCornerModel). 쓰기 둘: 설정 값(SettingsService.set_value) · 진행 지우기(아래).
 ## **진행 지우기 실행기**(`reset_executor: Callable` — `func(services: AppServices) -> Result`, 서비스를 붙들지 않게 인수로 받는다): 레이어 규칙 R-19가 SaveManager의 진행 지우기 API 이름을
@@ -25,11 +26,13 @@ const ERASE_HOLD_MS: int = 3000
 const GATE_SIZE := Vector2(400.0, 96.0)
 const ERASE_SIZE := Vector2(400.0, 96.0)
 const BACK_SIZE := Vector2(160.0, 64.0)
+const FRIEND_PX: float = 88.0
+const REMOVE_SIZE := Vector2(300.0, 72.0)
 const CHOICE_SIZE := Vector2(120.0, 64.0)
 const MARK_SIZE: float = 40.0
 const GATE_TEXT_W: float = 720.0
 const COLUMN_MAX: float = 1120.0          # 상자 열의 최대 너비 — 넓은 화면에서 글줄이 끝없이 길어지지 않게(가운데)
-const BOX_ICONS: Dictionary = {"Summary": "star", "Learned": "cap", "Promise": "check", "Howto": "tip", "Settings": "gear", "Danger": "warn", "Records": "package",
+const BOX_ICONS: Dictionary = {"Summary": "star", "Learned": "cap", "Promise": "check", "Howto": "tip", "Settings": "gear", "Friends": "boko", "Danger": "warn", "Records": "package",
 		"Help": "info"}
 const BREAK_CHOICES: Array[int] = [0, 20, 30, 45]
 const BREAK_KEYS: Dictionary = {0: "core.parent.break.off", 20: "core.parent.break.min20", 30: "core.parent.break.min30",
@@ -49,6 +52,9 @@ var _gate: Control = null
 var _gate_hold: ParentHoldButton = null
 var _content: ScrollContainer = null
 var _danger_box: Control = null
+var _friends_box: PanelContainer = null
+var _friends: VBoxContainer = null
+var _removing: StringName = &""
 var _erase_hold: ParentHoldButton = null
 var _erase_note: Label = null
 var _break_buttons: Dictionary = {}     # 분(int) → Button
@@ -176,6 +182,8 @@ func _build_content() -> ScrollContainer:
 	list.add_child(_build_promise())
 	list.add_child(_build_howto())
 	list.add_child(_build_settings())
+	_friends_box = _build_friends()
+	list.add_child(_friends_box)
 	_danger_box = _build_danger()
 	list.add_child(_danger_box)
 	list.add_child(_build_records())
@@ -319,6 +327,82 @@ func _build_settings() -> Control:
 	into[0].add_child(desc)
 	_refresh_break()
 	return panel
+
+
+func _build_friends() -> PanelContainer:
+	var into: Array[VBoxContainer] = []
+	var panel: PanelContainer = _box("Friends", "core.parent.friends.title", into)
+	into[0].add_child(_wrap("core.parent.friends.desc", &"CaptionLabel"))
+	_friends = UiBuild.vbox(UiTokens.GAP_M)
+	_friends.name = "List"
+	into[0].add_child(_friends)
+	panel.visible = false
+	_fill_friends(panel)
+	return panel
+
+
+## 친구 한 줄씩: 보코 · 이름 · 스테이지와 별 · (지금 놀지 않는 친구만) 빼기
+func _fill_friends(panel: PanelContainer) -> void:
+	for c: Node in _friends.get_children():
+		_friends.remove_child(c)
+		c.queue_free()
+	var cards: Array[ProfileCard] = []
+	if _services.profiles != null:
+		cards = _services.profiles.list_cards()
+	panel.visible = cards.size() > 1
+	if not panel.visible:
+		return
+	for card: ProfileCard in cards:
+		var row: HBoxContainer = UiBuild.hbox(UiTokens.GAP_M)
+		row.name = "Friend_" + String(card.profile)
+		row.add_child(PortraitView.create_boko_wearing(_services, _services.progression.loadout_of(card.loadout), FRIEND_PX))
+		var words: VBoxContainer = UiBuild.vbox(0)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		var who: Label = ProfileSelectScreen.name_label(card, &"BodyLabel")
+		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		words.add_child(who)
+		words.add_child(_wrap_loc("core.parent.friends.row", {"stages": card.stages_done, "stars": card.stars}, &"CaptionLabel"))
+		row.add_child(words)
+		if card.is_current:
+			var now: Label = UiBuild.label("core.parent.friends.now", &"CaptionLabel")
+			now.name = "Now"
+			now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(now)
+		else:
+			var hold: ParentHoldButton = ParentHoldButton.create("core.parent.friends.remove", ERASE_HOLD_MS, _services.clock, REMOVE_SIZE, true)
+			hold.name = "Remove"
+			hold.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hold.held.connect(_on_remove_held.bind(card.profile))
+			row.add_child(hold)
+		_friends.add_child(row)
+
+
+func _on_remove_held(profile: StringName) -> void:
+	if _ui == null or _removing != &"":
+		return
+	var dialog: Control = _ui.open_modal(&"confirm", {"title_key": "core.dialog.remove_friend.title", "body_key": "core.parent.friends.remove_body",
+			"confirm_key": "core.dialog.remove_friend.confirm", "cancel_key": "core.dialog.remove_friend.cancel"})
+	if dialog == null:
+		return
+	_removing = profile
+	dialog.connect(&"confirmed", _on_remove_confirmed)
+	dialog.connect(&"cancelled", _on_remove_cancelled)
+
+
+func _on_remove_cancelled() -> void:
+	var row: Node = _friends.get_node_or_null(NodePath("Friend_" + String(_removing)))
+	_removing = &""
+	if row != null:
+		(row.get_node(^"Remove") as Control).grab_focus()
+
+
+func _on_remove_confirmed() -> void:
+	var r: Result = _services.profiles.remove(_removing)
+	_removing = &""
+	_ui.show_toast("core.ui.toast.friend_removed" if r.ok else "core.ui.toast.friend_remove_failed")
+	_fill_friends(_friends_box)
+	_back.grab_focus()
 
 
 func _build_danger() -> Control:

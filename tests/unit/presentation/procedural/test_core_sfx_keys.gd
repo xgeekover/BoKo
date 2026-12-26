@@ -1,8 +1,7 @@
 extends GdUnitTestSuite
 ## Core 효과음 키(core.sfx.*, DATA_MODEL §1.6 · GAME_DESIGN §10.2 · D-050 CC0 팩): 키마다 res:// 파일이 있고 AudioStream으로 열리며
-## 짧고(≤ 3 s, 효과음) 반복 재생이 꺼져 있다. 서드파티 파일은 대장(assets/THIRD_PARTY.md)에 파일 이름이 있다. 실물 파일 — 대역 없음.
-## 길이 · 반복 검사는 OGG(Kenney 팩)와 그 묶음(AudioStreamRandomizer)만 본다 — 합성 WAV 31(`assets/audio/sfx/boko_synth/`)의 길이 · 반복 꺼짐 ·
-##   꼴은 `tests/unit/presentation/audio/test_audio_p6.gd`의 `test_synth_sfx_files_match_the_name_contract`가 본다(P6-I1 — RA-09 셋째 점, 요청 R-F3-5).
+## 짧고(≤ 3 s, 효과음) 반복 재생이 꺼져 있다. 모든 소리 파일은 대장(assets/THIRD_PARTY.md)에 이름이 있다. 실물 파일 — 대역 없음.
+## (0.6.0 — ADR-0032) 소리는 모두 BoKo가 만든 WAV와 그 묶음(AudioStreamRandomizer)이다. 파일 꼴 · 이름 계약은 `tests/unit/presentation/audio/test_audio_p6.gd`의 `test_synth_sfx_files_match_the_name_contract`가 본다(P6-I1 — RA-09 셋째 점, 요청 R-F3-5).
 
 const KEYS_FILE: String = "res://core/data/assets/asset_keys.json"
 const LEDGER: String = "res://assets/THIRD_PARTY.md"
@@ -29,16 +28,16 @@ func test_sfx_keys_load_as_short_non_looping_audio() -> void:
 		assert_str(src).starts_with("res://assets/audio/")
 		var stream: AudioStream = load(src) as AudioStream
 		assert_object(stream).override_failure_message("%s → %s is not an AudioStream" % [key, src]).is_not_null()
-		if stream is AudioStreamOggVorbis:
-			assert_bool((stream as AudioStreamOggVorbis).loop).override_failure_message(key + " loops").is_false()
+		if stream is AudioStreamWAV:
+			assert_int((stream as AudioStreamWAV).loop_mode).override_failure_message(key + " loops").is_equal(AudioStreamWAV.LOOP_DISABLED)
 			assert_float(stream.get_length()).override_failure_message(key + " too long").is_less_equal(3.0)
 		elif stream is AudioStreamRandomizer:
 			var rnd := stream as AudioStreamRandomizer
 			assert_int(rnd.streams_count).is_greater(1)
 			for i: int in range(rnd.streams_count):
-				var inner: AudioStreamOggVorbis = rnd.get_stream(i) as AudioStreamOggVorbis
+				var inner: AudioStreamWAV = rnd.get_stream(i) as AudioStreamWAV
 				assert_object(inner).is_not_null()
-				assert_bool(inner.loop).is_false()
+				assert_int(inner.loop_mode).is_equal(AudioStreamWAV.LOOP_DISABLED)
 	assert_int(found).is_greater_equal(REQUIRED.size())
 	for k: String in REQUIRED:
 		assert_bool(table.has_key(k)).override_failure_message("missing " + k).is_true()

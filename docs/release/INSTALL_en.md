@@ -29,13 +29,13 @@ Where you see `[not checked]`, we have not seen that part with our own eyes yet.
 
 1. Find the file. If it came by email or a messaging app, it is usually in your **Downloads** folder.
    On the GitHub page, click **only the one file** for your computer in the **Assets** list. The items called **Source code** are not the game.
-2. Look at the file name. It should look like one of these. The number (0.5.1) changes with each new version.
+2. Look at the file name. It should look like one of these. The number (0.6.0) changes with each new version.
 
    | Computer | File name |
    |---|---|
-   | Mac | `BoKo-0.5.1-macos-universal.dmg` |
-   | Windows | `BoKo-0.5.1-windows-x86_64.zip` |
-   | Linux | `BoKo-0.5.1-linux-x86_64.tar.gz` |
+   | Mac | `BoKo-0.6.0-macos-universal.dmg` |
+   | Windows | `BoKo-0.6.0-windows-x86_64.zip` |
+   | Linux | `BoKo-0.6.0-linux-x86_64.tar.gz` |
 
 3. Think about where it came from. If someone you know gave it to you directly, or you got it from the GitHub page above, go on.
 
@@ -52,7 +52,7 @@ To see your version, click the **Apple menu** in the top left corner, then **Abo
 
 ### 2-1. Put BoKo in the Applications folder
 
-1. Double-click `BoKo-0.5.1-macos-universal.dmg`.
+1. Double-click `BoKo-0.6.0-macos-universal.dmg`.
    → A window with BoKo in it opens.
 
    ![The window after opening the file: the Applications folder, BoKo and the notes](images/mac_1_open_dmg.png)
@@ -134,7 +134,7 @@ You never need to switch off your Mac's security or allow apps from "Anywhere". 
 
 ### 3-1. Extract everything
 
-1. **Right-click** `BoKo-0.5.1-windows-x86_64.zip`.
+1. **Right-click** `BoKo-0.6.0-windows-x86_64.zip`.
 2. Click **Extract All…**
 3. In the new window, click **Extract**.
    → A folder with the same name as the zip appears, with the `BoKo` folder inside it.
@@ -170,7 +170,7 @@ Once it opens, everything is the same as on a Mac. See "2-4. Did it work?".
 
 > **We have never opened this game file on Linux.** All of this part is [not checked].
 
-1. Right-click `BoKo-0.5.1-linux-x86_64.tar.gz` and extract it.
+1. Right-click `BoKo-0.6.0-linux-x86_64.tar.gz` and extract it.
    → A folder named `BoKo` appears.
 2. Double-click **BoKo.x86_64** in that folder. It must stay in the same folder as **BoKo.pck**.
 3. If it does not start, open the properties of BoKo.x86_64, allow it to run as a program, and try again.
@@ -200,17 +200,24 @@ Stages made in My Studio are not erased.
 
 **If two children play**
 
-There is **one** set of progress for each computer login. Using "Start over" for a second child erases the first child's progress. Stages made in My Studio are also kept together in one place. Please give each child their own login on the computer.
+**Up to six** children can play on one computer, each with their own progress. There is no internet account and no password.
+
+1. On the main menu, press **Switch** at the top right.
+2. Choose **New friend**, then pick a language and a nickname. It does not have to be a real name.
+3. From then on, the game asks **"Who's playing?"** when it starts. Press your own Boko to carry on where you stopped.
+
+Stars, coins, outfits, My Studio stages, language, text size and volume are separate for each child. Picture quality, window size and break reminders are shared by the computer. Because there is no password, please agree with your children not to open each other's place.
+To remove a friend, open **Grown-ups**, find **Friends who play here** and hold **Remove** for 3 seconds. The progress is not erased; it is kept inside the profiles folder (the latest three).
 
 **Move progress to another computer**
 
 We checked this on a Mac with an automatic test. On Windows and Linux it is [not checked].
 
 1. Close BoKo on both computers.
-2. On the old computer, copy the **saves** folder and the **studio** folder from the progress folder to a USB stick. The studio folder holds the stages your child made in My Studio. If nothing has been made yet, there may be no studio folder.
+2. On the old computer, copy the **saves**, **studio** and **profiles** folders from the progress folder to a USB stick. The studio folder holds stages made in My Studio, and the profiles folder holds the progress of the second child and later. If nothing was made or only one child played, some of these folders may not exist.
 3. On the new computer, install the same or a newer version of BoKo, open it once and quit. You can just close the window when it asks for a language.
-4. Paste both folders into the new computer's progress folder. If asked, replace them. Anything played or made on the new computer is lost.
-   → When you open BoKo, the button says Continue. Settings such as language and sound do not move, so choose them again on the new computer.
+4. Paste all the copied folders into the new computer's progress folder. If asked, replace them. Anything played or made on the new computer is lost.
+   → When you open BoKo, the button says Continue. The first friend's settings such as language and sound do not move, so choose them again on the new computer.
 
 ## 6. Internet, accounts, ads and payments
 
@@ -270,12 +277,12 @@ Once you empty the Trash, it cannot be brought back.
 Close the game and follow this guide again from Part 1 with the new file. If you are told the name is already in use, choose **Replace**. Leave the progress folder alone.
 
 On Windows and Linux the new version gets its own folder. Once the new game opens and shows **Continue**, delete the old folder and any old shortcut.
-The small number on the main menu (v0.5.1) tells you which version is open.
+The small number on the main menu (v0.6.0) tells you which version is open.
 
 ## Extra: compare the file's checksum (optional)
 
 A checksum (SHA-256) is a long line of letters and numbers that works like a fingerprint. If even one bit of the file changes, the whole line changes.
-Ask the person who gave you BoKo for `BoKo-0.5.1-SHA256SUMS.txt` as well. The GitHub page has the same file. It is more useful if it reaches you **another way** than the game file, such as by phone or a different app.
+Ask the person who gave you BoKo for `BoKo-0.6.0-SHA256SUMS.txt` as well. The GitHub page has the same file. It is more useful if it reaches you **another way** than the game file, such as by phone or a different app.
 
 - **Mac**
   1. In the Applications folder, open the **Utilities** folder and then **Terminal**. It is a window with only text in it.

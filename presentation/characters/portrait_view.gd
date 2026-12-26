@@ -25,6 +25,8 @@ const SMALL_WINDOW: float = 0.46
 var _services: AppServices = null
 var _npc: NpcDefinition = null
 var _is_boko: bool = false
+var _still: bool = false                  # 늘 멈춘 그림(카드 여럿을 한 화면에 — 바뀔 때 한 번만 그린다)
+var _visuals: Variant = null              # 정해진 옷(다른 놀이 친구의 보코 — null = 지금 입은 옷을 따라간다)
 var _color: Color = UiTokens.SKY_TOP
 var _emote: StringName = &"neutral"
 var _reduce: bool = false
@@ -58,6 +60,18 @@ static func create_boko(services: AppServices, px: float) -> PortraitView:
 	return v
 
 
+## (0.6.0 — ADR-0031) 다른 놀이 친구의 보코: loadout(ProgressionService.loadout_of의 꼴)대로 입고, 테두리 = 그 몸 색. 갈아입지 않는다
+static func create_boko_wearing(services: AppServices, loadout: Dictionary, px: float) -> PortraitView:
+	var v := PortraitView.create_boko(services, px)
+	v._visuals = LoadoutResolver.visuals_of(loadout)
+	v._still = true
+	v._reduce = true
+	var hex: String = str(((v._visuals as Dictionary).get(&"body_color", {}) as Dictionary).get("color", ""))
+	if Color.html_is_valid(hex):
+		v._color = Color.html(hex)
+	return v
+
+
 ## NPC 몸 색(world.json appearance.body_color) — 없거나 틀리면 fallback
 static func color_of(npc: NpcDefinition, fallback: Color) -> Color:
 	if npc == null:
@@ -69,6 +83,7 @@ static func color_of(npc: NpcDefinition, fallback: Color) -> Color:
 
 ## 움직임 줄이기 — 숨쉬기 · 통통 없이 멈춘 그림(표정은 그대로 바뀐다)
 func set_reduce_motion(on: bool) -> void:
+	on = on or _still
 	_reduce = on
 	if on:
 		_hop = -1.0
@@ -127,10 +142,10 @@ func is_talking() -> bool:
 
 func _ready() -> void:
 	if _services != null and _services.settings != null and _services.settings.is_loaded():
-		_reduce = bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
+		_reduce = _still or bool(_services.settings.get_settings().get_value("accessibility", "reduce_motion"))
 	if _services != null and _services.events != null:
 		_services.events.settings_changed.connect(_on_settings_changed)
-		if _is_boko:
+		if _is_boko and _visuals == null:
 			_services.events.progress_changed.connect(_on_progress_changed)
 	_build()
 	_wake()
@@ -200,7 +215,8 @@ func _build() -> void:
 		rig_key = String(factory.npc_look(_npc.npc_id).get("rig", ""))
 	if not factory.has_builder(factory.resolve_source(rig_key)):
 		return                           # 모르는 리그 — 대신 그린 얼굴
-	_rig = factory.create(MenuBoko.RIG_KEY, LoadoutResolver.visuals(_services.progression)) if _is_boko else factory.create_npc(_npc.npc_id)
+	var worn: Dictionary = _visuals if _visuals != null else LoadoutResolver.visuals(_services.progression)
+	_rig = factory.create(MenuBoko.RIG_KEY, worn) if _is_boko else factory.create_npc(_npc.npc_id)
 	_viewport = SubViewport.new()
 	_viewport.name = "Viewport"
 	_viewport.own_world_3d = true

@@ -64,8 +64,7 @@ const DEFAULT_KEYS: Dictionary = {
 }
 const UI_SCALES: Array[float] = [1.0, 1.25, 1.5]
 ## (P6-F3 BUG-0084) 정보 탭 「만든 사람들」 줄(차례 — 글 키 core.settings.info.<이것>) · 「라이선스 전문」 원문(id · 보이는 이름 · 빌드 안 파일, 없으면 엔진)
-const CREDIT_KEYS: Array[String] = ["fonts.desc", "credit.jua.desc", "credit.pretendard.desc", "credit.sfx.desc", "credit.music.desc",
-		"credit.music_loop.desc", "credit.self.desc", "credit.engine.desc"]
+const CREDIT_KEYS: Array[String] = ["fonts.desc", "credit.jua.desc", "credit.pretendard.desc", "credit.music.desc", "credit.self.desc", "credit.engine.desc"]
 const LICENSE_SOURCES: Array[Dictionary] = [
 	{"id": "jua", "name": "Jua", "file": "res://assets/fonts/Jua-OFL.txt"},
 	{"id": "pretendard", "name": "Pretendard", "file": "res://assets/fonts/Pretendard-LICENSE.txt"},

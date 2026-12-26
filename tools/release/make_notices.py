@@ -239,11 +239,15 @@ def third_party(shipped, components, names, copyright_line, statements):
         if r["kind"] == "OFL" and not r["path"].endswith(".txt"):
             lines += ["  - %s — %s" % (title_of(r["name"]), re.split(r"[(（]이름 표| — ", plain(r["holder"]))[0].strip())]
     lines += ["  " + "licenses/" + names[t] for t in sorted(names) if names[t].startswith("font-")]
-    lines += ["", RULE, "3. 소리와 음악 / Sounds and music — CC0 1.0 (public domain)", RULE]
     groups = {}
     for r in shipped:
         if r["kind"] == "CC0" and not r["path"].endswith(".txt"):
             groups.setdefault((title_of(r["name"]), re.split(r" — ", plain(r["holder"]))[0].strip(), first_url(r["source"])), []).append(r["path"])
+    if groups:
+        lines += ["", RULE, "3. 소리와 음악 / Sounds and music — CC0 1.0 (public domain)", RULE]
+    else:                                                          # (0.6.0 — ADR-0032) 남의 소리가 없다
+        lines += ["", RULE, "3. 소리와 음악 / Sounds and music — BoKo", RULE,
+                  "  모든 음악과 효과음은 BoKo가 직접 만들었습니다. / All music and sound effects were made by BoKo."]
     for (title, holder, url), files in groups.items():
         lines += ["  - %s — %s" % (title, holder), "      %s" % url, "      %s" % ", ".join(os.path.basename(f) for f in files)]
     lines += ["  " + "licenses/" + names[t] for t in sorted(names) if names[t].startswith("audio-")]

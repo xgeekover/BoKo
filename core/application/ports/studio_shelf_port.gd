@@ -12,3 +12,5 @@ extends RefCounted
 @abstract func discard(doc: StringName) -> Error
 ## 방금 버린 것을 되살린다. 같은 이름이 다시 생겼으면 ERR_ALREADY_EXISTS
 @abstract func restore(doc: StringName) -> Error
+## (0.6.0 — ADR-0031) 놀이 친구의 선반으로 바꾼다(SaveStoragePort.set_profile과 같은 자리)
+@abstract func set_profile(profile: StringName) -> void

@@ -7,11 +7,18 @@ const TRASH_KEEP: int = 10
 const TAILS: Array[String] = [".bak", ".tmp", ""]     # 원본은 맨 나중에 — 옮기다 멈춰도 원본이 있는 쪽이 온전하다
 const ID_BYTES: int = 4                       # hex 8자(StudioDoc.ID_HEX)
 
+var _save_root: String
 var _root: String
 
 
 func _init(save_root: String) -> void:
-	_root = (save_root if save_root.ends_with("/") else save_root + "/") + SaveFileNames.STUDIO_DIR
+	_save_root = save_root if save_root.ends_with("/") else save_root + "/"
+	set_profile(SaveFileNames.FIRST_PROFILE)
+
+
+func set_profile(profile: StringName) -> void:
+	if SaveFileNames.is_profile(profile):
+		_root = _save_root + SaveFileNames.profile_dir(profile) + SaveFileNames.STUDIO_DIR
 
 
 ## 원본이 없어도 사본이 있으면 있는 것이다 — 이름을 바꾸는 사이에 꺼지면 `.bak`과 `.tmp`만 남는다(읽는 쪽이 되살린다)

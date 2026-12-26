@@ -448,11 +448,19 @@ func unequip_slot(slot: StringName) -> Result:
 ## 해석할 수 없는 id(모듈이 빠짐)·다른 칸의 정의·null = 그 칸 기본(Core 카탈로그의 source = default 꾸미기 중 그 칸 첫 것 —
 ## hat = core.cos_hat_explorer · body_color = core.cos_color_coral · 그 밖 null, N-S-10). 저장은 그대로(해석 안 되는 id를 지우지 않는다)
 func get_loadout() -> Dictionary:
-	var out: Dictionary = {}
 	var view: ProgressView = _view()
+	var worn: Dictionary = {}
+	for slot: String in SaveData.EQUIP_SLOTS:
+		worn[slot] = view.get_equipped(StringName(slot))
+	return loadout_of(worn)
+
+
+## (0.6.0 — ADR-0031) slot(String) → cosmetic_id로 적힌 장착(지금 친구가 아닌 저장 — ProfileCard.loadout)을 get_loadout과 같은 꼴로. 빈 칸 · 모르는 id = 그 칸 기본
+func loadout_of(worn: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
 	for slot: String in SaveData.EQUIP_SLOTS:
 		var sn := StringName(slot)
-		var def: CosmeticDefinition = get_cosmetic(StringName(view.get_equipped(sn)))
+		var def: CosmeticDefinition = get_cosmetic(StringName(String(worn.get(slot, ""))))
 		if def == null or def.slot != sn:
 			def = _slot_default(sn)
 		out[sn] = def

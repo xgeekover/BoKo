@@ -3673,7 +3673,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | U-AR-04 | ~~내보내기 빌드에서 모듈 나열·JSON 포함~~ → **해결**: PCK·내보낸 앱에서 같게 동작, `.json`은 필터 없이도 포함, 나열은 `ResourceLoader.list_directory()`(TECH_SPIKE_REPORT §6) | — | A1(완료) |
 | U-AR-05 | ~~모듈 씬 로드가 스크립트 정적 초기화를 실행하는지~~ → **해결(실측)**: 실행된다(MODULE_SYSTEM E-1~E-3, BRIEF §8 B2) → 부팅은 모듈 스크립트·스크립트 가능 씬을 로드하지 않고 텍스트 검사, S-5·S-6은 CI와 훅 첫 생성 때(§5.12.4·§11.2) | — | B2(완료) |
 | U-AR-06 | 게임패드 | v1 범위 밖(D-016, OD-12 기본안) — 액션 기반이라 나중에 InputMap에 이벤트만 더하면 됨. v1은 기본 `ui_*`의 게임패드 이벤트를 지운다(ADR-0026 결정 7) | 사용자(OD-12) |
-| U-AR-07 | 여러 저장 프로필 | v1 1개(DATA_MODEL U-DM-11) | 사용자 |
+| U-AR-07 | 여러 저장 프로필 | **정함(2026-12-26, 0.6.0 — ADR-0031)**: 놀이 친구 여섯까지. `ProfileService`(application) · `SaveStoragePort.set_profile` · `StudioShelfPort.set_profile` · `GameManager.play_as`(T21 — MAIN_MENU에서만) · `SaveManager.reload` · `SettingsService.use_profile` · `StudioService.use_profile`. 진행을 메모리에 따로 드는 서비스를 새로 만들면 `ProfileService._switch`에 더한다 | 사용자 |
 | U-AR-08 | CC0 에셋 팩 사용 | 미결정(D-014). CharacterRig·asset_keys로 어느 쪽이든 수용 | 사용자 |
 | U-AR-09 | "즉시 실행"(블록 하나 바로 실행) | 같은 엔진(노드 1개 프로그램)으로 가능 — 제안(D-018) | 사용자 |
 | U-AR-10 | Script Hook 종류(v1 3종: 허브 연출·컷신·NPC 대화 연출)와 파사드 메서드 목록 | §5.12 안 | B2·B3·사용자(PRD Q-05) |

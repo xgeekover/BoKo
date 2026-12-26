@@ -116,6 +116,8 @@ func boot(main: Node, services: AppServices = null, profile: StringName = &"") -
 		return
 	# --- 모듈 → 저장 → 시작
 	s.modules.discover_all()
+	if s.profiles != null:
+		s.profiles.choose_at_boot()                    # (0.6.0 — ADR-0031) 마지막으로 논 친구의 자리 — 저장을 읽기 전에
 	var loaded: SaveLoadResult = s.save.load_or_create()
 	_pending_notice = loaded.notice_key
 	if s.progression != null:
@@ -241,7 +243,10 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 		ui.audio_preview_requested.connect(audio.preview_volume)   # 설정 화면 음량 미리 듣기(B-03)
 	if not ui.sfx_requested.is_connected(audio.play_sfx):
 		ui.sfx_requested.connect(audio.play_sfx)   # (P6-I0 CR-CS-3) AudioManager를 모르는 화면(월드맵 새 섬 · 보코 상태 코인·입기)의 효과음
-	BreakReminderClock.attach(ui, s)   # (P6-I0 CR-PC-3) 쉬어 가기 시계(UI_UX_SPEC §2.1 break_reminder — 세는 때 = PlayTimeClock.counts)
+	var rest: BreakReminderClock = BreakReminderClock.attach(ui, s)
+	if s.profiles != null and rest != null:
+		s.profiles.switched.connect(rest.on_profile_switched)   # (0.6.0 — ADR-0031) 다른 아이가 앉으면 쉬어 가기 시간을 처음부터
+	# ↑ (P6-I0 CR-PC-3) 쉬어 가기 시계(UI_UX_SPEC §2.1 break_reminder — 세는 때 = PlayTimeClock.counts)
 	# (P6-I0 CR-PC-1 안 A · Q-PC-1) 보호자 공간 진행 지우기 실행기 — R-19가 진행 지우기를 presentation/app/(이 폴더)에만 허용한다.
 	# 화면은 실행기가 있을 때만 위험 구역을 보이고, 메인 메뉴 위 · 쓰기 가능한 저장일 때만 꾹 단추를 켠다(N-PC-06)
 	ParentCornerScreen.default_reset_executor = func(sv: AppServices) -> Result: return sv.save.reset_progress()

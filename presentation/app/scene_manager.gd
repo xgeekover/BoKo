@@ -472,6 +472,8 @@ func _build(gen: int) -> void:
 				return
 			if bool(route.args.get("first_run", false)) and _ui.has_screen(&"first_run"):
 				_ui.push(&"first_run", {})   # first_run 화면은 P4(WF-01) — 그 전에는 메인 메뉴 그대로(N-E11)
+			elif bool(route.args.get("choose_profile", false)) and _ui.has_screen(&"profile_select"):
+				_ui.push(&"profile_select", {"at_start": true})   # (0.6.0 — ADR-0031) 친구가 둘 이상이면 켤 때 "누가 놀까?"
 		Route.Kind.BOOT_ERROR:
 			if _ui.replace(&"boot_error", {"error": route.error}) == null:
 				_fail(gen, BokoError.make(&"screen_missing", "boot error screen missing"))

@@ -30,6 +30,21 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
+## [0.6.0] — 만드는 중 (Core MINOR — 놀이 친구 · 새 음악과 효과음, 사용자 요청 BRIEF D-207 · D-208 · ADR-0031 · ADR-0032)
+
+### Added
+- **놀이 친구**: 한 컴퓨터에서 여섯까지 아이마다 자기 진행 · 스튜디오 · 언어 · 소리 · 보기 설정. 켤 때 「누가 놀까?」(둘 이상일 때), 메인 메뉴 「친구 바꾸기」, 보호자 공간의 빼기(지우지 않고 옮긴다). 인터넷 계정 · 비밀번호 없음. 지금까지의 기록은 첫 친구의 것으로 그 자리에 그대로
+- `ProfileService` · `GameManager.play_as`(T21) · `SaveManager.reload` · `SettingsService.use_profile` · `StudioService.use_profile` · `SaveStoragePort`의 자리 바꾸기
+
+### Changed
+- **음악 여섯 곡을 새로 작곡**: 60 ~ 80 BPM, 섬마다 다른 악기와 조, 같은 짧은 가락. 전보다 훨씬 조용하다(−11.6 → −19.5 LUFS)
+- **효과음 47종을 새로 만듦**: 음악과 같은 악기. 가락이 있는 소리는 지금 흐르는 곡의 조로 울린다
+- 보호자 설정(쉬어 가기)과 화면 설정은 컴퓨터에 하나, 그 밖은 친구마다. 친구가 바뀌면 쉬어 가기 시간은 0부터
+- 설치 안내: "아이가 둘일 때" · 기록 옮기기에 `profiles` 폴더
+
+### Removed
+- CC0 음악 6곡(OpenGameArt)과 Kenney 효과음 20개 — 게임 빌드에 남의 소리가 없다
+
 ## [0.5.1] — 공개 전 (Core PATCH — 사용자가 찾은 결함 하나, BRIEF D-203)
 
 ### Fixed

@@ -1,0 +1,28 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "ko",
+  "namespace": "core",
+  "note": "놀이 친구(ADR-0031 — 한 컴퓨터에서 아이마다 자기 기록): 고르기 화면 · 메인 메뉴 단추 · 보호자 공간의 빼기.",
+  "messages": {
+    "core.ui.profile.title": "누가 놀까?",
+    "core.ui.profile.new": "새 친구",
+    "core.ui.profile.unnamed": "친구 {n}",
+    "core.ui.profile.stars": "{stars}",
+    "core.ui.profile.now": "지금",
+    "core.ui.profile.full": "여섯 명까지 놀 수 있어",
+    "core.ui.menu.profile": "{name} · 친구 바꾸기",
+    "core.ui.toast.profile_failed": "친구를 못 바꿨어. 다시 해 봐",
+    "core.parent.friends.title": "놀이 친구",
+    "core.parent.friends.desc": "한 컴퓨터에서 아이마다 자기 기록으로 놀아요. 비밀번호는 없어요.",
+    "core.parent.friends.row": "스테이지 {stages}개 · 별 {stars}개",
+    "core.parent.friends.now": "지금 놀고 있는 친구예요",
+    "core.parent.friends.remove": "빼기 (3초 꾹)",
+    "core.parent.friends.remove_body": "이 친구의 진행과 스튜디오에서 만든 것이 고르는 화면에서 사라져요. 기록은 저장 위치의 profiles 폴더에 따로 보관해요.",
+    "core.dialog.remove_friend.title": "이 친구를 뺄까요?",
+    "core.dialog.remove_friend.confirm": "빼기",
+    "core.dialog.remove_friend.cancel": "그대로 두기",
+    "core.ui.toast.friend_removed": "친구를 뺐어요",
+    "core.ui.toast.friend_remove_failed": "빼지 못했어요. 기록은 그대로예요"
+  }
+}

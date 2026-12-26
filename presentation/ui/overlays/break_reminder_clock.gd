@@ -139,6 +139,11 @@ func get_card() -> Node:
 	return _card if _card_showing() else null
 
 
+## (0.6.0 — ADR-0031) 놀이 친구가 바뀜 — 새로 앉은 아이의 시간은 0부터(App이 ProfileService.switched에 잇는다)
+func on_profile_switched(_profile: StringName) -> void:
+	restart()
+
+
 ## 0부터 다시(간격 바뀜·카드 닫힘)
 func restart() -> void:
 	_elapsed_ms = 0

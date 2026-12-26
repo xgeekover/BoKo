@@ -339,6 +339,19 @@ func flush() -> Error:
 	return OK if _unsaved.is_empty() else ERR_FILE_CANT_WRITE
 
 
+## (0.6.0 — ADR-0031) 놀이 친구를 바꾼다: 앞 친구의 판 · 목록 기억 · 풀이를 모두 버리고 그 친구의 선반으로. **부르기 전에 flush**(쓰지 못한 고침은 여기서 사라진다)
+func use_profile(profile: StringName) -> void:
+	_set_current(null)
+	_due_msec = -1
+	_unsaved.clear()
+	_cache.clear()
+	play_mode = &""
+	last_result = null
+	if _shelf != null:
+		_shelf.set_profile(profile)
+	list_changed.emit()
+
+
 ## 디스크에 없는 고침이 있나(화면이 저장 실패 토스트를 띄운다). 다시 쓰기가 되면 거짓으로 돌아간다
 func has_save_failed() -> bool:
 	return not _unsaved.is_empty()

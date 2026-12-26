@@ -33,7 +33,7 @@
     "core.parent.break.min45": "45 min",
     "core.parent.break.desc": "After this much play, a card suggests a break. It never ends the game or a puzzle run.",
     "core.parent.danger.title": "Danger zone",
-    "core.parent.erase.desc": "Erases all progress and starts over. This is not available anywhere on your child's screens.",
+    "core.parent.erase.desc": "Erases the progress of the friend who is playing now and starts over. This is not available anywhere on your child's screens.",
     "core.parent.erase.hold": "Start over (hold 3 s)",
     "core.parent.erase.body": "Erases progress, stars, coins, outfits, badges and name. Settings and studio stages stay. A copy is kept.",
     "core.parent.erase.from_menu": "Open the Grown-ups' corner from the main menu to erase progress.",

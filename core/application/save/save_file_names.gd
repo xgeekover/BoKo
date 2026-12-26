@@ -12,6 +12,14 @@ extends RefCounted
 const SETTINGS_DOC: StringName = &"settings"
 const SAVES_DIR: String = "saves/"
 const STUDIO_DIR: String = "studio/"          # 스튜디오 문서 `st_<8 hex>`(ADR-0029)
+## (0.6.0 — ADR-0031) 놀이 친구: 한 컴퓨터에서 아이마다 자기 자리. 첫 친구 p1의 자리 = 저장 루트 그대로(0.5까지의 기록이 옮기지 않고 이어진다),
+## p2 ~ p6 = `profiles/<id>/` 아래에 같은 꼴(saves/ · studio/ · settings.json). &"settings"만은 언제나 루트의 것이다(컴퓨터 하나에 하나 — 화면 · 보호자 설정).
+const PROFILE_SETTINGS_DOC: StringName = &"profile_settings"   # 그 친구의 설정(언어 · 소리 · 보기 편하게 · 놀이) → profiles/<id>/settings.json
+const PROFILES_DIR: String = "profiles/"
+const FIRST_PROFILE: StringName = &"p1"
+const PROFILE_IDS: Array[StringName] = [&"p1", &"p2", &"p3", &"p4", &"p5", &"p6"]
+const REMOVED_PREFIX: String = "removed_"      # 지운 친구: profiles/removed_<id>_<unix>/ — 최근 KEEP_REMOVED개
+const KEEP_REMOVED: int = 3
 const MAX_SUFFIX_LENGTH: int = 64
 const KEEP_CONFLICT: int = 3
 const KEEP_RESET: int = 1
@@ -36,14 +44,51 @@ static func is_valid_suffix(suffix: String) -> bool:
 	return true
 
 
+static func is_profile(profile: StringName) -> bool:
+	return PROFILE_IDS.has(profile)
+
+
+## 그 친구의 자리(저장 루트 기준, 끝에 "/"). p1 = ""
+static func profile_dir(profile: StringName) -> String:
+	return "" if profile == FIRST_PROFILE else PROFILES_DIR + String(profile) + "/"
+
+
+## 이 문서가 놓이는 자리: 컴퓨터 하나에 하나인 settings는 늘 루트, 그 밖은 지금 친구의 자리
+static func base_of(doc: StringName, profile: StringName) -> String:
+	return "" if doc == SETTINGS_DOC else profile_dir(profile)
+
+
+static func removed_name(profile: StringName, unix: int) -> String:
+	return "%s%s_%d" % [REMOVED_PREFIX, profile, unix]
+
+
+## 지운 친구 폴더 이름들에서 치울 것(새것부터 KEEP_REMOVED개를 남긴다). 꼴이 다른 이름은 건드리지 않는다
+static func removed_victims(folder_names: PackedStringArray) -> PackedStringArray:
+	var olds: Array = []
+	for folder: String in folder_names:
+		var parts: PackedStringArray = folder.split("_")
+		if parts.size() == 3 and parts[0] + "_" == REMOVED_PREFIX and is_profile(StringName(parts[1])) and _digits(parts[2]):
+			olds.append([parts[2].to_int(), folder])
+	olds.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]) or (int(a[0]) == int(b[0]) and String(a[1]) < String(b[1])))
+	var out := PackedStringArray()
+	for i: int in range(KEEP_REMOVED, olds.size()):
+		out.append(String((olds[i] as Array)[1]))
+	return out
+
+
 static func dir_of(doc: StringName) -> String:
-	if doc == SETTINGS_DOC:
+	if doc == SETTINGS_DOC or doc == PROFILE_SETTINGS_DOC:
 		return ""
 	return STUDIO_DIR if StudioDoc.is_id(String(doc)) else SAVES_DIR
 
 
 static func primary_name(doc: StringName) -> String:
-	return dir_of(doc) + String(doc) + ".json"
+	return dir_of(doc) + _stem(doc) + ".json"
+
+
+## 파일 이름 줄기 — 친구의 설정도 파일 이름은 settings.json이다(자리가 다르다)
+static func _stem(doc: StringName) -> String:
+	return String(SETTINGS_DOC) if doc == PROFILE_SETTINGS_DOC else String(doc)
 
 
 ## SaveStoragePort.Copy 값(0 = PRIMARY, 1 = BACKUP, 2 = TEMP) → 상대 이름.
@@ -57,12 +102,12 @@ static func copy_name(doc: StringName, copy: int) -> String:
 
 
 static func aside_name(doc: StringName, suffix: String) -> String:
-	return dir_of(doc) + String(doc) + "." + suffix + ".json"
+	return dir_of(doc) + _stem(doc) + "." + suffix + ".json"
 
 
 static func preserve_name(doc: StringName, suffix: String) -> String:
 	if suffix.ends_with(".bak") or suffix.ends_with(".json"):
-		return dir_of(doc) + String(doc) + "." + suffix
+		return dir_of(doc) + _stem(doc) + "." + suffix
 	return aside_name(doc, suffix)
 
 
@@ -74,7 +119,7 @@ static func base_name(rel_name: String) -> String:
 
 ## 보관본 가족·남길 개수·정렬 수: ["conflict", 3, unix] · ["reset", 1, unix] · ["premigrate", 1, 버전] · ["", 0, 0](= 모두 남김 — corrupt 등)
 static func family_of(file_name: String, doc: StringName) -> Array:
-	var stem: String = String(doc) + "."
+	var stem: String = _stem(doc) + "."
 	if not file_name.begins_with(stem):
 		return ["", 0, 0]
 	var rest: String = file_name.substr(stem.length())

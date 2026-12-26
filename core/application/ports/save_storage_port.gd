@@ -4,9 +4,10 @@ extends RefCounted
 ## 저장소 — 원자적 텍스트 문서 I/O (ARCHITECTURE §5.4, ADR-0007).
 ## 문서 이름 → 파일: &"settings" → user://settings.json, &"slot_1" → user://saves/slot_1.json
 ## 정책(복구 순서·검증·마이그레이션)은 SaveManager. 이 포트는 원자적 I/O만.
+## (0.6.0 — ADR-0031) 놀이 친구: set_profile이 고른 친구의 자리에서 읽고 쓴다(&"settings"만은 늘 루트). 처음 = p1 = 루트.
 enum Copy { PRIMARY, BACKUP, TEMP }
 const FP_ABSENT: String = "absent"          # "PRIMARY가 없음"의 지문. 쓰기에 넘기면 "없을 때만 만든다"
-const FP_UNCHECKED: String = "unchecked"    # 대조 생략. &"settings"에만 허용(SM-7)
+const FP_UNCHECKED: String = "unchecked"    # 대조 생략. 설정 문서(&"settings" · &"profile_settings")에만 허용(SM-7)
 const FP_UNREADABLE: String = "unreadable"  # get_fingerprint()가 있는 PRIMARY를 읽지 못함. 어떤 실제 지문과도 같지 않다
 
 @abstract func read_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult
@@ -25,3 +26,13 @@ const FP_UNREADABLE: String = "unreadable"  # get_fingerprint()가 있는 PRIMAR
 ## 마이그레이션 직전 원본·손상 파일을 지우지 않고 다른 이름으로 보관.
 @abstract func preserve_copy(doc: StringName, from_copy: Copy, suffix: String) -> Error
 @abstract func exists(doc: StringName, copy: Copy = Copy.PRIMARY) -> bool
+## 이제부터 읽고 쓸 친구의 자리. 모르는 이름이면 아무것도 바꾸지 않는다
+@abstract func set_profile(profile: StringName) -> void
+@abstract func get_profile() -> StringName
+## 저장이 있는(원본 · 백업 · 임시 가운데 하나라도) 친구들 — p1 … p6 순서
+@abstract func list_profiles() -> Array[StringName]
+## 지금 친구를 바꾸지 않고 다른 친구의 문서를 읽는다(고르기 화면의 카드)
+@abstract func read_text_of(profile: StringName, doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult
+## 그 친구의 저장 · 스튜디오 · 설정을 profiles/removed_<id>_<unix>/로 옮긴다(지우지 않는다 — 최근 3개만 남긴다). 지금 친구는 ERR_BUSY.
+## p1이면 루트의 saves/ · studio/만 옮긴다(루트 settings.json은 컴퓨터의 것이라 그대로)
+@abstract func retire_profile(profile: StringName, unix: int) -> Error

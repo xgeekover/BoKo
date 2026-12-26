@@ -30,6 +30,7 @@ var _root: String
 var _sleep: Callable
 var _max_read_bytes: int
 var _fault: Callable = Callable()
+var _profile: StringName = SaveFileNames.FIRST_PROFILE
 
 
 ## root: "user://" 꼴(끝 "/"는 없으면 붙인다). sleep_ms: 재시도 간격 기다리기(기본 SystemClock.delay_msec — 테스트는 기록만 하는 Callable).
@@ -49,11 +50,19 @@ func set_fault_injector(f: Callable) -> void:
 
 
 func read_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult:
+	return _read_at(_base(doc), doc, copy)
+
+
+func read_text_of(profile: StringName, doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult:
+	return _read_at(_root + SaveFileNames.base_of(doc, profile), doc if SaveFileNames.is_profile(profile) else &"", copy)
+
+
+func _read_at(base: String, doc: StringName, copy: Copy) -> StorageReadResult:
 	var r := StorageReadResult.new()
 	if not SaveFileNames.is_valid_doc(doc):
 		r.status = &"io_error"
 		return r
-	var path: String = _root + SaveFileNames.copy_name(doc, copy)
+	var path: String = base + SaveFileNames.copy_name(doc, copy)
 	if not FileAccess.file_exists(path):
 		r.status = &"not_found"
 		return r
@@ -81,13 +90,13 @@ func read_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult:
 func write_text_atomic(doc: StringName, text: String, expected_fingerprint: String) -> Error:
 	if not SaveFileNames.is_valid_doc(doc):
 		return ERR_INVALID_PARAMETER
-	if expected_fingerprint == FP_UNCHECKED and doc != SaveFileNames.SETTINGS_DOC:
+	if expected_fingerprint == FP_UNCHECKED and doc != SaveFileNames.SETTINGS_DOC and doc != SaveFileNames.PROFILE_SETTINGS_DOC:
 		return ERR_INVALID_PARAMETER   # 대조 생략은 설정 문서만(SM-7, AR3-103) — 아무것도 쓰지 않는다
-	if not _ensure_dir(SaveFileNames.dir_of(doc)):
+	if not _ensure_dir(_base(doc) + SaveFileNames.dir_of(doc)):
 		return ERR_FILE_CANT_WRITE
-	var primary: String = _root + SaveFileNames.copy_name(doc, Copy.PRIMARY)
-	var backup: String = _root + SaveFileNames.copy_name(doc, Copy.BACKUP)
-	var temp: String = _root + SaveFileNames.copy_name(doc, Copy.TEMP)
+	var primary: String = _base(doc) + SaveFileNames.copy_name(doc, Copy.PRIMARY)
+	var backup: String = _base(doc) + SaveFileNames.copy_name(doc, Copy.BACKUP)
+	var temp: String = _base(doc) + SaveFileNames.copy_name(doc, Copy.TEMP)
 	var bytes: PackedByteArray = text.to_utf8_buffer()
 	# 1 TEMP 쓰기 · 2 다시 읽어 확인 — 실패하면 TEMP를 지우고 중단(PRIMARY·BACKUP 그대로)
 	if _inject(STEP_WRITE_TMP) != OK or _write_bytes(temp, bytes) != OK:
@@ -121,7 +130,7 @@ func write_text_atomic(doc: StringName, text: String, expected_fingerprint: Stri
 func get_fingerprint(doc: StringName) -> String:
 	if not SaveFileNames.is_valid_doc(doc):
 		return FP_UNREADABLE
-	var path: String = _root + SaveFileNames.copy_name(doc, Copy.PRIMARY)
+	var path: String = _base(doc) + SaveFileNames.copy_name(doc, Copy.PRIMARY)
 	if not FileAccess.file_exists(path):
 		return FP_ABSENT
 	var f: FileAccess = _open_read(path)
@@ -139,10 +148,10 @@ func write_aside(doc: StringName, suffix: String, text: String) -> Error:
 	if not SaveFileNames.is_valid_doc(doc) or not SaveFileNames.is_valid_suffix(suffix):
 		return ERR_INVALID_PARAMETER
 	var dir_rel: String = SaveFileNames.dir_of(doc)
-	if not _ensure_dir(dir_rel):
+	if not _ensure_dir(_base(doc) + dir_rel):
 		return ERR_FILE_CANT_WRITE
 	var rel: String = SaveFileNames.aside_name(doc, suffix)
-	var path: String = _root + rel
+	var path: String = _base(doc) + rel
 	var temp: String = path + ".tmp"
 	var bytes: PackedByteArray = text.to_utf8_buffer()
 	if _inject(STEP_ASIDE) != OK or _write_bytes(temp, bytes) != OK or not _same_bytes(temp, bytes):
@@ -161,11 +170,11 @@ func write_aside(doc: StringName, suffix: String, text: String) -> Error:
 func preserve_copy(doc: StringName, from_copy: Copy, suffix: String) -> Error:
 	if not SaveFileNames.is_valid_doc(doc) or not SaveFileNames.is_valid_suffix(suffix):
 		return ERR_INVALID_PARAMETER
-	var src: String = _root + SaveFileNames.copy_name(doc, from_copy)
+	var src: String = _base(doc) + SaveFileNames.copy_name(doc, from_copy)
 	if not FileAccess.file_exists(src):
 		return ERR_FILE_NOT_FOUND
 	var rel: String = SaveFileNames.preserve_name(doc, suffix)
-	if _inject(STEP_PRESERVE) != OK or DirAccess.copy_absolute(src, _root + rel) != OK:
+	if _inject(STEP_PRESERVE) != OK or DirAccess.copy_absolute(src, _base(doc) + rel) != OK:
 		return ERR_FILE_CANT_WRITE
 	_prune(doc, rel)
 	return OK
@@ -174,7 +183,77 @@ func preserve_copy(doc: StringName, from_copy: Copy, suffix: String) -> Error:
 func exists(doc: StringName, copy: Copy = Copy.PRIMARY) -> bool:
 	if not SaveFileNames.is_valid_doc(doc):
 		return false
-	return FileAccess.file_exists(_root + SaveFileNames.copy_name(doc, copy))
+	return FileAccess.file_exists(_base(doc) + SaveFileNames.copy_name(doc, copy))
+
+
+func set_profile(profile: StringName) -> void:
+	if SaveFileNames.is_profile(profile):
+		_profile = profile
+
+
+func get_profile() -> StringName:
+	return _profile
+
+
+func list_profiles() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for p: StringName in SaveFileNames.PROFILE_IDS:
+		var base: String = _root + SaveFileNames.profile_dir(p)
+		for copy: Copy in [Copy.PRIMARY, Copy.TEMP, Copy.BACKUP]:
+			if FileAccess.file_exists(base + SaveFileNames.copy_name(SaveManager.DOC, copy)):
+				out.append(p)
+				break
+	return out
+
+
+func retire_profile(profile: StringName, unix: int) -> Error:
+	if not SaveFileNames.is_profile(profile):
+		return ERR_INVALID_PARAMETER
+	if profile == _profile:
+		return ERR_BUSY
+	var to: String = _root + SaveFileNames.PROFILES_DIR + SaveFileNames.removed_name(profile, unix)
+	if DirAccess.dir_exists_absolute(to):
+		return ERR_ALREADY_EXISTS
+	var err: Error = OK
+	if profile == SaveFileNames.FIRST_PROFILE:                      # 루트는 통째로 옮길 수 없다 — 이 친구의 두 폴더만. 진행 저장이 마지막(멈춰도 카드가 남아 다시 지울 수 있다)
+		if not _ensure_dir(to):
+			return ERR_FILE_CANT_WRITE
+		for part: String in [SaveFileNames.STUDIO_DIR, SaveFileNames.SAVES_DIR]:
+			var from: String = _root + part.trim_suffix("/")
+			if err == OK and DirAccess.dir_exists_absolute(from):
+				err = DirAccess.rename_absolute(from, to + "/" + part.trim_suffix("/"))
+	else:
+		var home: String = _root + SaveFileNames.profile_dir(profile).trim_suffix("/")
+		if not DirAccess.dir_exists_absolute(home):
+			return ERR_FILE_NOT_FOUND
+		err = DirAccess.rename_absolute(home, to)
+	if err != OK:
+		return ERR_FILE_CANT_WRITE
+	var shelf: String = _root + SaveFileNames.PROFILES_DIR
+	for victim: String in SaveFileNames.removed_victims(DirAccess.get_directories_at(shelf)):
+		_remove_tree(shelf + victim)
+	return OK
+
+
+## 지운 친구 가운데 오래된 것(removed_victims가 고른 폴더만)을 비운다. 링크는 따라가지 않는다
+static func _remove_tree(dir_path: String) -> void:
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.include_hidden = true
+	for sub: String in dir.get_directories():
+		if dir.is_link(sub):
+			dir.remove(sub)
+		else:
+			_remove_tree(dir_path + "/" + sub)
+	for f: String in dir.get_files():
+		dir.remove(f)
+	DirAccess.remove_absolute(dir_path)
+
+
+## 이 문서가 놓이는 폴더(절대 자리) — 지금 친구
+func _base(doc: StringName) -> String:
+	return _root + SaveFileNames.base_of(doc, _profile)
 
 
 static func sha256_hex(bytes: PackedByteArray) -> String:
@@ -221,8 +300,7 @@ func _retry(step: StringName, op: Callable) -> Error:
 	return ERR_FILE_CANT_WRITE
 
 
-func _ensure_dir(dir_rel: String) -> bool:
-	var dir_path: String = _root + dir_rel
+func _ensure_dir(dir_path: String) -> bool:
 	if DirAccess.dir_exists_absolute(dir_path):
 		return true
 	return DirAccess.make_dir_recursive_absolute(dir_path) == OK
@@ -258,6 +336,6 @@ func _remove_quiet(path: String) -> void:
 func _prune(doc: StringName, new_rel: String) -> void:
 	var dir_rel: String = SaveFileNames.dir_of(doc)
 	var new_name: String = new_rel.substr(dir_rel.length())
-	var names: PackedStringArray = DirAccess.get_files_at(_root + dir_rel)
+	var names: PackedStringArray = DirAccess.get_files_at(_base(doc) + dir_rel)
 	for victim: String in SaveFileNames.prune_victims(doc, new_name, names):
-		DirAccess.remove_absolute(_root + dir_rel + victim)
+		DirAccess.remove_absolute(_base(doc) + dir_rel + victim)

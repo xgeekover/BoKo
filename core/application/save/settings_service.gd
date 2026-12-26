@@ -17,6 +17,10 @@ signal changed(section: StringName)            # EventManager.settings_changed�
 const DOC: StringName = &"settings"
 const LOG_CATEGORY: StringName = &"save"
 const LOCALE_SECTION: StringName = &"locale"
+## (0.6.0 — ADR-0031) 놀이 친구마다 자기 설정(언어 · 소리 · 보기 편하게 · 놀이). 컴퓨터 하나에 하나인 절(화면 · 보호자)은 누가 놀든 루트 settings.json의 것.
+const DEVICE_SECTIONS: Array[String] = ["display", "parental"]
+## 새 친구가 물려받는 절 — 부모가 맞춰 둔 소리 크기(언어도). 그 밖은 기본값
+const INHERITED_SECTIONS: Array[String] = ["audio"]
 
 var _storage: SaveStoragePort
 var _localization: LocalizationManager
@@ -27,6 +31,10 @@ var _migrator: SettingsMigrator
 var _data: SettingsData = null
 var _loaded: bool = false
 var _read_only: bool = false
+var _doc: StringName = DOC                     # 지금 _data의 파일(첫 친구 = settings, 다른 친구 = profile_settings)
+var _device: SettingsData = null              # 다른 친구가 노는 동안의 루트 설정(첫 친구면 null — _data가 곧 루트)
+var _device_read_only: bool = false           # 그동안 루트 설정의 상태(돌아오면 되돌린다)
+var _device_unavailable: bool = false
 var _unavailable: bool = false   # C-2 — 설정 파일을 열 수 없어 이번 실행엔 쓰지 않는다(is_read_only()와 따로 — M-5 안내와 섞지 않게)
 
 
@@ -102,6 +110,77 @@ func load_or_default() -> Result:
 	return res
 
 
+## (0.6.0 — ADR-0031) 놀이 친구를 바꾼다(SaveStoragePort.set_profile을 부른 뒤). 그 친구의 설정을 읽고, 화면 · 보호자 절은 컴퓨터의 값으로 덮는다.
+## 설정 파일이 없는 친구 = 언어와 소리만 물려받은 기본값(파일은 처음 바꿀 때 생긴다). fresh = 새 친구가 p1의 빈자리를 씀: 루트에 남은 앞 아이의 개인 절을 지운다.
+## 값이 바뀐 절마다 changed. 돌려주는 값 = 지금 설정
+func use_profile(profile: StringName, fresh: bool = false) -> SettingsData:
+	if not _loaded:
+		load_or_default()
+	var before: SettingsData = _data.duplicate_data()
+	var root: SettingsData = _data if _device == null else _device
+	if _device == null:
+		_device_read_only = _read_only
+		_device_unavailable = _unavailable
+	if profile == SaveFileNames.FIRST_PROFILE:
+		_device = null
+		_doc = DOC
+		_data = root
+		_read_only = _device_read_only
+		_unavailable = _device_unavailable
+		if fresh:
+			_start_fresh(_data, before)
+			_persist()
+	else:
+		_device = root
+		_doc = SaveFileNames.PROFILE_SETTINGS_DOC
+		_read_only = false
+		_unavailable = false
+		_data = null
+		var rr: StorageReadResult = null
+		for copy: SaveStoragePort.Copy in [SaveStoragePort.Copy.PRIMARY, SaveStoragePort.Copy.TEMP, SaveStoragePort.Copy.BACKUP]:
+			rr = _storage.read_text(_doc, copy)
+			if rr.status != &"not_found":
+				break
+		if rr.status != &"not_found":
+			var parsed: Result = _parse(rr, before.locale)
+			if parsed.ok:
+				_data = (parsed.value as Dictionary)["data"]
+				_read_only = bool((parsed.value as Dictionary)["newer"])
+			else:
+				_warn("profile settings unreadable — defaults (progress save untouched)", {"code": String(parsed.error.code)})
+				if rr.status == &"io_error":
+					_unavailable = true
+				else:
+					_storage.preserve_copy(_doc, SaveStoragePort.Copy.PRIMARY, "corrupt-%d" % rr.modified_unix)
+		if _data == null:
+			_data = SettingsData.create_default(before.locale)
+			_start_fresh(_data, before)
+		_copy_sections(root, _data, DEVICE_SECTIONS)
+	apply_all()
+	if before.locale != _data.locale:
+		_emit_changed(LOCALE_SECTION)
+	for section: String in SettingsData.SCHEMA.keys():
+		if before.get_section(section) != _data.get_section(section):
+			_emit_changed(StringName(section))
+	return _data
+
+
+## 새 친구의 처음 값: 개인 절 = 기본값, 소리와 언어 = 지금 듣던 것 그대로
+func _start_fresh(target: SettingsData, from: SettingsData) -> void:
+	var defaults := SettingsData.create_default(from.locale)
+	target.locale = from.locale
+	for section: String in SettingsData.SCHEMA.keys():
+		if not DEVICE_SECTIONS.has(section):
+			_copy_sections(from if INHERITED_SECTIONS.has(section) else defaults, target, [section])
+
+
+static func _copy_sections(from: SettingsData, to: SettingsData, sections: Array) -> void:
+	for section: String in sections:
+		var values: Dictionary = from.get_section(section)
+		for key: String in values.keys():
+			to.copy_value(section, key, values[key])
+
+
 ## 불러오기 전에는 기본값(OS 로케일) — 파일 I/O 없음.
 func get_settings() -> SettingsData:
 	if _data == null:
@@ -131,7 +210,12 @@ func set_value(section: StringName, key: StringName, value: Variant) -> Result:
 		return Result.success(checked.value)
 	_data.set_value_checked(String(section), String(key), checked.value)
 	var res := Result.success(checked.value)
-	var err: Error = _persist()
+	var err: Error = OK
+	if _device != null and DEVICE_SECTIONS.has(String(section)):          # 컴퓨터의 것은 루트에 — 다음에 누가 놀아도 같다
+		_copy_sections(_data, _device, [String(section)])
+		err = OK if _device_read_only or _device_unavailable else _write(DOC, _device)
+	else:
+		err = _persist()
 	if err != OK:
 		res.add_warning(BokoError.make(&"settings_write_failed", "settings write failed (error %d)" % err, "", {"error": err}))
 	_emit_changed(section)
@@ -209,7 +293,11 @@ func _parse(rr: StorageReadResult, preferred: String) -> Result:
 func _persist() -> Error:
 	if _read_only or _unavailable:
 		return OK
-	var err: Error = _storage.write_text_atomic(DOC, JSON.stringify(_data.to_dict(), "  "), SaveStoragePort.FP_UNCHECKED)
+	return _write(_doc, _data)
+
+
+func _write(doc: StringName, data: SettingsData) -> Error:
+	var err: Error = _storage.write_text_atomic(doc, JSON.stringify(data.to_dict(), "  "), SaveStoragePort.FP_UNCHECKED)
 	if err != OK:
 		_warn("settings write failed", {"code": "settings_write_failed", "error": err})
 	return err

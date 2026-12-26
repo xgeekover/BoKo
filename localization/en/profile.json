@@ -1,0 +1,28 @@
+{
+  "format": "boko.locale",
+  "schema_version": 1,
+  "locale": "en",
+  "namespace": "core",
+  "note": "놀이 친구(ADR-0031 — 한 컴퓨터에서 아이마다 자기 기록): 고르기 화면 · 메인 메뉴 단추 · 보호자 공간의 빼기.",
+  "messages": {
+    "core.ui.profile.title": "Who's playing?",
+    "core.ui.profile.new": "New friend",
+    "core.ui.profile.unnamed": "Friend {n}",
+    "core.ui.profile.stars": "{stars}",
+    "core.ui.profile.now": "Now",
+    "core.ui.profile.full": "Six friends can play here",
+    "core.ui.menu.profile": "{name} · Switch",
+    "core.ui.toast.profile_failed": "Could not switch. Try again",
+    "core.parent.friends.title": "Friends who play here",
+    "core.parent.friends.desc": "Each child plays with their own progress on this computer. There is no password.",
+    "core.parent.friends.row": "{stages} stages · {stars} stars",
+    "core.parent.friends.now": "Playing now",
+    "core.parent.friends.remove": "Remove (hold 3 s)",
+    "core.parent.friends.remove_body": "This friend's progress and My Studio stages will leave the list. The files are kept in the profiles folder next to the save.",
+    "core.dialog.remove_friend.title": "Remove this friend?",
+    "core.dialog.remove_friend.confirm": "Remove",
+    "core.dialog.remove_friend.cancel": "Keep",
+    "core.ui.toast.friend_removed": "Friend removed",
+    "core.ui.toast.friend_remove_failed": "Could not remove. Nothing changed"
+  }
+}

@@ -25,6 +25,7 @@ const ALLOWED_FLOWS: Dictionary = {
 	"report_boot_failure": [GameState.Flow.BOOT],                                    # T2
 	"continue_game": [GameState.Flow.MAIN_MENU],                                     # T3
 	"finish_first_run": [GameState.Flow.MAIN_MENU],                                  # T4
+	"play_as": [GameState.Flow.MAIN_MENU],                                           # T21 놀이 친구 바꾸기(0.6.0 — ADR-0031)
 	"open_world_map": [GameState.Flow.MAIN_MENU, GameState.Flow.HUB, GameState.Flow.STUDIO],   # T5(+ STUDIO — T19의 되돌아가기)
 	"open_studio": [GameState.Flow.WORLD_MAP],                                       # T19
 	"play_studio_stage": [GameState.Flow.STUDIO],                                    # T20
@@ -63,6 +64,7 @@ var _missions: MissionService
 var _platform: PlatformPort
 var _logger: BokoLog
 var _config: AppConfig
+var _profiles: ProfileService = null
 
 var _flow: GameState.Flow = GameState.Flow.BOOT
 var _overlays: Dictionary = {}          # GameState.Overlay → true
@@ -147,9 +149,42 @@ func start() -> void:
 		else:
 			_warn("start_route ignored outside debug builds", {"start_route": String(_config.start_route)})
 	if route == null:
-		route = Route.main_menu({"first_run": is_first_run()})
+		route = _menu_route(true)
 	route.reason = &"start"
 	_request(route)
+
+
+## (0.6.0 — ADR-0031) 조립 루트가 넣는다(ProfileService는 저장 · 스튜디오 · 진행 서비스를 받으므로 이 관리자보다 나중에 만들어진다)
+func set_profiles(profiles: ProfileService) -> void:
+	_profiles = profiles
+
+
+## T21 — 놀이 친구를 바꾸고 메인 메뉴를 새로 연다(그 친구의 이어하기 · 보코 · 언어로). profile &"" = 새 친구(별명 묻기부터).
+## 실패 code: _gate의 것 + ProfileService.switch_to / start_new의 것(그때는 아무것도 바뀌지 않는다)
+func play_as(profile: StringName) -> Result:
+	var g: Result = _gate("play_as")
+	if g != null:
+		return g
+	if _profiles == null:
+		return Result.failure_code(&"profile_unknown", "no profile service")
+	var r: Result = _profiles.start_new() if profile == &"" else _profiles.switch_to(profile)
+	if not r.ok:
+		return r
+	_last_result = null
+	_last_grant = null
+	_drop_world_complete("play_as")
+	var route: Route = _menu_route(false)
+	route.reason = &"play_as"
+	_request(route)
+	return Result.success(r.value)
+
+
+## 메인 메뉴 Route. ask = 켤 때: 친구가 둘 이상이면 "누가 놀까?"를 위에 띄운다
+func _menu_route(ask: bool) -> Route:
+	var args: Dictionary = {"first_run": is_first_run()}
+	if ask and _profiles != null and _profiles.count() > 1:
+		args["choose_profile"] = true
+	return Route.main_menu(args)
 
 
 ## T2 — Core 데이터·Core 카탈로그 실패, 단일 인스턴스 held(§8 "프로그래밍 버그", LK-5)

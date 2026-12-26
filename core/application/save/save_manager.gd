@@ -159,6 +159,30 @@ func load_or_create() -> SaveLoadResult:
 	return _finish_load(result)
 
 
+## (0.6.0 — ADR-0031) 놀이 친구를 바꾼 뒤: 앞 친구의 메모리 · 지문 · 충돌 · 읽기 전용 상태를 모두 버리고 지금 자리(SaveStoragePort.set_profile)의
+## 저장을 처음처럼 읽는다. **부르기 전에 flush** — 여기서는 쓰지 않는다(이미 자리가 바뀌어 앞 친구의 진행을 새 친구 파일에 쓸 수 있다).
+func reload() -> SaveLoadResult:
+	var was_read_only: bool = is_read_only()
+	_cancel_debounce()
+	_data = null
+	_loaded = false
+	_load_result = null
+	_fingerprint = ""
+	_read_only_newer = false
+	_save_unavailable = false
+	_conflict = false
+	_conflict_suffix = ""
+	_conflict_name = ""
+	_read_only_announced = false
+	_dirty = false
+	_debounce_pending = false
+	_warned_not_loaded = false
+	var result: SaveLoadResult = load_or_create()
+	if was_read_only and not is_read_only():
+		read_only_changed.emit(false)
+	return result
+
+
 ## C-2 저장 안 하는 실행: 읽을 수 있는 최선본(마이그레이션은 메모리에서만 — 보관·쓰기 0) 또는 기본값. 안내 1회(notice_key) + WARN 1회.
 func _finish_unavailable(result: SaveLoadResult, chosen: Dictionary, now: int, unopenable: Array[String]) -> SaveLoadResult:
 	_save_unavailable = true

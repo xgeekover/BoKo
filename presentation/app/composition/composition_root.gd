@@ -183,6 +183,9 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.studio = StudioService.new(s.save_storage, shelf, s.save, s.worlds, s.stage_manager, s.blocks, s.mechanics, catalog["index"] as CoreCatalogIndex,
 			s.clock, s.logger, not held)
 	s.studio.allow_locked = cfg.dev_unlock_all and s.platform.is_debug_build()
+	# (0.6.0 — ADR-0031) 놀이 친구: 저장 · 설정 · 스튜디오의 자리를 함께 바꾼다. 어느 친구로 시작할지는 App.boot(저장을 읽기 전)
+	s.profiles = ProfileService.new(s.save_storage, s.settings, s.save, s.studio, s.progression, s.clock, s.logger)
+	s.game.set_profiles(s.profiles)
 	# (P6-PR — DATA_MODEL §12.3 stats.play_time_sec) 시계 하나: Flow·일시정지 신호로 흐르고 멈춘다(멈출 때 쌓인 초를 더한다).
 	# (P6-I0 CR-PR-4) AppServices.play_clock — 60초마다 poll = Main · 종료 flush = App(T16 앞) · 창 포커스 = App
 	var play_clock := PlayTimeClock.new(s.progression, s.clock)

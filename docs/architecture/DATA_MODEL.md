@@ -1755,7 +1755,19 @@ user://
     ├── boko.log                  # 앱 로그(회전 3개)
     └── module_report.json        # boko.module_report (§13)
 ```
-v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
+**놀이 친구(0.6.0 — ADR-0031 · 사용자 결정 U-DM-11 · OD-21)**: 한 컴퓨터에서 아이마다 자기 기록. 첫 친구 `p1`의 자리는 위 그림 그대로(0.5까지의 기록이 옮기지 않고 이어진다). `p2` ~ `p6`은 `profiles/<id>/` 아래에 같은 꼴이다:
+```text
+user://
+├── settings.json                 # 컴퓨터에 하나: display · parental. (첫 친구의 언어 · 소리 · 보기 편하게 · 놀이도 여기)
+├── saves/ · studio/              # 첫 친구 p1
+└── profiles/
+    ├── p2/ … p6/
+    │   ├── saves/slot_1.json …   # 문서 이름과 보관 규칙은 p1과 같다
+    │   ├── studio/st_….json …
+    │   └── settings.json         # 그 친구의 locale · audio · accessibility · gameplay(display · parental은 적혀 있어도 읽지 않는다 — 루트의 값)
+    └── removed_<id>_<unix>/      # 보호자가 뺀 친구(최근 3개)
+```
+목록 파일은 없다 — 저장(원본 · 임시 · 백업 가운데 하나라도)이 있는 자리가 곧 친구다. 마지막으로 논 친구 = `updated_at`이 가장 새것. 문서 이름 `slot_id`는 모두 `slot_1`이다. 저장 형식은 그대로(`boko.save` v1 · `boko.settings` v1).
 
 **`boko.instance_lock`**(`owner.json`, v0.5 — Queen QD-13, ARCH_REVIEW AR3-005): 게임을 두 번 띄우면 두 인스턴스가 같은 `slot_1.json`을 서로 덮어쓰는 것을 막는 1층. 판정·회수 규칙 LK-1~LK-7의 정본은 ARCHITECTURE §5.8.
 
@@ -2042,7 +2054,7 @@ v1은 저장 슬롯 1개(`slot_1`). 여러 프로필은 미결정(U-DM-11).
 | U-DM-08 | ~~힌트·실패의 영향~~ → **해소**: 별 영향 없음, 실패 XP 없음·차감 없음, 끈기 보너스 XP(§11.1 규칙 9) — GAME_DESIGN §12.1, D-038 | — | B3(완료) |
 | U-DM-09 | ~~없는 모듈을 가리키는 잠금 조건~~ → **해소**: 부팅 미등록일 때만 충족 간주, 저장 기록 우선(§8.4) — MODULE_SYSTEM §5.5 | — | B2·B3(완료) |
 | U-DM-10 | ~~JSON 중복 키 검사 시점~~ → **해소**: 릴리스 builtin 부팅만 생략, 그 밖 항상(§1.2 R-6) — MODULE_SYSTEM §3.5.4, D-034 | — | B2(완료) |
-| U-DM-11 | 저장 슬롯(프로필) 여러 개 | v1 1개 | 사용자 |
+| U-DM-11 | 저장 슬롯(프로필) 여러 개 | **정함(2026-12-26, 0.6.0 — ADR-0031)**: 여섯까지, 비밀번호 없음 | 사용자 |
 | U-DM-12 | ~~`goals.evaluate` 기본값~~ → **해소**: `on_program_end` — CODING_ENGINE EC-G4 | — | B1·B3(완료) |
 | U-DM-13 | ~~기본 실행 한도 값~~ → **해소**: §7.11(CODING_ENGINE §7.1) | — | B1(완료) |
 | U-DM-14 | ~~`repeat_forever` 목표 확인 시점~~ → **해소**: 명령마다 + 반복 머리마다(§7.5) — CODING_ENGINE §5.10 | — | B1(완료) |

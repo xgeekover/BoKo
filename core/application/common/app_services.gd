@@ -37,6 +37,7 @@ var missions: MissionService
 var world_manager: WorldManager
 var stage_manager: StageManager
 var game: GameManager
+var profiles: ProfileService = null # (0.6.0 — ADR-0031) 놀이 친구(한 컴퓨터에서 아이마다 자기 기록). 바꾸기는 GameManager.play_as로
 var studio: StudioService = null   # (0.4.0 — ADR-0029) 스튜디오. 잠금을 못 얻은 실행(LK-5)에서는 읽고 쓰지 않는다
 ## (P6-I0 CR-PR-4) 플레이 시간 시계 하나(조립 루트가 만들어 GameManager 신호에 잇는다). 셸이 부른다: Main 매 프레임 poll · App 창 포커스 ·
 ## App 종료(T16 앞) flush. null = 시계 없음(옛 조립)

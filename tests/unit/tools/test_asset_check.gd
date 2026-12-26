@@ -13,9 +13,7 @@ const Uxh = preload("res://tools/development/uxh_check.gd")
 const FIX := "res://tests/fixtures/asset_check/"
 const TMP := "test_asset_check_ledger"
 ## 대장이 "게임 빌드에 포함"이라 적은 라이선스 글(RA-04 · RA-05) — 줄이 지워지면 검사가 조용히 줄어들지 않게 이름으로도 묶는다
-const LICENSE_FILES: Array[String] = ["assets/fonts/Jua-OFL.txt", "assets/fonts/Pretendard-LICENSE.txt", "assets/audio/music/License.txt",
-		"assets/audio/sfx/kenney_impact_sounds/License.txt", "assets/audio/sfx/kenney_interface_sounds/License.txt",
-		"assets/audio/sfx/kenney_music_jingles/License.txt", "assets/audio/sfx/kenney_digital_audio/License.txt"]
+const LICENSE_FILES: Array[String] = ["assets/fonts/Jua-OFL.txt", "assets/fonts/Pretendard-LICENSE.txt"]
 
 var _dir: String = ""
 var _sh: ShellFixture = null
@@ -332,7 +330,7 @@ func test_module_ledger_covers_its_own_module_assets() -> void:
 
 ## @test-id BUG-0084
 ## RA-04 · RA-05: 대장이 "게임 빌드에 포함"(OFL 제2조 — 글꼴과 함께 배포)이라 적은 라이선스 글이 내보낸 PCK에 0개였고(`.txt`는 엔진 자원이 아니라
-## include_filter에 있어야만 실린다) 설정 정보 탭은 한 줄 안내뿐이었다. ① 대장의 라이선스 글 행 = 7개 모두가 **모든** 내보내기 프리셋 include_filter에
+## include_filter에 있어야만 실린다) 설정 정보 탭은 한 줄 안내뿐이었다. ① 대장의 라이선스 글 행(0.6.0부터 글꼴 둘 — 소리는 모두 BoKo의 것, ADR-0032) 모두가 **모든** 내보내기 프리셋 include_filter에
 ## 걸리고 exclude_filter에 걸리지 않는다(실제 내보내기 실측 = tools/development/asset_check_export.sh — 메모 F3). ② 실제 셸 설정 ℹ 정보 탭:
 ## 「만든 사람들」 줄(ko·en 키 있음) · 「전문 보기」를 누르면 글꼴 OFL 원문 두 개 = 빌드 안 그 파일 글 그대로(번역 끔) + 엔진 MIT 원문. 링크 없음(D-023).
 ## 변이: include_filter에서 Jua OFL을 빼면 ①, 정보 탭이 파일을 읽지 않으면 ②가 실패한다(메모 F3 변이 표).
@@ -368,8 +366,8 @@ func test_bug_0084_license_texts_ship_and_show_in_the_info_tab() -> void:
 		assert_bool(line.is_visible_in_tree()).is_true()
 	for key: String in ["core.settings.info.credits", "core.settings.info.licenses", "core.settings.info.licenses.desc",
 			"core.settings.info.licenses.show", "core.settings.info.licenses.hide", "core.settings.info.license.title",
-			"core.settings.info.credit.jua.desc", "core.settings.info.credit.pretendard.desc", "core.settings.info.credit.sfx.desc",
-			"core.settings.info.credit.music.desc", "core.settings.info.credit.music_loop.desc", "core.settings.info.credit.self.desc",
+			"core.settings.info.credit.jua.desc", "core.settings.info.credit.pretendard.desc",
+			"core.settings.info.credit.music.desc", "core.settings.info.credit.self.desc",
 			"core.settings.info.credit.engine.desc"]:
 		for loc: String in ["ko", "en"]:
 			assert_bool(_sh.services.localization.has_key(key, loc)).override_failure_message("%s missing in %s" % [key, loc]).is_true()

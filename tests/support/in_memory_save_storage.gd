@@ -21,6 +21,7 @@ var _fail_writes: Array[int] = []
 var _fail_asides: Array[int] = []
 var _fail_preserves: Array[int] = []
 var _unreadable: Dictionary = {}
+var _profile: StringName = SaveFileNames.FIRST_PROFILE
 
 
 ## clock이 있으면 수정 시각 = clock.unix_now(), 없으면 쓸 때마다 1씩 느는 수.
@@ -43,7 +44,7 @@ func fail_next_preserve(err: Error = ERR_FILE_CANT_WRITE) -> void:
 
 
 func set_unreadable(doc: StringName, copy: Copy = Copy.PRIMARY, on: bool = true) -> void:
-	var rel: String = SaveFileNames.copy_name(doc, copy)
+	var rel: String = _name(doc, copy)
 	if on:
 		_unreadable[rel] = true
 	else:
@@ -51,7 +52,7 @@ func set_unreadable(doc: StringName, copy: Copy = Copy.PRIMARY, on: bool = true)
 
 
 func put_text(doc: StringName, copy: Copy, text: String) -> void:
-	put_file(SaveFileNames.copy_name(doc, copy), text)
+	put_file(_name(doc, copy), text)
 
 
 func put_file(rel_name: String, text: String) -> void:
@@ -59,11 +60,11 @@ func put_file(rel_name: String, text: String) -> void:
 
 
 func remove_copy(doc: StringName, copy: Copy) -> void:
-	files.erase(SaveFileNames.copy_name(doc, copy))
+	files.erase(_name(doc, copy))
 
 
 func get_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> String:
-	return get_file_text(SaveFileNames.copy_name(doc, copy))
+	return get_file_text(_name(doc, copy))
 
 
 func get_file_text(rel_name: String) -> String:
@@ -120,8 +121,16 @@ func all_ops_for(doc: StringName) -> int:
 
 func read_text(doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult:
 	ops.append("read:%s:%s" % [doc, COPY_NAMES[copy]])
+	return _read_rel(_name(doc, copy))
+
+
+func read_text_of(profile: StringName, doc: StringName, copy: Copy = Copy.PRIMARY) -> StorageReadResult:
+	ops.append("read_of:%s:%s:%s" % [profile, doc, COPY_NAMES[copy]])
+	return _read_rel(SaveFileNames.base_of(doc, profile) + SaveFileNames.copy_name(doc, copy))
+
+
+func _read_rel(rel: String) -> StorageReadResult:
 	var r := StorageReadResult.new()
-	var rel: String = SaveFileNames.copy_name(doc, copy)
 	if _unreadable.has(rel):
 		r.status = &"io_error"
 		return r
@@ -144,7 +153,7 @@ func write_text_atomic(doc: StringName, text: String, expected_fingerprint: Stri
 	write_attempts += 1
 	if not SaveFileNames.is_valid_doc(doc):
 		return ERR_INVALID_PARAMETER
-	if expected_fingerprint == FP_UNCHECKED and doc != SaveFileNames.SETTINGS_DOC:
+	if expected_fingerprint == FP_UNCHECKED and doc != SaveFileNames.SETTINGS_DOC and doc != SaveFileNames.PROFILE_SETTINGS_DOC:
 		return ERR_INVALID_PARAMETER
 	if not _fail_writes.is_empty():
 		var e: int = _fail_writes.pop_front()
@@ -154,11 +163,11 @@ func write_text_atomic(doc: StringName, text: String, expected_fingerprint: Stri
 		var current: String = _fingerprint_of(doc)
 		if expected == FP_UNREADABLE or current == FP_UNREADABLE or current != expected:
 			return ERR_FILE_ALREADY_IN_USE
-	var primary: String = SaveFileNames.copy_name(doc, Copy.PRIMARY)
+	var primary: String = _name(doc, Copy.PRIMARY)
 	if files.has(primary):
-		files[SaveFileNames.copy_name(doc, Copy.BACKUP)] = files[primary]
+		files[_name(doc, Copy.BACKUP)] = files[primary]
 	files[primary] = {"bytes": text.to_utf8_buffer(), "mtime": _next_mtime()}
-	files.erase(SaveFileNames.copy_name(doc, Copy.TEMP))
+	files.erase(_name(doc, Copy.TEMP))
 	return OK
 
 
@@ -175,7 +184,7 @@ func write_aside(doc: StringName, suffix: String, text: String) -> Error:
 	if not _fail_asides.is_empty():
 		var e: int = _fail_asides.pop_front()
 		return e as Error
-	var rel: String = SaveFileNames.aside_name(doc, suffix)
+	var rel: String = _base(doc) + SaveFileNames.aside_name(doc, suffix)
 	files[rel] = {"bytes": text.to_utf8_buffer(), "mtime": _next_mtime()}
 	_prune(doc, rel)
 	return OK
@@ -189,12 +198,12 @@ func preserve_copy(doc: StringName, from_copy: Copy, suffix: String) -> Error:
 	if not _fail_preserves.is_empty():
 		var e: int = _fail_preserves.pop_front()
 		return e as Error
-	var src: String = SaveFileNames.copy_name(doc, from_copy)
+	var src: String = _name(doc, from_copy)
 	if not files.has(src):
 		return ERR_FILE_NOT_FOUND
 	if _unreadable.has(src):
 		return ERR_FILE_CANT_WRITE   # 실물과 같다 — 열리지 않는 파일은 복사도 못 한다(copy_absolute가 읽어야 함)
-	var rel: String = SaveFileNames.preserve_name(doc, suffix)
+	var rel: String = _base(doc) + SaveFileNames.preserve_name(doc, suffix)
 	files[rel] = (files[src] as Dictionary).duplicate(true)
 	_prune(doc, rel)
 	return OK
@@ -202,13 +211,59 @@ func preserve_copy(doc: StringName, from_copy: Copy, suffix: String) -> Error:
 
 func exists(doc: StringName, copy: Copy = Copy.PRIMARY) -> bool:
 	ops.append("exists:%s:%s" % [doc, COPY_NAMES[copy]])
-	return files.has(SaveFileNames.copy_name(doc, copy))
+	return files.has(_name(doc, copy))
+
+
+func set_profile(profile: StringName) -> void:
+	if SaveFileNames.is_profile(profile):
+		_profile = profile
+
+
+func get_profile() -> StringName:
+	return _profile
+
+
+func list_profiles() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for p: StringName in SaveFileNames.PROFILE_IDS:
+		for copy: Copy in [Copy.PRIMARY, Copy.TEMP, Copy.BACKUP]:
+			if files.has(SaveFileNames.profile_dir(p) + SaveFileNames.copy_name(SaveManager.DOC, copy)):
+				out.append(p)
+				break
+	return out
+
+
+func retire_profile(profile: StringName, unix: int) -> Error:
+	ops.append("retire:%s" % profile)
+	if not SaveFileNames.is_profile(profile):
+		return ERR_INVALID_PARAMETER
+	if profile == _profile:
+		return ERR_BUSY
+	var home: String = SaveFileNames.profile_dir(profile)
+	var to: String = SaveFileNames.PROFILES_DIR + SaveFileNames.removed_name(profile, unix) + "/"
+	var moved: int = 0
+	for rel: String in files.keys():
+		var part: String = rel.substr(home.length())
+		var mine: bool = rel.begins_with(home) if home != "" else part.begins_with(SaveFileNames.SAVES_DIR) or part.begins_with(SaveFileNames.STUDIO_DIR)
+		if mine:
+			files[to + part] = files[rel]
+			files.erase(rel)
+			moved += 1
+	return OK if moved > 0 or home == "" else ERR_FILE_NOT_FOUND
 
 
 # ---------------------------------------------------------------- 내부
 
+func _base(doc: StringName) -> String:
+	return SaveFileNames.base_of(doc, _profile)
+
+
+func _name(doc: StringName, copy: int) -> String:
+	return _base(doc) + SaveFileNames.copy_name(doc, copy)
+
+
 func _fingerprint_of(doc: StringName) -> String:
-	var rel: String = SaveFileNames.copy_name(doc, Copy.PRIMARY)
+	var rel: String = _name(doc, Copy.PRIMARY)
 	if _unreadable.has(rel):
 		return FP_UNREADABLE
 	if not files.has(rel):
@@ -226,7 +281,7 @@ func _next_mtime() -> int:
 
 
 func _prune(doc: StringName, rel: String) -> void:
-	var dir_rel: String = SaveFileNames.dir_of(doc)
+	var dir_rel: String = _base(doc) + SaveFileNames.dir_of(doc)
 	var names := PackedStringArray()
 	for k: Variant in files.keys():
 		var key: String = k

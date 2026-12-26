@@ -12,6 +12,7 @@ extends Control
 ##   "P6 새 화면 4" — 2초 꾹 입구는 그 화면 안). 단추는 언제나 만들고, **UIManager에 그 화면이 등록돼 있을 때만** 보인다(bind_ui — 목적지 없음 = 숨김,
 ##   D-061 규칙. 등록 줄은 I0 몫 — PHASE6_NOTES_PC 변경 요청). 보호자 공간에서 진행을 지우고 돌아오면(화면이 다시 보일 때) 「이어하기」→「시작하기」·
 ##   🗺 숨김으로 고친다(_refresh_save_state).
+## - (0.6.0 — ADR-0031) 오른쪽 위 「<별명> · 친구 바꾸기」: 저장이 하나라도 있으면 보인다 → 「누가 놀까?」(profile_select) push. 처음 켠 집에는 없다.
 ## - 버튼 = 아이콘 + 글(UI_UX_SPEC §1.5 — assets/ui/icons/ui).
 ## - 영어 슬로건은 미정(OD-20) — en에서 숨긴다(N-C16). 화면 코드는 흐름·저장을 직접 부르지 않는다(R-19) — GameManager 흐름 요청만.
 
@@ -27,6 +28,8 @@ const LOGO_MAX_W_COMPACT: float = 640.0
 const HALO_PX: int = 8                     # 하늘 위 글의 흰 테 두께
 ## (P6-PC) 👪 단추가 여는 화면(UI_UX_SPEC §2.1 SCREENS — 등록은 I0)
 const PARENT_SCREEN_ID: StringName = &"parent_corner"
+const PROFILE_SCREEN_ID: StringName = &"profile_select"
+const PROFILE_CHIP_MAX_W: float = 544.0
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -38,6 +41,7 @@ var _primary: Button = null
 var _margin: MarginContainer = null
 var _buttons: Array[Button] = []
 var _parent: Button = null
+var _profile: Button = null        # 「<별명> · 친구 바꾸기」
 var _return_focus: Button = null   # 보호자 공간에서 돌아올 때 포커스를 돌려줄 단추
 var _stage_box: Control = null     # (P8-G) 슬로건 아래 빈 칸 = 배경 섬 · 보코 자리
 var _backdrop: MenuBackdrop = null
@@ -108,6 +112,15 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	version.offset_right = -float(UiTokens.GAP_L)
 	version.offset_bottom = -float(UiTokens.GAP_S)
 	add_child(version)
+	_profile = Button.new()
+	_profile.name = "Profile"
+	_profile.theme_type_variation = &"ChipButton"
+	_profile.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # 별명은 번역하지 않는다(글은 _name_profile이 만든다)
+	_profile.focus_mode = Control.FOCUS_ALL
+	_profile.custom_minimum_size = Vector2(UiTokens.TARGET_MIN, UiTokens.TARGET_MIN)
+	_profile.visible = false                                             # 화면이 등록돼 있고 저장이 있을 때만(bind_ui)
+	_profile.pressed.connect(_on_profile)
+	add_child(_profile)
 	# --- 오른쪽: 메뉴 버튼(아래 정렬)
 	var right: VBoxContainer = UiBuild.vbox(UiTokens.GAP_M)
 	right.name = "Menu"
@@ -168,6 +181,7 @@ func bind_ui(ui: UIManager) -> void:
 	_on_layout_mode_changed(ui.get_layout_mode())
 	if _parent != null:
 		_parent.visible = ui.has_screen(PARENT_SCREEN_ID)
+	_name_profile()
 
 
 func _ready() -> void:
@@ -191,6 +205,28 @@ func _place_stage() -> void:
 		if _notice == null:
 			free.size.y += maxf(0.0, size.y - float(UiTokens.GAP_S) - free.end.y)   # 아래 여백까지(안내 줄이 없으면 왼쪽 아래에는 글이 없다)
 		_backdrop.set_stage_rect(free)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _profile != null:
+		_name_profile()
+
+
+## 오른쪽 위 단추의 글과 보이기 — 지금 친구의 별명(없으면 "친구 n")
+func _name_profile() -> void:
+	var p: ProfileService = _services.profiles if _services != null else null
+	_profile.visible = p != null and _ui != null and _ui.has_screen(PROFILE_SCREEN_ID) and p.count() > 0
+	if not _profile.visible:
+		return
+	var card: ProfileCard = p.card_of(p.current())
+	var who: String = card.nickname if card.nickname != "" else tr("core.ui.profile.unnamed").format({"n": card.number()})
+	_profile.text = tr("core.ui.menu.profile").format({"name": who})
+
+
+func _on_profile() -> void:
+	if _ui != null:
+		_return_focus = _profile
+		_ui.push(PROFILE_SCREEN_ID, {})
 
 
 ## Esc = 끝내기 대화 상자(WF-02)
@@ -231,6 +267,7 @@ func _on_visibility_changed() -> void:
 	if not is_visible_in_tree():
 		return
 	_refresh_save_state()
+	_name_profile()
 	_place_stage()                                # 첫 실행 화면이 섬을 제 칸으로 옮겨 두었을 수 있다
 	if _backdrop != null and is_instance_valid(_backdrop):
 		_backdrop.get_boko().refresh_outfit()   # 보호자 공간에서 진행을 지웠으면 기본 모습으로
@@ -285,6 +322,10 @@ func _on_quit_confirmed() -> void:
 func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	var regular: bool = mode == UIManager.LayoutMode.REGULAR
 	_set_margin(MARGIN_REGULAR if regular else MARGIN_COMPACT)
+	_profile.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_profile.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_profile.offset_right = -float(MARGIN_REGULAR if regular else MARGIN_COMPACT)
+	_profile.offset_top = float(UiTokens.GAP_XL if regular else UiTokens.GAP_M)
 	_margin.add_theme_constant_override(&"margin_top", MARGIN_REGULAR - UiTokens.GAP_XL if regular else UiTokens.GAP_M)
 	_margin.add_theme_constant_override(&"margin_bottom", MARGIN_REGULAR if regular else MARGIN_COMPACT)
 	_logo.letter_px = LOGO_PX_REGULAR if regular else LOGO_PX_COMPACT
