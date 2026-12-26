@@ -340,6 +340,7 @@ func _finish(saved: bool) -> void:
 	if _done:
 		return
 	_done = true
+	_services.settings.keep()
 	finished.emit(saved)
 	var r: Result = _services.game.finish_first_run()
 	if r.ok:

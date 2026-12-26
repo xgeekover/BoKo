@@ -113,8 +113,17 @@ func switch_to(profile: StringName) -> Result:
 	return _switch(profile, false)
 
 
+## 지금 친구의 아직 안 쓴 고침(별명 · 섬에 들어감)을 디스크로. **자리를 세기 전에 부른다** — 방금 만든 친구는 저장이 미뤄져 있어(최대 30초)
+## 그 전에는 목록에 없고, 그 자리가 빈자리로 보인다. 고친 것이 없으면 아무 파일도 만들지 않는다(새로 앉기만 한 친구는 여전히 없다)
+func settle() -> Error:
+	return _put_away()
+
+
 ## 새 친구의 빈자리로(value = 그 자리). 아직 아무 파일도 만들지 않는다. 실패 code: &"profile_full" + switch_to의 것
 func start_new() -> Result:
+	var err: Error = settle()                                # 먼저 — 아니면 방금 만든 친구의 자리를 또 준다(두 아이가 한 기록을 쓰게 된다)
+	if err != OK:
+		return _not_saved(err)
 	var free: StringName = next_free()
 	if free == &"":
 		return Result.failure_code(&"profile_full", "all %d places are taken" % SaveFileNames.PROFILE_IDS.size())
@@ -143,8 +152,7 @@ func _switch(profile: StringName, fresh: bool) -> Result:
 		return Result.success(profile)
 	var err: Error = _put_away()
 	if err != OK:
-		_log_warn("profile not switched — the current one could not be saved", {"code": "profile_save_failed", "error": err})
-		return Result.failure_code(&"profile_save_failed", "the current profile could not be saved", "", {"error": err})
+		return _not_saved(err)
 	_storage.set_profile(profile)
 	_settings.use_profile(profile, fresh)
 	_save.reload()
@@ -155,6 +163,11 @@ func _switch(profile: StringName, fresh: bool) -> Result:
 	_log_info("profile switched", {"profile": String(profile), "fresh": fresh})
 	switched.emit(profile)
 	return Result.success(profile)
+
+
+func _not_saved(err: Error) -> Result:
+	_log_warn("profile not switched — the current one could not be saved", {"code": "profile_save_failed", "error": err})
+	return Result.failure_code(&"profile_save_failed", "the current profile could not be saved", "", {"error": err})
 
 
 ## 앞 친구의 것을 모두 디스크로. 저장하지 않는 실행(읽기 전용 · 열 수 없음)이면 잃을 고침을 이미 알렸으므로 막지 않는다

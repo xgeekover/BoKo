@@ -168,6 +168,21 @@ static func is_stale(owner: Dictionary, now_unix: int) -> bool:
 	return now_unix - refreshed > STALE_AFTER_SEC or refreshed - now_unix > CLOCK_BACK_SEC
 
 
+## 그 잠금 폴더의 주인이 살아 있는가(ADR-0033 바꾸기 일 — 잠금을 쥐지 않고 보기만 한다). 폴더만 남았거나(지우다 막힘) 하트비트가 끊겼으면 false —
+## 다음에 켜지는 게임이 LK-4로 회수한다. 막 만든 폴더일 수 있어 기록이 없으면 RECHECK_DELAY_MS 뒤 한 번 더 본다
+static func is_alive_at(dir: String, now_unix: int) -> bool:
+	for attempt: int in range(2):
+		if not DirAccess.dir_exists_absolute(dir):
+			return false
+		for file_name: String in [OWNER_FILE, OWNER_FILE + ".tmp"]:
+			var owner: Dictionary = _read_owner_file(dir.path_join(file_name))
+			if not owner.is_empty():
+				return not is_stale(owner, now_unix)
+		if attempt == 0:
+			SystemClock.delay_msec(RECHECK_DELAY_MS)
+	return false
+
+
 static func owner_text(token: String, pid: int, started_unix: int, refreshed_unix: int) -> String:
 	return JSON.stringify({"format": FORMAT, "schema_version": 1, "token": token, "pid": pid,
 			"started_unix": started_unix, "refreshed_unix": refreshed_unix}, "  ")

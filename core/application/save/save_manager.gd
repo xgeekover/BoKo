@@ -209,6 +209,11 @@ func _finish_load(result: SaveLoadResult) -> SaveLoadResult:
 	return result
 
 
+## 마지막 불러오기의 결과(부팅 · 친구 바꾸기) — 안내 notice_key를 셸이 읽는다. 불러오기 전 null
+func get_load_result() -> SaveLoadResult:
+	return _load_result
+
+
 ## 메모리 진행의 유일한 출처(SM-1). load_or_create() 전에는 null(SM-10 — 메모리 진행이 없다).
 func get_data() -> SaveData:
 	return _data

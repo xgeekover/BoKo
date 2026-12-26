@@ -10,6 +10,7 @@ const TEXT_TIMEOUT_SEC: float = 10.0
 const STALL_MS: int = 30000                     # 한 바이트도 오지 않으면 그만둔다
 const NEED_BYTES: int = 500 * 1000 * 1000       # 꾸러미 + 푼 것 + 앞 버전을 남길 자리
 const PROBE: String = "boko_update_check.tmp"
+const WORKING_SEC: int = 120                    # 바꾸기 일은 길어야 이만큼(기다림 40초 + 되돌리기 20초 + 쓰기)
 
 var _host: Node
 var _clock: ClockPort
@@ -25,6 +26,7 @@ var _want: int = 0
 var _seen: int = 0
 var _seen_msec: int = 0
 var _thread: Thread = null
+var _hold: FileAccess = null                    # 켜져 있는 동안 BoKo.pck를 쥔다(아래)
 
 
 ## host = 요청 노드를 붙일 곳(SceneTree root — 조립 루트가 준다). exe = 이 실행 파일(시험만 바꾼다)
@@ -36,6 +38,9 @@ func _init(feed: Dictionary, host: Node, platform: PlatformPort, clock: ClockPor
 	_args = platform.get_user_args()
 	_os_family = platform.get_os_family()
 	_exe = exe if exe != "" else OS.get_executable_path()
+	if _os_family == &"windows":                                 # 엔진은 pck를 읽을 때만 연다 — 열어 두어야 윈도우가 이름 바꾸기를 막는다.
+		var pck: String = _exe.get_base_dir().path_join(UpdateFiles.PCK)   # 한 게임 폴더를 두 윈도우 사용자가 함께 쓸 때, 남이 노는 중에 파일이 바뀌지 않게
+		_hold = FileAccess.open(pck, FileAccess.READ) if FileAccess.file_exists(pck) else null
 	var key := CryptoKey.new()
 	if key.load_from_string(String(feed.get("public_key", "")), true) == OK:
 		_key = key
@@ -110,6 +115,7 @@ func cancel() -> void:
 
 func close() -> void:
 	cancel()
+	_hold = null
 	if _thread != null:
 		_thread.wait_to_finish()
 		_thread = null
@@ -126,6 +132,9 @@ func clean_up() -> void:
 		return
 	var j := JSON.new()
 	if FileAccess.file_exists(UpdateFinishJob.NOTE) and j.parse(FileAccess.get_file_as_string(UpdateFinishJob.NOTE)) == OK and typeof(j.data) == TYPE_DICTIONARY:
+		if str((j.data as Dictionary).get("code", "")) == UpdateFinishJob.STARTED \
+				and absi(_clock.unix_now() - int(FileAccess.get_modified_time(UpdateFinishJob.NOTE))) < WORKING_SEC:
+			return                                               # 바꾸는 중에 아이가 게임을 또 켰다 — 쓰고 있는 파일을 치우지 않는다(다음에)
 		var names := PackedStringArray()
 		var files: Variant = (j.data as Dictionary).get("files", [])
 		if typeof(files) == TYPE_ARRAY:

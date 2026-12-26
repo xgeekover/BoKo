@@ -2,8 +2,10 @@ class_name UpdateFiles
 extends RefCounted
 ## 새 버전 파일 다루기(ADR-0033) — 상태 없는 함수만. 게임 파일이 반쯤 바뀐 채로 남지 않게 하는 것이 전부다:
 ##   ① unpack: 내려받은 zip의 sha256이 서명된 목록과 같을 때만 푼다.  ② put_new: 게임 폴더에 `<이름>.new`로 먼저 다 쓴다(느린 일 — 이때 끊겨도 옛 게임은 그대로).
-##   ③ swap: 이름만 바꾼다(옛것 → `<이름>.old`, 새것 → `<이름>`). 하나라도 안 되면 바꾼 것을 모두 되돌린다.  ④ 새 버전이 켜진 뒤 `.old`를 치운다.
-## 윈도우: 열려 있는 파일(BoKo.pck)은 이름을 바꿀 수 없다 → 옛 게임이 꺼질 때까지 swap = &"busy". 그래서 BoKo.pck부터 바꾼다.
+##   ③ swap: 이름만 바꾼다(옛것 → `<이름>.old`, 새것 → `<이름>`). 하나라도 안 되면 바꾼 것을 모두 되돌린다. 되돌리기까지 막히면 &"half" — 남은 이름을
+##      돌려주고 부른 쪽이 put_back을 다시 한다.  ④ 새 버전이 켜진 뒤 `.old`를 치운다(제 파일이 없으면 지우지 않고 제자리로).
+## 윈도우: 열려 있는 파일은 이름을 바꿀 수 없다 → 옛 게임이 꺼질 때까지 swap = &"busy". 게임은 켜져 있는 동안 BoKo.pck를 열어 쥐고 있고
+## (WebUpdateAdapter — 엔진은 읽을 때만 연다), 그래서 BoKo.pck부터 바꾼다.
 
 const EXE: String = "BoKo.exe"
 const PCK: String = "BoKo.pck"
@@ -109,8 +111,9 @@ static func put_new(stage_dir: String, target_dir: String, names: PackedStringAr
 	return &""
 
 
-## 이름 바꾸기. &"" | &"busy"(옛 게임이 아직 파일을 붙들고 있다 — 조금 뒤 다시) | &"swap_failed". 됐거나, 아니면 처음 그대로다
-static func swap(target_dir: String, names: PackedStringArray) -> StringName:
+## 이름 바꾸기. &"" | &"busy"(옛 게임이 아직 파일을 붙들고 있다 — 조금 뒤 다시) | &"swap_failed" — 여기까지는 됐거나, 아니면 처음 그대로다.
+## &"half" = 되돌리기도 막혔다: left에 아직 제자리가 아닌 이름(put_back을 다시 부른다. `.new` · `.old`를 지우면 안 된다)
+static func swap(target_dir: String, names: PackedStringArray, left: Array[String] = []) -> StringName:
 	var moved := PackedStringArray()
 	var placed := PackedStringArray()
 	var code: StringName = &""
@@ -119,8 +122,12 @@ static func swap(target_dir: String, names: PackedStringArray) -> StringName:
 		if FileAccess.file_exists(at):
 			if FileAccess.file_exists(at + OLD):
 				DirAccess.remove_absolute(at + OLD)
-			if DirAccess.rename_absolute(at, at + OLD) != OK:
-				code = &"busy" if moved.is_empty() else &"swap_failed"
+			if moved.is_empty():
+				if DirAccess.rename_absolute(at, at + OLD) != OK:    # 첫 파일 = 옛 게임이 꺼졌나(부른 쪽이 기다렸다 다시)
+					code = &"busy"
+					break
+			elif not _rename(at, at + OLD):
+				code = &"swap_failed"
 				break
 			moved.append(n)
 		if not _rename(at + NEW, at):
@@ -129,11 +136,23 @@ static func swap(target_dir: String, names: PackedStringArray) -> StringName:
 		placed.append(n)
 	if code == &"":
 		return code
-	for i: int in range(placed.size() - 1, -1, -1):
-		_rename(target_dir.path_join(placed[i]), target_dir.path_join(placed[i]) + NEW)
-	for i: int in range(moved.size() - 1, -1, -1):
-		_rename(target_dir.path_join(moved[i]) + OLD, target_dir.path_join(moved[i]))
-	return code
+	left.clear()
+	for n: String in names:
+		if placed.has(n) or moved.has(n):
+			left.append(n)
+	return code if put_back(target_dir, left) else &"half"
+
+
+## 바꾸다 만 이름들(left)을 처음대로: 새것은 `.new`로, 옛것은 제자리로. 된 이름은 left에서 뺀다. true = 모두 처음 그대로
+static func put_back(target_dir: String, left: Array[String]) -> bool:
+	for i: int in range(left.size() - 1, -1, -1):
+		var at: String = target_dir.path_join(left[i])
+		var ok: bool = not FileAccess.file_exists(at) or _rename(at, at + NEW)
+		if ok and FileAccess.file_exists(at + OLD):
+			ok = _rename(at + OLD, at)
+		if ok:
+			left.remove_at(i)
+	return left.is_empty()
 
 
 static func _rename(from: String, to: String) -> bool:
@@ -144,13 +163,17 @@ static func _rename(from: String, to: String) -> bool:
 	return false
 
 
-## `<이름><꼬리>`들을 지운다(꼬리 = NEW · OLD뿐 — 게임 파일 자신은 지울 수 없다)
+## `<이름><꼬리>`들을 지운다(꼬리 = NEW · OLD뿐 — 게임 파일 자신은 지울 수 없다). `.old`인데 제 파일이 없으면 그것이 하나뿐인 원본이다 — 제자리로 돌린다
 static func drop(target_dir: String, names: PackedStringArray, tail: String) -> void:
 	if tail != NEW and tail != OLD:
 		return
 	for n: String in names:
 		var at: String = target_dir.path_join(n) + tail
-		if is_safe_name(n) and FileAccess.file_exists(at):
+		if not is_safe_name(n) or not FileAccess.file_exists(at):
+			continue
+		if tail == OLD and not FileAccess.file_exists(target_dir.path_join(n)):
+			_rename(at, target_dir.path_join(n))
+		else:
 			DirAccess.remove_absolute(at)
 
 

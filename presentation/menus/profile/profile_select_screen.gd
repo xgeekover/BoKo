@@ -28,6 +28,7 @@ var _compact: bool = false
 
 func setup(services: AppServices, _args: Dictionary) -> void:
 	_services = services
+	services.profiles.settle()                      # 방금 만든 친구도 카드로 보이게(저장이 미뤄져 있을 수 있다)
 	UiBuild.full_rect(self)
 	add_child(UiBuild.sky())
 	_margin = MarginContainer.new()

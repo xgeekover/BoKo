@@ -137,6 +137,59 @@ func test_a_new_friend_who_never_plays_leaves_nothing() -> void:
 	assert_str(_s.save.get_progress_view().get_nickname()).is_equal("하늘")
 
 
+## 아이 둘을 잇달아 만들 때: 첫 아이의 별명은 아직 디스크에 없다(저장은 30초까지 미룬다). 그 자리를 둘째에게 또 주면 두 아이가 한 기록을 쓴다
+func test_two_new_friends_in_a_row_get_two_places() -> void:
+	_play("하늘", 30)
+	assert_str(String(_s.profiles.start_new().value)).is_equal("p2")
+	assert_bool(_s.progression.set_nickname("미나").ok).is_true()                  # 저장하지 않고 바로
+	assert_str(String(_s.profiles.start_new().value)).is_equal("p3")
+	assert_str(_s.save.get_progress_view().get_nickname()).is_empty()
+	assert_bool(_s.progression.set_nickname("준").ok).is_true()
+	assert_int(_s.profiles.settle()).is_equal(OK)                                  # 고르는 화면이 열릴 때
+	assert_array(_s.profiles.list_cards().map(func(c: ProfileCard) -> String: return c.nickname)).is_equal(["하늘", "미나", "준"])
+
+
+func test_a_new_friend_is_not_made_while_the_last_one_cannot_be_saved() -> void:
+	_play("하늘", 30)
+	_s.profiles.start_new()
+	_s.progression.set_nickname("미나")
+	_disk.fail_next_write()
+	var r: Result = _s.profiles.start_new()
+	assert_bool(r.has_error_code(&"profile_save_failed")).is_true()
+	assert_str(String(_s.profiles.current())).is_equal("p2")
+	assert_str(_s.save.get_progress_view().get_nickname()).is_equal("미나")
+
+
+## 설정을 한 번도 바꾸지 않은 아이도 제 언어와 소리를 지킨다 — 바로 앞에 논 아이의 것을 물려받지 않는다
+func test_a_friend_who_changed_nothing_keeps_the_first_values() -> void:
+	_play("하늘", 30)
+	_s.settings.set_value(&"audio", &"music", 0.3)
+	_s.profiles.start_new()
+	_play("미나", 1)
+	_s.settings.keep()                                                             # 첫 실행 화면이 끝날 때
+	_s.profiles.start_new()
+	_play("준", 2)
+	_s.settings.set_value(&"audio", &"music", 0.9)
+	_s.profiles.switch_to(P2)
+	assert_float(float(_s.settings.get_settings().get_value("audio", "music"))).is_equal_approx(0.3, 0.001)
+	_s.settings.set_value(&"audio", &"music", 0.5)
+	_s.settings.keep()                                                             # 있는 파일은 그대로
+	_restart()
+	_s.profiles.switch_to(P2)
+	assert_float(float(_s.settings.get_settings().get_value("audio", "music"))).is_equal_approx(0.5, 0.001)
+
+
+## 만들다 그만둔 아이가 바꿔 놓은 소리를 다음 새 친구가 받지 않는다
+func test_a_new_friend_does_not_read_what_an_abandoned_one_left() -> void:
+	_play("하늘", 30)
+	_s.settings.set_value(&"audio", &"music", 0.3)
+	_s.profiles.start_new()
+	_s.settings.set_value(&"audio", &"music", 0.9)                                 # p2의 설정 파일만 남고 저장은 없다
+	_s.profiles.switch_to(P1)
+	assert_str(String(_s.profiles.start_new().value)).is_equal("p2")
+	assert_float(float(_s.settings.get_settings().get_value("audio", "music"))).is_equal_approx(0.3, 0.001)
+
+
 func test_the_last_one_who_played_is_ready_at_the_next_start() -> void:
 	_play("하늘", 30)
 	_s.profiles.start_new()

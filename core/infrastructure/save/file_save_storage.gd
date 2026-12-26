@@ -25,6 +25,7 @@ const STEP_PRIMARY_TO_BACKUP: StringName = &"primary_to_backup"
 const STEP_TEMP_TO_PRIMARY: StringName = &"temp_to_primary"
 const STEP_ASIDE: StringName = &"aside"
 const STEP_PRESERVE: StringName = &"preserve"
+const STEP_RETIRE: String = "retire_"            # + saves | studio(첫 친구를 뺄 때 두 폴더)
 
 var _root: String
 var _sleep: Callable
@@ -218,10 +219,19 @@ func retire_profile(profile: StringName, unix: int) -> Error:
 	if profile == SaveFileNames.FIRST_PROFILE:                      # 루트는 통째로 옮길 수 없다 — 이 친구의 두 폴더만. 진행 저장이 마지막(멈춰도 카드가 남아 다시 지울 수 있다)
 		if not _ensure_dir(to):
 			return ERR_FILE_CANT_WRITE
+		var moved: Array[String] = []
 		for part: String in [SaveFileNames.STUDIO_DIR, SaveFileNames.SAVES_DIR]:
-			var from: String = _root + part.trim_suffix("/")
-			if err == OK and DirAccess.dir_exists_absolute(from):
-				err = DirAccess.rename_absolute(from, to + "/" + part.trim_suffix("/"))
+			var folder: String = part.trim_suffix("/")
+			if err == OK and DirAccess.dir_exists_absolute(_root + folder):
+				err = _inject(StringName(STEP_RETIRE + folder))
+				if err == OK:
+					err = DirAccess.rename_absolute(_root + folder, to + "/" + folder)
+				if err == OK:
+					moved.append(folder)
+		if err != OK:                                               # 반만 옮긴 채로 두지 않는다 — 만든 것이 사라진 것처럼 보인다
+			for folder: String in moved:
+				DirAccess.rename_absolute(to + "/" + folder, _root + folder)
+			DirAccess.remove_absolute(to)                           # 빈 폴더일 때만 지워진다
 	else:
 		var home: String = _root + SaveFileNames.profile_dir(profile).trim_suffix("/")
 		if not DirAccess.dir_exists_absolute(home):
@@ -231,7 +241,8 @@ func retire_profile(profile: StringName, unix: int) -> Error:
 		return ERR_FILE_CANT_WRITE
 	var shelf: String = _root + SaveFileNames.PROFILES_DIR
 	for victim: String in SaveFileNames.removed_victims(DirAccess.get_directories_at(shelf)):
-		_remove_tree(shelf + victim)
+		if shelf + victim != to:                                    # 방금 옮긴 것은 시계가 뒤로 가 있어도 남긴다
+			_remove_tree(shelf + victim)
 	return OK
 
 

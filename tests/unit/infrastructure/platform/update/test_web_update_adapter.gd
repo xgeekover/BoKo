@@ -42,14 +42,14 @@ func after_test() -> void:
 	await get_tree().process_frame
 
 
-func _adapter(os_family: StringName, args: PackedStringArray = PackedStringArray()) -> WebUpdateAdapter:
+func _adapter(os_family: StringName, args: PackedStringArray = PackedStringArray(), clock: ClockPort = SystemClock.new()) -> WebUpdateAdapter:
 	var base: String = "http://127.0.0.1:%d/" % _server.get_local_port()
 	var p := FakePlatform.new()
 	p.os_family = os_family
 	p.user_args = args
 	var logs: Array[LogSinkPort] = [MemoryLogSink.new()]
 	var a := WebUpdateAdapter.new({"releases_url": base + "releases", "download_base": base + "download/", "public_key": _key.save_to_string(true)},
-			self, p, SystemClock.new(), BokoLog.new(logs, BokoLog.Level.INFO), ProjectSettings.globalize_path(EXE_DIR + "/BoKo.exe"))
+			self, p, clock, BokoLog.new(logs, BokoLog.Level.INFO), ProjectSettings.globalize_path(EXE_DIR + "/BoKo.exe"))
 	a.text_ready.connect(func(url: String, ok: bool, text: String) -> void: _text.append([url, ok, text]))
 	a.download_ended.connect(func(code: StringName) -> void: _ended.append(code))
 	a.unpack_ended.connect(func(code: StringName) -> void: _unpacked.append(code))
@@ -138,6 +138,24 @@ func test_a_package_is_downloaded_and_unpacked() -> void:
 	assert_str(FileAccess.get_file_as_string(WebUpdateAdapter.ROOT + WebUpdateAdapter.STAGE + "BoKo.exe")).is_equal("BoKo/BoKo.exe")
 	_a.clean_up()
 	assert_bool(DirAccess.dir_exists_absolute(WebUpdateAdapter.ROOT + WebUpdateAdapter.STAGE)).is_false()
+
+
+## 바꾸는 중에 아이가 게임을 또 켜면 쓰고 있는 파일을 치우지 않는다. 오래된 쪽지(도중에 꺼진 컴퓨터)는 치운다
+func test_a_running_change_is_left_alone() -> void:
+	var stage: String = WebUpdateAdapter.ROOT + WebUpdateAdapter.STAGE + "BoKo.exe"
+	var fresh: String = EXE_DIR + "/BoKo.exe.new"
+	var clock := FakeClock.new()
+	var a: WebUpdateAdapter = _adapter(&"windows", PackedStringArray(), clock)
+	for age: int in [5, WebUpdateAdapter.WORKING_SEC + 60]:
+		_put(stage, "new")
+		_put(fresh, "new")
+		_put(UpdateFinishJob.NOTE, JSON.stringify({"code": UpdateFinishJob.STARTED, "files": ["BoKo.exe"]}))
+		clock.set_unix(int(FileAccess.get_modified_time(UpdateFinishJob.NOTE)) + age)
+		a.clean_up()
+		assert_bool(FileAccess.file_exists(stage)).override_failure_message("stage after %d s" % age).is_equal(age == 5)
+		assert_bool(FileAccess.file_exists(fresh)).override_failure_message(".new after %d s" % age).is_equal(age == 5)
+	assert_bool(FileAccess.file_exists(EXE_DIR + "/BoKo.exe")).is_true()
+	a.close()
 
 
 func test_a_short_download_is_a_failure() -> void:

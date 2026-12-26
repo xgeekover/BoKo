@@ -355,6 +355,7 @@ func _fill_friends(panel: PanelContainer) -> void:
 		c.queue_free()
 	var cards: Array[ProfileCard] = []
 	if _services.profiles != null:
+		_services.profiles.settle()
 		cards = _services.profiles.list_cards()
 	panel.visible = cards.size() > 1
 	if not panel.visible:

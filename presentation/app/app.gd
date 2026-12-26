@@ -257,6 +257,9 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 	# (P6-I0 CR-PC-1 안 A · Q-PC-1) 보호자 공간 진행 지우기 실행기 — R-19가 진행 지우기를 presentation/app/(이 폴더)에만 허용한다.
 	# 화면은 실행기가 있을 때만 위험 구역을 보이고, 메인 메뉴 위 · 쓰기 가능한 저장일 때만 꾹 단추를 켠다(N-PC-06)
 	ParentCornerScreen.default_reset_executor = func(sv: AppServices) -> Result: return sv.save.reset_progress()
+	if s.profiles != null:
+		s.profiles.switched.connect(_on_friend_switched)
+		scenes.transition_finished.connect(_on_transition_finished)
 	if s.updates != null:
 		s.updates.restart_requested.connect(_quit_through_t16)   # (0.6.0 — ADR-0033) 저장하고 끈다 — 새 게임이 기다리고 있다
 	scenes.set_audio(audio)   # 허브(시험 씬) args["audio"] — 탐험 효과음(P2-D, Q-B1과 같은 길)
@@ -318,7 +321,23 @@ func _boot_failed(s: AppServices, error: BokoError) -> void:
 func _on_state_changed(_previous: GameState.Flow, current: GameState.Flow) -> void:
 	if current == GameState.Flow.MAIN_MENU and _main != null:
 		_start_updates()
-	if current != GameState.Flow.MAIN_MENU or _pending_notice.is_empty() or _main == null:
+	if current == GameState.Flow.MAIN_MENU:
+		_show_load_notice()
+
+
+## (0.6.0) 다른 친구의 저장을 읽은 결과도 알린다(되살림 · 새로 시작 · 저장 못 함). 메인 메뉴 → 메인 메뉴라 state_changed가 없다 — 새 메뉴가 열린 뒤에
+func _on_friend_switched(_profile: StringName) -> void:
+	var loaded: SaveLoadResult = _services.save.get_load_result() if _services != null else null
+	_pending_notice = loaded.notice_key if loaded != null else ""
+
+
+func _on_transition_finished(route: Route, _generation: int) -> void:
+	if route != null and route.kind == Route.Kind.MAIN_MENU:
+		_show_load_notice()
+
+
+func _show_load_notice() -> void:
+	if _pending_notice.is_empty() or _main == null:
 		return
 	var key: String = _pending_notice
 	_pending_notice = ""

@@ -138,10 +138,11 @@ func use_profile(profile: StringName, fresh: bool = false) -> SettingsData:
 		_data = null
 		var rr: StorageReadResult = null
 		for copy: SaveStoragePort.Copy in [SaveStoragePort.Copy.PRIMARY, SaveStoragePort.Copy.TEMP, SaveStoragePort.Copy.BACKUP]:
-			rr = _storage.read_text(_doc, copy)
-			if rr.status != &"not_found":
+			if not fresh:                                        # 새 친구: 만들다 그만둔 아이가 남긴 설정을 읽지 않는다
+				rr = _storage.read_text(_doc, copy)
+			if rr != null and rr.status != &"not_found":
 				break
-		if rr.status != &"not_found":
+		if rr != null and rr.status != &"not_found":
 			var parsed: Result = _parse(rr, before.locale)
 			if parsed.ok:
 				_data = (parsed.value as Dictionary)["data"]
@@ -163,6 +164,12 @@ func use_profile(profile: StringName, fresh: bool = false) -> SettingsData:
 		if before.get_section(section) != _data.get_section(section):
 			_emit_changed(StringName(section))
 	return _data
+
+
+## 첫 실행 화면이 끝날 때: 이 친구의 설정 파일이 없으면 지금 값으로 만든다 — 없는 채로 두면 바꿀 때마다 바로 앞에 논 아이의 언어와 소리를 물려받는다
+func keep() -> void:
+	if _loaded and not _read_only and not _unavailable and not _storage.exists(_doc):
+		_persist()
 
 
 ## 새 친구의 처음 값: 개인 절 = 기본값, 소리와 언어 = 지금 듣던 것 그대로

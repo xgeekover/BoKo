@@ -7,6 +7,7 @@ const ShellFixture = preload("res://tests/integration/app/shell_fixture.gd")
 const NAMES: Array[String] = ["하늘", "바다", "열두글자나되는긴별명임", "Kkkkkkkkkkkk", "", "별"]
 
 var _sh: ShellFixture = null
+var _disk: InMemorySaveStorage = null
 
 
 func after_test() -> void:
@@ -22,6 +23,7 @@ func after_test() -> void:
 func _open(friends: int, last: int = 1, window: Vector2i = Vector2i.ZERO) -> void:
 	var clock := FakeClock.new()
 	var disk := InMemorySaveStorage.new(clock)
+	_disk = disk
 	for i: int in range(friends):
 		var d: SaveData = SaveData.create_default(clock.unix_now())
 		d.ui_state = {"tutorial_done": true}
@@ -134,6 +136,40 @@ func test_a_new_friend_starts_from_the_beginning() -> void:
 	assert_int(_screen().card_profiles().size()).is_equal(2)                   # 하늘 + 새 친구
 	await _click(_screen().get_card(&"p1"))
 	assert_str(_nick()).is_equal("하늘")                                         # 앞 친구로 돌아올 수 있다
+
+
+## 방금 이름을 지은 친구(아직 디스크에 없다)도 고르는 화면에 있고, 그 다음 새 친구는 다른 자리에 앉는다
+func test_a_friend_made_a_moment_ago_has_a_card() -> void:
+	await _open(1)
+	assert_bool(_sh.services.game.play_as(&"").ok).is_true()
+	await _sh.idle()
+	assert_bool(_sh.services.progression.set_nickname("미나").ok).is_true()
+	_sh.ui().push(&"profile_select", {})
+	await _sh.frames(3)
+	assert_array(_screen().card_profiles()).is_equal([&"p1", &"p2", &""])
+	_screen().get_card(&"").pressed.emit()
+	await _sh.idle()
+	assert_str(String(_sh.services.profiles.current())).is_equal("p3")
+	assert_str(_nick()).is_empty()
+
+
+## 깨진 저장을 백업으로 되살린 것은 켤 때만이 아니라 친구를 바꿀 때도 한 번 알린다
+func test_a_repaired_save_is_told_when_that_friend_sits_down() -> void:
+	await _open(2)
+	var slot: String = SaveFileNames.profile_dir(&"p2") + "saves/slot_1.json"
+	_disk.put_file(slot + ".bak", _disk.get_file_text(slot))
+	_disk.put_file(slot, "{ broken")
+	assert_bool(_sh.services.game.play_as(&"p2").ok).is_true()
+	await _sh.idle()
+	await _sh.frames(3)
+	assert_str(_top()).is_equal("notice")
+	assert_str(String(_sh.ui().get_top_screen().call(&"get_key"))).is_equal(SaveManager.NOTICE_RECOVERED)
+	_sh.input().trigger(&"ui_back")
+	await _sh.frames(2)
+	assert_str(_nick()).is_equal(NAMES[1])
+	assert_bool(_sh.services.game.play_as(&"p1").ok).is_true()
+	await _sh.idle()
+	assert_str(_top()).is_equal("main_menu")
 
 
 func test_a_failed_save_says_so_and_stays() -> void:

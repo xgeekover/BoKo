@@ -104,3 +104,23 @@ func test_removing_moves_and_only_the_oldest_are_cleared() -> void:
 	assert_str(FileAccess.get_file_as_string(ROOT + "profiles/removed_p1_50/saves/slot_1.json")).is_equal("root")
 	assert_bool(FileAccess.file_exists(ROOT + "profiles/removed_p1_50/studio/st_0000000a.json")).is_true()
 	assert_int(_st.retire_profile(&"p4", 60)).is_equal(ERR_FILE_NOT_FOUND)
+	_st.set_profile(&"p3")
+	_write(&"slot_1", "three")
+	_st.set_profile(&"p2")
+	assert_int(_st.retire_profile(&"p3", 5)).is_equal(OK)                           # 시계가 뒤로 가 있어도 방금 뺀 것은 남는다
+	assert_str(FileAccess.get_file_as_string(ROOT + "profiles/removed_p3_5/saves/slot_1.json")).is_equal("three")
+
+
+## 첫 친구를 빼다 막히면 스튜디오에서 만든 것도 제자리에 — "그대로예요"라고 말하기 때문이다
+func test_a_blocked_removal_of_the_first_friend_changes_nothing() -> void:
+	_write(&"slot_1", "root")
+	_write(&"st_0000000a", "a")
+	_st.set_profile(&"p2")
+	_write(&"slot_1", "two")
+	var before: Array[String] = _tree()
+	_st.set_fault_injector(func(step: StringName) -> Error: return ERR_FILE_CANT_WRITE if step == &"retire_saves" else OK)
+	assert_int(_st.retire_profile(&"p1", 50)).is_equal(ERR_FILE_CANT_WRITE)
+	assert_array(_tree()).is_equal(before)
+	assert_bool(DirAccess.dir_exists_absolute(ROOT + "profiles/removed_p1_50")).is_false()
+	_st.set_fault_injector(Callable())
+	assert_int(_st.retire_profile(&"p1", 51)).is_equal(OK)
