@@ -174,7 +174,7 @@
 | P1 기초 | 통과 | [PHASE1_REPORT](../../phase-reports/PHASE1_REPORT.md) |
 | **놀이 친구 · 새 음악 · 새 버전 알리기**(이 판) | (게이트 뒤에 채움) | [ADR-0031](../../adr/ADR-0031-friends-on-one-computer.md) · [ADR-0032](../../adr/ADR-0032-own-music-and-sounds.md) · [ADR-0033](../../adr/ADR-0033-update-from-github-releases.md) |
 | 스스로 바뀌기(Windows · 화면 없이) | 시험용 Windows 컴퓨터에서 네 가지 통과: 바뀌고 다시 켜짐 · 막히면 되돌아감 · 바뀐 파일 거절 · 가짜 서명은 알리지 않음(K-38) | [시험 대본](../../../tools/release/update_windows_test.py) |
-| 섬에서 스페이스(판 0.5.1) | (0.5.1 공개 뒤에 채움) | [BUG-0152](../../quality/defects/BUG-0152.md) |
+| 섬에서 스페이스(판 0.5.1) | 자동 시험 2,476 + 창 시험 16 모두 통과(첫 번째는 옛 시험 하나, 두 번째는 시험 이름표 하나에 걸려 멈추고 고친 뒤 세 번째에. 세 번째는 도는 동안 모니터 하나가 빠져 창 시험만 다시 쟀어요) · 꼭 필요한 계획 시험 665개 모두 실행 · 포장한 앱으로도 네 섬을 끝까지 함 | [BUG-0152](../../quality/defects/BUG-0152.md) |
 | 그림 다듬기(판 0.5.0) | 자동 시험 2,472 + 창 시험 16 모두 통과(첫 번째는 규칙 검사 하나에 걸려 멈추고 고친 뒤 두 번째에) · 꼭 필요한 계획 시험 665개 모두 실행 · 사람이 그림을 보는 일은 대기 | [ART_POLISH_REPORT](../../phase-reports/ART_POLISH_REPORT.md) |
 | 스튜디오 A단계(판 0.4.0) | 자동 시험 2,343 + 창 시험 16 모두 통과(첫 번째는 떨어져 고친 뒤 두 번째에) · 꼭 필요한 계획 시험 665개 모두 실행 · 아이가 써 보는 일은 대기 | [STUDIO_A_REPORT](../../phase-reports/STUDIO_A_REPORT.md) |
 | P8 내보내기(판 0.3.5) | 자동 시험 2,191 + 창 시험 16 모두 통과(첫 번째는 떨어져 고친 뒤 두 번째에) · 꼭 필요한 계획 시험 665개 모두 실행 · 사람 몫과 Windows · Linux는 판정 불가 | [PHASE8_REPORT](../../phase-reports/PHASE8_REPORT.md) |
