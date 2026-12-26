@@ -304,6 +304,45 @@ func test_windowed_gate_checks_that_the_windows_were_on_the_main_monitor() -> vo
 		assert_int(int(res["exit"])).override_failure_message("case %d exit\n%s" % [i, out]).is_equal(int(a[2]))
 
 
+## (D-210) macOS의 bash 3.2는 `$이름` 바로 뒤의 한글 첫 바이트까지 이름으로 읽는다(UTF-8 로캘 · set -u → unbound variable) — 중괄호로 이름을 닫는다
+func test_shell_variables_are_closed_before_korean_text() -> void:
+	var root := SubprocessRunner.repo_root()
+	var listed := SubprocessRunner.run(PackedStringArray(["git", "-C", root, "ls-files", "*.sh"]), 30)
+	var open_name := RegEx.create_from_string("(?m)^[^#\\n]*\\$[A-Za-z_][A-Za-z0-9_]*[^\\x00-\\x7F]")
+	assert_bool(open_name.search("echo \"모니터 $N대\"") != null).is_true()
+	assert_bool(open_name.search("echo \"모니터 ${N}대\"") == null).is_true()
+	var files := String(listed["output"]).strip_edges().split("\n", false)
+	assert_int(files.size()).is_greater(10)
+	var found: Array[String] = []
+	for f: String in files:
+		for m: RegExMatch in open_name.search_all(FileAccess.get_file_as_string(root.path_join(f))):
+			found.append("%s: %s" % [f, m.get_string()])
+	assert_array(found).override_failure_message("\n".join(found)).is_empty()
+
+
+## (D-210) 창 단계만 다시 돌리기 — 불합격한 실행 · 다른 커밋 · 없는 실행은 거절한다(실행을 통과로 바꾸는 길이 아니다)
+func test_window_rerun_refuses_a_run_that_did_not_pass() -> void:
+	var tool := SubprocessRunner.repo_root() + "/tools/development/rerun_gate_windows.py"
+	var id := "test-rerun-%d" % OS.get_process_id()
+	var run_dir := SubprocessRunner.repo_root().path_join("build/ci").path_join(id)
+	var run := {"phase": 8, "windowed": true, "w2": true, "dirty": false, "commit": "0000000000000000000000000000000000000000"}
+	_write(run_dir.path_join("run.json"), JSON.stringify(run))
+	var outs: Array[String] = []
+	for v: String in ["FAIL", "PASS"]:
+		_write(run_dir.path_join("verdict.json"), JSON.stringify({"result": v}))
+		var res := SubprocessRunner.run(PackedStringArray(["python3", "-I", tool, id, "--monitor", "1920x1080"]), 60, {})
+		assert_int(int(res["exit"])).override_failure_message(String(res["output"])).is_equal(4)
+		outs.append(String(res["output"]))
+	for f: String in ["run.json", "verdict.json"]:
+		DirAccess.remove_absolute(run_dir.path_join(f))
+	DirAccess.remove_absolute(run_dir)
+	assert_str(outs[0]).contains("WINDOW_RERUN RESULT: REFUSED").contains("verdict=FAIL")
+	assert_str(outs[1]).contains("not the same clean commit")
+	var none := SubprocessRunner.run(PackedStringArray(["python3", "-I", tool, id, "--monitor", "1920x1080"]), 60, {})
+	assert_str(String(none["output"])).contains("verdict=missing")
+	assert_int(int(SubprocessRunner.run(PackedStringArray(["python3", "-I", tool, id]), 60, {})["exit"])).is_equal(2)
+
+
 func _write(file_path: String, text: String) -> void:
 	DirAccess.make_dir_recursive_absolute(file_path.get_base_dir())
 	var f := FileAccess.open(file_path, FileAccess.WRITE)

@@ -332,7 +332,7 @@ PY
 if [ "$NEED_DISPLAYS" != "1" ] && [ -n "$DISPLAY_BEFORE" ]; then
   python3 -I "$HERE/gate_displays.py" "$RUN_DIR" "$NEED_W" "$NEED_H" | tee -a "$REPO/build/windowed_gate_last.log"
   if [ "${PIPESTATUS[0]}" != "0" ] || [ "${DISPLAY_AFTER:-}" != "$DISPLAY_BEFORE" ]; then
-    echo "WINDOWED_GATE WARNING displays_not_as_declared (모니터 $NEED_DISPLAYS대를 선언했는데 도는 동안 바뀌었거나 창이 주 모니터 밖에 있었음 — 창 결과를 증거로 쓰지 않는다)"
+    echo "WINDOWED_GATE WARNING displays_not_as_declared (모니터 ${NEED_DISPLAYS}대를 선언했는데 도는 동안 바뀌었거나 창이 주 모니터 밖에 있었음 — 창 결과를 증거로 쓰지 않는다)"
     [ "$CODE" = "0" ] && CODE=7
   fi
 fi
