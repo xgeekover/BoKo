@@ -18,6 +18,7 @@
 | Phase 7 — Optimization & QA | **게이트 PASS · 2026-12-22 승인** ([결과 보고](docs/phase-reports/PHASE7_REPORT.md)) — 저사양 목표 미달 · 판정 불가 행이 있는 채로 이름 지정 승인(보고서 11절) · Core 0.3.2 → 0.3.4 |
 | Phase 8 — Multi-platform Build & Release | **게이트 PASS · 2026-12-23 승인** ([결과 보고](docs/phase-reports/PHASE8_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 665/665 · 테스트 2,191 + 창 모드 16, run `20261222T133422Z-a5651f6-4crr` — 2회차, 1회차는 다섯째 섬 꽂기 검사로 실패), 세 OS 출시 파일 · 설치 안내 · 릴리스 노트 · Core 0.3.4 → 0.3.5. Windows · Linux 실행과 사람 확인은 판정 불가(보고서 8절) |
 | 스튜디오 A단계 — 아이가 스테이지 만들기 | **게이트 PASS · 2026-12-24 승인** ([결과 보고](docs/phase-reports/STUDIO_A_REPORT.md)) — 창 모드 게이트 PASS(테스트 2,343 + 창 모드 16, run `20261223T154851Z-97e56ad-4osh` — 2회차, 1회차는 긴 언어의 글 넘침으로 실패), 놓을 것 17종 · 목표 4종 · 50개까지 · Core 0.3.5 → 0.4.0. 아이가 써 보는 확인과 Windows · Linux 실행은 대기(보고서 5절) |
+| 그림 다듬기 — 게임 전체의 그림과 화면 | **게이트 PASS · 승인 대기** ([결과 보고](docs/phase-reports/ART_POLISH_REPORT.md)) — 창 모드 게이트 PASS(테스트 2,472 + 창 모드 16, run `20261225T223609Z-03efd3a-1lin` — 2회차, 1회차는 섬 모듈 변경의 신고 빠짐으로 멈춤), 섬 · 보코와 친구들 · 퍼즐 판 · 메뉴를 다시 그림 · 화질 자동 · Core 0.4.0 → 0.5.0. 사람이 보는 확인과 Windows · Linux 실행 · 느린 컴퓨터 측정은 대기(보고서 5절) |
 
 ## 설치
 

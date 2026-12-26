@@ -30,7 +30,7 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
-## [0.5.0] — 만드는 중 (Core MINOR — 그림 다듬기, BRIEF D-193 · D-194 · ADR-0030)
+## [0.5.0] — 공개 전 (Core MINOR — 그림 다듬기, 게이트 PASS 2026-12-26 `20261225T223609Z-03efd3a-1lin` · 공개는 사용자 승인 대기 · BRIEF D-193 · D-194 · D-200 · ADR-0030)
 
 사용자 요청으로 게임 전체의 그림과 화면을 다듬었다(`docs/game-design/ART_POLISH.md`, 화면 검토 두 번 — D-195 · D-197). 저장 `boko.save` v1 · 스튜디오 파일 · 스테이지 · 문장 · 규칙과 판정은 그대로다. 네 섬 모듈은 1.1.1 — 이야기 카메라 · 친구와 게시판의 방향 · 모자와 섬 그림만 바뀌었다.
 

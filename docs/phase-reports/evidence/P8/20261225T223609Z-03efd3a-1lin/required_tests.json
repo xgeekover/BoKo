@@ -1,0 +1,363 @@
+{
+ "phase": 8,
+ "planned_total": 665,
+ "required": 665,
+ "conditional_pending": [],
+ "found_in_source": 665,
+ "executed_passed": 665,
+ "tagged_total": 751,
+ "missing_in_source": [],
+ "not_executed": [],
+ "failed": [],
+ "orphan_or_typo_ids": [],
+ "duplicate_ids": [],
+ "tag_placement_problems": [],
+ "waived": [],
+ "removed_since_last_gate": [],
+ "last_gate_evidence": "docs/phase-reports/evidence/P8/20261223T154851Z-97e56ad-4osh/planned_tests.json",
+ "r1": true,
+ "r2": true,
+ "r3": true,
+ "r4": true,
+ "r5": true,
+ "r5_detail": {
+  "tp_solve": "checked",
+  "bugs": [
+   {
+    "id": "BUG-0064",
+    "ok": true,
+    "source": "gdunit_wnd"
+   },
+   {
+    "id": "BUG-0065",
+    "ok": true
+   },
+   {
+    "id": "BUG-0066",
+    "ok": true
+   },
+   {
+    "id": "BUG-0067",
+    "ok": true
+   },
+   {
+    "id": "BUG-0068",
+    "ok": true
+   },
+   {
+    "id": "BUG-0069",
+    "ok": true
+   },
+   {
+    "id": "BUG-0070",
+    "ok": true
+   },
+   {
+    "id": "BUG-0071",
+    "ok": true
+   },
+   {
+    "id": "BUG-0072",
+    "ok": true
+   },
+   {
+    "id": "BUG-0073",
+    "ok": true
+   },
+   {
+    "id": "BUG-0074",
+    "ok": true
+   },
+   {
+    "id": "BUG-0075",
+    "ok": true
+   },
+   {
+    "id": "BUG-0076",
+    "ok": true
+   },
+   {
+    "id": "BUG-0077",
+    "ok": true
+   },
+   {
+    "id": "BUG-0078",
+    "ok": true
+   },
+   {
+    "id": "BUG-0079",
+    "ok": true
+   },
+   {
+    "id": "BUG-0080",
+    "ok": true
+   },
+   {
+    "id": "BUG-0081",
+    "ok": true
+   },
+   {
+    "id": "BUG-0082",
+    "ok": true
+   },
+   {
+    "id": "BUG-0083",
+    "ok": true
+   },
+   {
+    "id": "BUG-0084",
+    "ok": true
+   },
+   {
+    "id": "BUG-0085",
+    "ok": true
+   },
+   {
+    "id": "BUG-0086",
+    "ok": true
+   },
+   {
+    "id": "BUG-0087",
+    "ok": true
+   },
+   {
+    "id": "BUG-0088",
+    "ok": true
+   },
+   {
+    "id": "BUG-0089",
+    "ok": true
+   },
+   {
+    "id": "BUG-0090",
+    "ok": true
+   },
+   {
+    "id": "BUG-0091",
+    "ok": true
+   },
+   {
+    "id": "BUG-0092",
+    "ok": true
+   },
+   {
+    "id": "BUG-0093",
+    "ok": true
+   },
+   {
+    "id": "BUG-0094",
+    "ok": true
+   },
+   {
+    "id": "BUG-0095",
+    "ok": true
+   },
+   {
+    "id": "BUG-0096",
+    "ok": true
+   },
+   {
+    "id": "BUG-0097",
+    "ok": true
+   },
+   {
+    "id": "BUG-0099",
+    "ok": true
+   },
+   {
+    "id": "BUG-0100",
+    "ok": true
+   },
+   {
+    "id": "BUG-0101",
+    "ok": true
+   },
+   {
+    "id": "BUG-0103",
+    "ok": true
+   },
+   {
+    "id": "BUG-0104",
+    "ok": true
+   },
+   {
+    "id": "BUG-0105",
+    "ok": true
+   },
+   {
+    "id": "BUG-0106",
+    "ok": true
+   },
+   {
+    "id": "BUG-0107",
+    "ok": true
+   },
+   {
+    "id": "BUG-0108",
+    "ok": true
+   },
+   {
+    "id": "BUG-0109",
+    "ok": true
+   },
+   {
+    "id": "BUG-0110",
+    "ok": true
+   },
+   {
+    "id": "BUG-0111",
+    "ok": true
+   },
+   {
+    "id": "BUG-0112",
+    "ok": true
+   },
+   {
+    "id": "BUG-0113",
+    "ok": true
+   },
+   {
+    "id": "BUG-0114",
+    "ok": true
+   },
+   {
+    "id": "BUG-0115",
+    "ok": true
+   },
+   {
+    "id": "BUG-0116",
+    "ok": true
+   },
+   {
+    "id": "BUG-0117",
+    "ok": true
+   },
+   {
+    "id": "BUG-0118",
+    "ok": true
+   },
+   {
+    "id": "BUG-0119",
+    "ok": true
+   },
+   {
+    "id": "BUG-0120",
+    "ok": true
+   },
+   {
+    "id": "BUG-0121",
+    "ok": true
+   },
+   {
+    "id": "BUG-0122",
+    "ok": true
+   },
+   {
+    "id": "BUG-0123",
+    "ok": true
+   },
+   {
+    "id": "BUG-0124",
+    "ok": true
+   },
+   {
+    "id": "BUG-0125",
+    "ok": true
+   },
+   {
+    "id": "BUG-0126",
+    "ok": true
+   },
+   {
+    "id": "BUG-0127",
+    "ok": true
+   },
+   {
+    "id": "BUG-0128",
+    "ok": true
+   },
+   {
+    "id": "BUG-0129",
+    "ok": true
+   },
+   {
+    "id": "BUG-0130",
+    "ok": true
+   },
+   {
+    "id": "BUG-0131",
+    "ok": true
+   },
+   {
+    "id": "BUG-0132",
+    "ok": true
+   },
+   {
+    "id": "BUG-0133",
+    "ok": true
+   },
+   {
+    "id": "BUG-0134",
+    "ok": true
+   },
+   {
+    "id": "BUG-0135",
+    "ok": true
+   },
+   {
+    "id": "BUG-0136",
+    "ok": true
+   },
+   {
+    "id": "BUG-0140",
+    "ok": true
+   },
+   {
+    "id": "BUG-0141",
+    "ok": true
+   },
+   {
+    "id": "BUG-0142",
+    "ok": true
+   },
+   {
+    "id": "BUG-0143",
+    "ok": true
+   },
+   {
+    "id": "BUG-0144",
+    "ok": true
+   },
+   {
+    "id": "BUG-0145",
+    "ok": true
+   },
+   {
+    "id": "BUG-0146",
+    "ok": true
+   },
+   {
+    "id": "BUG-0147",
+    "ok": true
+   },
+   {
+    "id": "BUG-0148",
+    "ok": true
+   },
+   {
+    "id": "BUG-0149",
+    "ok": true
+   },
+   {
+    "id": "BUG-0150",
+    "ok": true
+   },
+   {
+    "id": "BUG-0151",
+    "ok": true
+   }
+  ],
+  "tp_solve_tagged_functions": 1
+ },
+ "result": "PASS"
+}
