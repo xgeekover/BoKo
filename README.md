@@ -19,10 +19,11 @@
 | Phase 8 — Multi-platform Build & Release | **게이트 PASS · 2026-12-23 승인** ([결과 보고](docs/phase-reports/PHASE8_REPORT.md)) — 창 모드 게이트 PASS(필수 계획 테스트 665/665 · 테스트 2,191 + 창 모드 16, run `20261222T133422Z-a5651f6-4crr` — 2회차, 1회차는 다섯째 섬 꽂기 검사로 실패), 세 OS 출시 파일 · 설치 안내 · 릴리스 노트 · Core 0.3.4 → 0.3.5. Windows · Linux 실행과 사람 확인은 판정 불가(보고서 8절) |
 | 스튜디오 A단계 — 아이가 스테이지 만들기 | **게이트 PASS · 2026-12-24 승인** ([결과 보고](docs/phase-reports/STUDIO_A_REPORT.md)) — 창 모드 게이트 PASS(테스트 2,343 + 창 모드 16, run `20261223T154851Z-97e56ad-4osh` — 2회차, 1회차는 긴 언어의 글 넘침으로 실패), 놓을 것 17종 · 목표 4종 · 50개까지 · Core 0.3.5 → 0.4.0. 아이가 써 보는 확인과 Windows · Linux 실행은 대기(보고서 5절) |
 | 그림 다듬기 — 게임 전체의 그림과 화면 | **게이트 PASS · 2026-12-26 병합과 공개 승인** ([결과 보고](docs/phase-reports/ART_POLISH_REPORT.md)) — 창 모드 게이트 PASS(테스트 2,472 + 창 모드 16, run `20261225T223609Z-03efd3a-1lin` — 2회차, 1회차는 섬 모듈 변경의 신고 빠짐으로 멈춤), 섬 · 보코와 친구들 · 퍼즐 판 · 메뉴를 다시 그림 · 화질 자동 · Core 0.4.0 → 0.5.0. 사람이 보는 확인과 Windows · Linux 실행 · 느린 컴퓨터 측정은 대기(보고서 5절) |
+| 섬에서 스페이스 고침 — 사용자가 찾은 결함 | **게이트 PASS · 2026-12-26 공개 승인** ([결함 기록](docs/quality/defects/BUG-0152.md)) — 창 모드 게이트 PASS(테스트 2,476 + 창 모드 16, run `20261226T084058Z-9f53080-uor8` — 3회차, 1회차는 옛 시험 하나 · 2회차는 시험 이름표 중복으로 멈춤 · 창 단계는 모니터가 빠져 다시 잼), Core 0.5.0 → 0.5.1. 사람이 보는 확인 · Windows에서 끝까지 · Linux 실행은 대기 |
 
 ## 설치
 
-보호자용 설치 안내: [한국어](docs/release/INSTALL_ko.md) · [English](docs/release/INSTALL_en.md) · [릴리스 노트 0.5.0](docs/release/0.5.0/RELEASE_NOTES.md)([0.4.0](docs/release/0.4.0/RELEASE_NOTES.md) · [0.3.5](docs/release/0.3.5/RELEASE_NOTES.md)).
+보호자용 설치 안내: [한국어](docs/release/INSTALL_ko.md) · [English](docs/release/INSTALL_en.md) · [릴리스 노트 0.5.1](docs/release/0.5.1/RELEASE_NOTES.md)([0.5.0](docs/release/0.5.0/RELEASE_NOTES.md) · [0.4.0](docs/release/0.4.0/RELEASE_NOTES.md) · [0.3.5](docs/release/0.3.5/RELEASE_NOTES.md)).
 게임 파일: [GitHub Releases](https://github.com/xgeekover/BoKo/releases)에 **시험판(Pre-release)**으로 있다(맥 · Windows · Linux). **Windows는 Windows 10 컴퓨터 한 대에서 켜지는 것까지만 확인했고(끝까지는 아직), Linux에서는 켜 보지 않았다.** 서명이 없어 처음 켤 때 보안 경고가 나온다 — 설치 안내대로 연다.
 
 ## 기술 스택

@@ -4,11 +4,11 @@
 |---|---|
 | 판 | 0.5.1 |
 | 이름 | BoKo – Coding Adventure (보코) |
-| 내보낸 날 | (아직 내보내지 않음 — 게이트 뒤에 채움) |
+| 내보낸 날 | 2026-12-26 — [GitHub 페이지](https://github.com/xgeekover/BoKo/releases/tag/core-v0.5.1)에 **시험판(Pre-release)**으로 올렸어요 |
 | 받는 파일 | 맥 `BoKo-0.5.1-macos-universal.dmg` · Windows `BoKo-0.5.1-windows-x86_64.zip` · Linux `BoKo-0.5.1-linux-x86_64.tar.gz` |
 | 설치 안내 | 함께 보내는 `BoKo-0.5.1-INSTALL_ko.pdf` · `BoKo-0.5.1-INSTALL_en.pdf`(저장소 정본: [한국어](../INSTALL_ko.md) · [English](../INSTALL_en.md)) |
 | 저작권 | © 2026 BoKo · 모든 권리 보유 |
-| 게이트 run_id (`gate_run`) | (게이트 뒤에 채움) |
+| 게이트 run_id (`gate_run`) | `20261226T084058Z-9f53080-uor8`(창 단계는 같은 커밋에서 다시 잼 — `20261226T084058Z-9f53080-uor8-windows2`, D-210) |
 
 ## 0. 이번 판에서 새로워진 것
 
@@ -164,7 +164,7 @@
 | P3 코딩 엔진 | 통과 | [PHASE3_REPORT](../../phase-reports/PHASE3_REPORT.md) |
 | P2 움직임 | 자동 몫 통과(사람 몫 대기) | [PHASE2_REPORT](../../phase-reports/PHASE2_REPORT.md) |
 | P1 기초 | 통과 | [PHASE1_REPORT](../../phase-reports/PHASE1_REPORT.md) |
-| **섬에서 스페이스**(이 판) | (게이트 뒤에 채움) | [BUG-0152](../../quality/defects/BUG-0152.md) |
+| **섬에서 스페이스**(이 판) | 자동 시험 2,476 + 창 시험 16 모두 통과(첫 번째는 옛 시험 하나, 두 번째는 시험 이름표 하나에 걸려 멈추고 고친 뒤 세 번째에. 세 번째는 도는 동안 모니터 하나가 빠져 창 시험만 다시 쟀어요) · 꼭 필요한 계획 시험 665개 모두 실행 · 포장한 앱으로도 네 섬을 끝까지 함 | [BUG-0152](../../quality/defects/BUG-0152.md) |
 | 그림 다듬기(판 0.5.0) | 자동 시험 2,472 + 창 시험 16 모두 통과(첫 번째는 규칙 검사 하나에 걸려 멈추고 고친 뒤 두 번째에) · 꼭 필요한 계획 시험 665개 모두 실행 · 사람이 그림을 보는 일은 대기 | [ART_POLISH_REPORT](../../phase-reports/ART_POLISH_REPORT.md) |
 | 스튜디오 A단계(판 0.4.0) | 자동 시험 2,343 + 창 시험 16 모두 통과(첫 번째는 떨어져 고친 뒤 두 번째에) · 꼭 필요한 계획 시험 665개 모두 실행 · 아이가 써 보는 일은 대기 | [STUDIO_A_REPORT](../../phase-reports/STUDIO_A_REPORT.md) |
 | P8 내보내기(판 0.3.5) | 자동 시험 2,191 + 창 시험 16 모두 통과(첫 번째는 떨어져 고친 뒤 두 번째에) · 꼭 필요한 계획 시험 665개 모두 실행 · 사람 몫과 Windows · Linux는 판정 불가 | [PHASE8_REPORT](../../phase-reports/PHASE8_REPORT.md) |
@@ -177,12 +177,12 @@
 
 | 항목 | 값 |
 |---|---|
-| 맥 파일 크기 | (포장 뒤에 채움) |
-| 맥 파일 SHA-256 | (포장 뒤에 채움) |
-| Windows 파일 크기 | (포장 뒤에 채움) |
-| Windows 파일 SHA-256 | (포장 뒤에 채움) |
-| Linux 파일 크기 | (포장 뒤에 채움) |
-| Linux 파일 SHA-256 | (포장 뒤에 채움) |
+| 맥 파일 크기 | 77,706,067 바이트(약 78 MB) |
+| 맥 파일 SHA-256 | `c24613cf19190411abd7da0f65139b7ac31c3fca6e7e8417d4dee7cacae9042b` |
+| Windows 파일 크기 | 54,993,730 바이트(약 55 MB) |
+| Windows 파일 SHA-256 | `7fdba7e58ba21a52c1ab533a020800f8b78ac15042362c707b08dec26874d0fa` |
+| Linux 파일 크기 | 45,405,741 바이트(약 45 MB) |
+| Linux 파일 SHA-256 | `b26073b76f1224639c22959fef6faa2f9966ce1aa145d3f0db56d2103475e28f` |
 
 같은 값이 이 폴더의 `BoKo-0.5.1-SHA256SUMS.txt`에도 있어요.
 

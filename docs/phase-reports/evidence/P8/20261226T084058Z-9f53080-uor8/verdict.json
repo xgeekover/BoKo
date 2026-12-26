@@ -1,0 +1,290 @@
+{
+ "format": "boko.ci_verdict",
+ "run_id": "20261226T084058Z-9f53080-uor8",
+ "phase": 8,
+ "result": "PASS",
+ "failed_checks": 0,
+ "failed": [],
+ "not_applicable": [],
+ "warnings": [
+  "W2 사람 확인 요청 — 그림 차이 0 · 기준 없음(후보) 12 (w2/w2_report.md — 자동 실패 아님)",
+  "W2 건너뜀(창 조건 — 통과 아님, D-160) — 해상도 1920x1080,2560x1080,1920x1200는 쓸 수 있는 화면에 안 들어가 창이 줄어 재지 않음(logs/W2 W2_SKIP 줄 · w2/w2_report.md)",
+  "PL1 tracked path max 255 > 230 chars (255 files) — Windows clone needs a folder ≤ 3 chars or core.longpaths (D-145)"
+ ],
+ "checks": [
+  {
+   "id": "V1",
+   "status": "pass",
+   "value": "none",
+   "expected": "no timeout(124/137)",
+   "evidence": "run.json stages",
+   "reason": ""
+  },
+  {
+   "id": "V2",
+   "status": "pass",
+   "value": "all 0",
+   "expected": "C0~C4·C6 exit 0",
+   "evidence": "run.json stages",
+   "reason": ""
+  },
+  {
+   "id": "V3",
+   "status": "pass",
+   "value": "CHECK files=905 errors=0 push_error=True",
+   "expected": "CHECK files=N≥1 errors=0 · [gdunit4] report/godot/push_error=true",
+   "evidence": "logs/C2_check_scripts.log",
+   "reason": ""
+  },
+  {
+   "id": "V4",
+   "status": "pass",
+   "value": "1",
+   "expected": "exactly 1 results.xml",
+   "evidence": "gdunit/",
+   "reason": ""
+  },
+  {
+   "id": "V5",
+   "status": "pass",
+   "value": "0",
+   "expected": "<failure>+<error> elements = 0",
+   "evidence": "results.xml",
+   "reason": ""
+  },
+  {
+   "id": "V6",
+   "status": "pass",
+   "value": "xml=2476 static=2476 ",
+   "expected": "per suite <testcase> = func test_",
+   "evidence": "results.xml · tests/**",
+   "reason": ""
+  },
+  {
+   "id": "V8",
+   "status": "pass",
+   "value": "skipped=0 elems=0 waivers=0",
+   "expected": "0 (waivers only)",
+   "evidence": "results.xml",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "status": "pass",
+   "value": "0 hits []",
+   "expected": "no Parse Error/Failed to load script/SCRIPT ERROR",
+   "evidence": "logs/C2~C6",
+   "reason": ""
+  },
+  {
+   "id": "V9",
+   "status": "pass",
+   "value": "fresh",
+   "expected": "new dir · mtimes ∈ [start,end] · XML UTC ∈ [start−2min,end]",
+   "evidence": "run.json",
+   "reason": ""
+  },
+  {
+   "id": "V10",
+   "status": "pass",
+   "value": "C2=905 outside=905",
+   "expected": "equal",
+   "evidence": "logs/C2 · repo walk",
+   "reason": ""
+  },
+  {
+   "id": "V11",
+   "status": "pass",
+   "value": "summary=2476 xml=2476 orphans=0",
+   "expected": "1 summary · count = XML · orphans 0",
+   "evidence": "logs/C6",
+   "reason": ""
+  },
+  {
+   "id": "V12",
+   "status": "pass",
+   "value": "C6=0 W1=0",
+   "expected": "0 PENDING marker lines in the C6 (and W1) log",
+   "evidence": "logs/C6 · logs/W1",
+   "reason": ""
+  },
+  {
+   "id": "W1",
+   "status": "pass",
+   "value": "testcases=16 all V rules pass",
+   "expected": "W1 windowed GdUnit4: V1·V2·V4~V8·V11 on gdunit_wnd/",
+   "evidence": "gdunit_wnd/ · logs/W1",
+   "reason": ""
+  },
+  {
+   "id": "W2",
+   "status": "warn",
+   "value": "W2_RESULT: PASS_WITH_SKIPS shots=48 expected=48 review=0 candidates=12 waiting=none missing=none judged=12 skipped=1920x1080,2560x1080,1920x1200",
+   "expected": "W2 tour finished · every expected picture taken (diffs = human review, not fail; sizes the monitor cannot hold = skipped, warn)",
+   "evidence": "w2/w2_report.json · logs/W2",
+   "reason": "sizes skipped (window condition): 1920x1080,2560x1080,1920x1200"
+  },
+  {
+   "id": "CU1",
+   "status": "pass",
+   "value": "CORE_UNTOUCHED_LIST RESULT: PASS merges=9 pass=9 fail=0 required=mystery_forest,robo_factory,space_adventure uncovered=- undeclared=-",
+   "expected": "G-1/G-1′ PASS for every declared content merge (≥1) · new modules covered",
+   "evidence": "logs/CU_core_untouched.log",
+   "reason": ""
+  },
+  {
+   "id": "PR1",
+   "status": "pass",
+   "value": "PLUG_REHEARSAL RESULT: PASS worlds_before=4 worlds_after=5 diffs=0",
+   "expected": "PLUG_REHEARSAL RESULT: PASS (worlds +1, diffs 0) ×1",
+   "evidence": "logs/PR_plug_rehearsal.log",
+   "reason": ""
+  },
+  {
+   "id": "PI",
+   "status": "pass",
+   "value": "PRE_IMPORT_CHECK RESULT: PASS violations=0 files=102 warnings=0 order=True",
+   "expected": "PRE_IMPORT_CHECK RESULT: PASS violations=0 ×1 · C1 after C0b",
+   "evidence": "logs/C0b",
+   "reason": ""
+  },
+  {
+   "id": "L1",
+   "status": "pass",
+   "value": "LAYER_CHECK RESULT: PASS violations=0 files=1015",
+   "expected": "LAYER_CHECK RESULT: PASS violations=0 (last line, ×1)",
+   "evidence": "logs/C3",
+   "reason": ""
+  },
+  {
+   "id": "T1",
+   "status": "pass",
+   "value": "BRAND_CHECK:PASS; I18N_CHECK:PASS; SCENE_PERF_CHECK:PASS; ASSET_CHECK:PASS; gdlint:not_enabled",
+   "expected": "C4 tool markers PASS",
+   "evidence": "logs/C4_*",
+   "reason": ""
+  },
+  {
+   "id": "PL1",
+   "status": "warn",
+   "value": "PATH_LENGTH RESULT: WARN max=255 limit=230 over=255 files=12232 clone_root_budget=3 source=git longest=docs/release/perf/data/2026-12-20_RD-LOW-01_P7/2026-12-20",
+   "expected": "PATH_LENGTH RESULT: PASS (tracked path max ≤ limit) — WARN = warning only (Windows MAX_PATH 260, D-145)",
+   "evidence": "logs/C4_paths.log",
+   "reason": "tracked paths longer than 230 chars: 255"
+  },
+  {
+   "id": "M1",
+   "status": "pass",
+   "value": "0",
+   "expected": "within timeout",
+   "evidence": "run.json",
+   "reason": ""
+  },
+  {
+   "id": "M2",
+   "status": "pass",
+   "value": "0",
+   "expected": "exit 0",
+   "evidence": "run.json",
+   "reason": ""
+  },
+  {
+   "id": "M3",
+   "status": "pass",
+   "value": "MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 quarantined=0 disabled=0 errors=0 warnings=1 stages_solved=44 checks=157",
+   "expected": "PASS ×1 last line",
+   "evidence": "logs/C5",
+   "reason": ""
+  },
+  {
+   "id": "M4",
+   "status": "pass",
+   "value": "report=ok",
+   "expected": "this run's boko.module_report",
+   "evidence": "module_report.json",
+   "reason": ""
+  },
+  {
+   "id": "M5",
+   "status": "pass",
+   "value": "report modules=4 dirs=4 errors=0",
+   "expected": "equal · errors 0",
+   "evidence": "module_report.json",
+   "reason": ""
+  },
+  {
+   "id": "M6",
+   "status": "pass",
+   "value": "MODULE_VALIDATOR RESULT: PASS modules=4 loaded=4 quarantined=0 disabled=0 errors=0 warnings=1 stages_solved=44 checks=157",
+   "expected": "checks ≥ 157 · stages_solved = stage_list total",
+   "evidence": "logs/C5",
+   "reason": ""
+  },
+  {
+   "id": "M7",
+   "status": "pass",
+   "value": "0",
+   "expected": "no load errors",
+   "evidence": "logs/C5",
+   "reason": ""
+  },
+  {
+   "id": "S1",
+   "status": "pass",
+   "value": "{\"stage_list_total\": 44, \"modules\": 4, \"cli_marker\": \"PASS\", \"cli_stages_solved\": 44, \"reference_solution_cases_passed\": 44, \"solve_case_failed\": [], \"status\": \"pass\"}",
+   "expected": "stages = CLI = tests",
+   "evidence": "solvability.json",
+   "reason": ""
+  },
+  {
+   "id": "R1",
+   "status": "pass",
+   "value": "required=665 missing=0",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "status": "pass",
+   "value": "dup=0 orphan=0 placement=0",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "status": "pass",
+   "value": "not_executed=0 failed=0",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "status": "pass",
+   "value": "planned_total=665",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "status": "pass",
+   "value": "{\"tp_solve\": \"checked\", \"bugs\": [{\"id\": \"BUG-0064\", \"ok\": true, \"source\": \"gdunit_wnd\"}, {\"id\": \"BUG-0065\", \"ok\": true}, {\"id\": \"BUG-0066\", \"ok\": true}, {\"id\": \"BUG-0067\", \"ok\": true}, {\"id\": \"BUG-0068\", \"ok\": true}, {\"id\": \"BUG-0069\", \"ok\": true}, {\"id\": \"BUG-0070\", \"ok\": true}, {\"id\": \"BUG-0071\", \"ok\": true}, {\"id\": \"BUG-0072\", \"ok\": true}, {\"id\": \"BUG-0073\", \"ok\": true}, {\"id\": \"BUG-0074\", \"ok\": true}, {\"id\": \"BUG-0075\", \"ok\": true}, {\"id\": \"BUG-0076\", \"ok\": true}, {\"id\": \"BUG-0077\", \"ok\": true}, {\"id\": \"BUG-0078\", \"ok\": true}, {\"id\": \"BUG-0079\", \"ok\": true}, {\"id\": \"BUG-0080\", \"ok\": true}, {\"id\": \"BUG-0081\", \"ok\": true}, {\"id\": \"BUG-0082\", \"ok\": true}, {\"id\": \"BUG-0083\", \"ok\": true}, {\"id\": \"BUG-0084\", \"ok\": true}, {\"id\": \"BUG-0085\", \"ok\": true}, {\"id\": \"BUG-0086\", \"ok\": true}, {\"id\": \"BUG-0087\", \"ok\": true}, {\"id\": \"BUG-0088\", \"ok\": true}, {\"id\": \"BUG-0089\", \"ok\": true}, {\"id\": \"BUG-0090\", \"ok\": true}, {\"id\": \"BUG-0091\", \"ok\": true}, {\"id\": \"BUG-0092\", \"ok\": true}, {\"id\": \"BUG-0093\", \"ok\": true}, {\"id\": \"BUG-0094\", \"ok\": true}, {\"id\": \"BUG-0095\", \"ok\": true}, {\"id\": \"BUG-0096\", \"ok\": true}, {\"id\": \"BUG-0097\", \"ok\": true}, {\"id\": \"BUG-0099\", \"ok\": true}, {\"id\": \"BUG-0100\", \"ok\": true}, {\"id\": \"BUG-0101\", \"ok\": true}, {\"id\": \"BUG-0103\", \"ok\": true}, {\"id\": \"BUG-0104\", \"ok\": true}, {\"id\": \"BUG-0105\", \"ok\": true}, {\"id\": \"BUG-0106\", \"ok\": true}, {\"id\": \"BUG-0107\", \"ok\": true}, {\"id\": \"BUG-0108\", \"ok\": true}, {\"id\": \"BUG-0109\", \"ok\": true}, {\"id\": \"BUG-0110\", \"ok\": true}, {\"id\": \"BUG-0111\", \"ok\": true}, {\"id\": \"BUG-0112\", \"ok\": true}, {\"id\": \"BUG-0113\", \"ok\": true}, {\"id\": \"BUG-0114\", \"ok\": true}, {\"id\": \"BUG-0115\", \"ok\": true}, {\"id\": \"BUG-0116\", \"ok\": true}, {\"id\": \"BUG-0117\", \"ok\": true}, {\"id\": \"BUG-0118\", \"ok\": true}, {\"id\": \"BUG-0119\", \"ok\": true}, {\"id\": \"BUG-0120\", \"ok\": true}, {\"id\": \"BUG-0121\", \"ok\": true}, {\"id\": \"BUG-0122\", \"ok\": true}, {\"id\": \"BUG-0123\", \"ok\": true}, {\"id\": \"BUG-0124\", \"ok\": true}, {\"id\": \"BUG-0125\", \"ok\": true}, {\"id\": \"BUG-0126\", \"ok\": true}, {\"id\": \"BUG-0127\", \"ok\": true}, {\"id\": \"BUG-0128\", \"ok\": true}, {\"id\": \"BUG-0129\", \"ok\": true}, {\"id\": \"BUG-0130\", \"ok\": true}, {\"id\": \"BUG-0131\", \"ok\": true}, {\"id\": \"BUG-0132\", \"ok\": true}, {\"id\": \"BUG-0133\", \"ok\": true}, {\"id\": \"BUG-0134\", \"ok\": true}, {\"id\": \"BUG-0135\", \"ok\": true}, {\"id\": \"BUG-0136\", \"ok\": true}, {\"id\": \"BUG-0140\", \"ok\": true}, {\"id\": \"BUG-0141\", \"ok\": true}, {\"id\": \"BUG-0142\", \"ok\": true}, {\"id\": \"BUG-0143\", \"ok\": true}, {\"id\": \"BUG-0144\", \"ok\": true}, {\"id\": \"BUG-0145\", \"ok\": true}, {\"id\": \"BUG-0146\", \"ok\": true}, {\"id\": \"BUG-0147\", \"ok\": true}, {\"id\": \"BUG-0148\", \"ok\": true}, {\"id\": \"BUG-0149\", \"ok\": true}, {\"id\": \"BUG-0150\", \"ok\": true}, {\"id\": \"BUG-0151\", \"ok\": true}, {\"id\": \"BUG-0152\", \"ok\": true}], \"tp_solve_tagged_functions\": 1}",
+   "expected": "TEST_PLAN §5.3",
+   "evidence": "required_tests.json",
+   "reason": ""
+  },
+  {
+   "id": "G1",
+   "status": "pass",
+   "value": "commit=9f530805435a dirty=False phase=8",
+   "expected": "phase ≥ 1: committed clean tree (commit ≠ nogit, dirty=false) · phase 0: warning only",
+   "evidence": "run.json",
+   "reason": ""
+  }
+ ],
+ "testcases": 2476,
+ "replay": false
+}
