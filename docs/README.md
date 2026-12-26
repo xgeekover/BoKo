@@ -26,7 +26,7 @@
 | (Godot 기술 검증) | [`architecture/TECH_SPIKE_REPORT.md`](architecture/TECH_SPIKE_REPORT.md) + [`architecture/spike/`](architecture/spike/) | Godot 4.7.2 실측 |
 | (스튜디오 A단계 기획) | [`game-design/STUDIO.md`](game-design/STUDIO.md) + [`game-design/studio/`](game-design/studio/) | 아이가 스테이지를 만드는 화면 · 사용자 승인 2026-12-23 |
 | (그림 다듬기) | [`game-design/ART_POLISH.md`](game-design/ART_POLISH.md) | 부족했던 것 · 방향 · 바탕 · 한도 (Core 0.5.0) |
-| (설치 안내 · 릴리스 노트) | [`release/INSTALL_ko.md`](release/INSTALL_ko.md) · [`release/INSTALL_en.md`](release/INSTALL_en.md) · [`release/0.5.0/RELEASE_NOTES.md`](release/0.5.0/RELEASE_NOTES.md) · [`release/0.4.0/RELEASE_NOTES.md`](release/0.4.0/RELEASE_NOTES.md) · [`release/0.3.5/RELEASE_NOTES.md`](release/0.3.5/RELEASE_NOTES.md) | 원문 Phase 8 — 보호자용 |
+| (설치 안내 · 릴리스 노트) | [`release/INSTALL_ko.md`](release/INSTALL_ko.md) · [`release/INSTALL_en.md`](release/INSTALL_en.md) · [`release/0.5.1/RELEASE_NOTES.md`](release/0.5.1/RELEASE_NOTES.md) · [`release/0.5.0/RELEASE_NOTES.md`](release/0.5.0/RELEASE_NOTES.md) · [`release/0.4.0/RELEASE_NOTES.md`](release/0.4.0/RELEASE_NOTES.md) · [`release/0.3.5/RELEASE_NOTES.md`](release/0.3.5/RELEASE_NOTES.md) | 원문 Phase 8 — 보호자용 |
 
 ## 작업 기록 (Queen)
 - [`_shared/BRIEF.md`](_shared/BRIEF.md) — Queen 결정 D-001~, 용어집, 블록·메커닉 기준 목록, 실측 함정

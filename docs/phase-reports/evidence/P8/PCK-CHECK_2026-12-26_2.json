@@ -1,0 +1,39 @@
+{
+ "format": "boko.release_pck_check",
+ "version": 1,
+ "commit": "9f530805435a33b6d3ca839dd4a91d627b9e2095",
+ "result": "PASS",
+ "reasons": [],
+ "compared": 133,
+ "mismatch": 0,
+ "forbidden": 0,
+ "same_across_os": true,
+ "pcks": {
+  "windows": {
+   "sha256": "79049c3bc90277effbc2c35a0560ca62dd7872367164b1b6ae1e22c67d22c1b7",
+   "size": 18494556,
+   "files": 1630
+  },
+  "linux": {
+   "sha256": "79049c3bc90277effbc2c35a0560ca62dd7872367164b1b6ae1e22c67d22c1b7",
+   "size": 18494556,
+   "files": 1630
+  },
+  "macos": {
+   "sha256": "79049c3bc90277effbc2c35a0560ca62dd7872367164b1b6ae1e22c67d22c1b7",
+   "size": 18494556,
+   "files": 1630
+  }
+ },
+ "module_json": 60,
+ "mismatch_items": [],
+ "forbidden_items": [],
+ "derived": {
+  "imported": 322,
+  "scripts": 383,
+  "scenes": 42,
+  "import_chain_checked": 322,
+  "import_chain": "checked",
+  "note": "engine-converted files cannot be byte-compared with their sources: imported assets are tied to the commit by source/result MD5, scripts and scenes only by presence"
+ }
+}
