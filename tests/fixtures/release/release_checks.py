@@ -538,6 +538,14 @@ class Records(unittest.TestCase):
         self.assertEqual(code, 0, text)
         self.assertEqual(sorted(os.listdir(os.path.join(repo, "docs/release", VERSION))), ["BoKo-%s-SHA256SUMS.txt" % VERSION, "release_manifest.json"])
         self.assertEqual(sorted(os.listdir(os.path.join(repo, "docs/phase-reports/evidence/P8"))), ["AUTO-P8-01_macos_2026-01-01.md", "AUTO-P8-02_macos_2026-01-01.md", "PCK-CHECK_2026-01-01.json", "SMOKE_macos_2026-01-01.md"])
+        # 같은 날의 두 번째 판(D-210): 앞 판의 기록은 그대로 두고 _2로, 같은 내용을 다시 옮기면 파일이 늘지 않는다
+        evidence = os.path.join(repo, "docs/phase-reports/evidence/P8")
+        put(evidence, "SMOKE_macos_2026-01-01.md", "the record of the version before\n")
+        for _again in range(2):
+            code, text = py("package_release.py", "--install-records", folder, "--repo", repo)
+            self.assertEqual((code, "SMOKE_macos_2026-01-01_2.md" in text), (0, True), text)
+            self.assertEqual(sorted(n for n in os.listdir(evidence) if n.startswith("SMOKE")), ["SMOKE_macos_2026-01-01.md", "SMOKE_macos_2026-01-01_2.md"])
+        self.assertEqual(open(os.path.join(evidence, "SMOKE_macos_2026-01-01.md")).read(), "the record of the version before\n")
         for over, want in ((dict(commit=head, git_dirty=True, test_only=["dirty_tree"]), "test_only_build"), (dict(commit="f" * 40), "commit_not_in_history")):
             code, text = py("package_release.py", "--install-records", self.release(**over)[0], "--repo", repo)
             self.assertEqual((code, want in text), (1, True), text)

@@ -240,7 +240,7 @@ EV_P8_FIELDS = {   # P8에서만 나오는 빠진 칸 이름(--out JSON `fields`
 EV_SCN06 = r"(?i)scn-?06"
 EV_P7_DATE_DEVICE = r"^\d{4}-\d{2}-\d{2}_[A-Za-z0-9][A-Za-z0-9_-]*?_P7"
 EV_P8_DIR = "docs/phase-reports/evidence/P8"
-EV_DATE = r"\d{4}-\d{2}-\d{2}"
+EV_DATE = r"\d{4}-\d{2}-\d{2}(?:_[2-9])?"   # _2 = 같은 날 내보낸 두 번째 판의 기록(package_release.py free_name — D-210)
 EV_VERSION_DIR = r"^docs/release/(\d+\.\d+\.\d+)/"
 
 
