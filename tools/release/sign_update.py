@@ -73,7 +73,7 @@ def packages_of(folder, version):
     return out
 
 
-def sign(folder, key, notes):
+def sign(folder, key, notes, feed=FEED):
     version = version_of(folder)
     payload = json.dumps({"format": "boko.update", "schema_version": 1, "version": version, "packages": packages_of(folder, version),
                           "notes": read_notes(notes)}, ensure_ascii=False, sort_keys=True)
@@ -82,7 +82,7 @@ def sign(folder, key, notes):
     with open(out, "w", encoding="utf-8") as h:
         json.dump({"payload": payload, "signature": base64.b64encode(signature).decode("ascii")}, h, ensure_ascii=False, indent=1)
         h.write("\n")
-    return check(folder)
+    return check(folder, feed)
 
 
 def check(folder, feed=FEED):
@@ -121,7 +121,7 @@ def main():
         if a.release:
             if not os.path.isfile(a.key):
                 raise Stop("signing_key_not_found")
-            version = sign(a.release, a.key, a.notes)
+            version = sign(a.release, a.key, a.notes, a.feed)
         else:
             version = check(a.check, a.feed)
     except (Stop, OSError, ValueError, KeyError) as e:
