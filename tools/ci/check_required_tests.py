@@ -17,6 +17,9 @@ R5 동적 케이스 — TP-SOLVE 케이스 수 = C7 S1의 스테이지 수(모�
 --phase 0(기본) = 요구 집합 없음(R1 공집합) — 매 작업 단위 실행용. Phase 게이트는 --phase N(PHASE1_NOTES N-14).
 출력: <run_dir>/required_tests.json(§5.4 꼴) · 마지막 줄 `REQUIRED_TESTS RESULT: PASS|FAIL phase=<N> required=<r> missing=<m> failed=<f>`.
 실행: python3 -I tools/ci/check_required_tests.py <run_dir> --phase N [--repo <root>]
+이름표만 먼저(D-206 — 시험을 돌리지 않고 몇 초): python3 -I tools/ci/check_required_tests.py --tags --phase N
+  R1(빠진 ID) · R2(중복 · 고아 · 자리) · R4(계획 목록) · 고친 결함에 이름표가 있는지를 원본 글로만 본다. 게이트가 세 시간 뒤에 여기서 떨어지지 않게
+  run_windowed_gate.sh가 시작할 때 부른다. 마지막 줄 `TEST_TAGS RESULT: PASS|FAIL …`. 시험을 돌린 증거가 아니다 — 판정은 그대로 위의 것.
 E 게이트 최소판(§5.6 v0.7.29 — P7-T, CI 단계 아님 · Phase 보고서를 쓸 때): 기록 파일 · 필수 칸이 **있는지만** 본다(값 · 판정은 사람).
   python3 -I tools/ci/check_required_tests.py --evidence --phase 7 [--repo <root>] [--out <file.json>]
   → 줄 `EVIDENCE_ITEM …` · `EVIDENCE_ROW …` · 마지막 줄 `REQUIRED_EVIDENCE RESULT: COMPLETE|INCOMPLETE|NO_SPEC …`(종료 0 = COMPLETE만). 명세 = 아래 EVIDENCE_SPEC.
@@ -35,7 +38,9 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 TYPO_RE = re.compile(r"^[A-Z]{2,6}(-[A-Z]{2})?-T?\d{2,3}$")
@@ -818,12 +823,80 @@ def evidence_main(repo, phase, out_path):
     return 0 if doc["result"] == "COMPLETE" else 1
 
 
+def read_tags(repo, phase, planned_doc):
+    """원본 글만 보고 아는 것(R1 · R2): 계획 · 채택 · 이름표 · 중복 · 고아 · 자리 · 빠짐. 게이트 판정과 `--tags`가 같은 것을 쓴다"""
+    planned = {p["id"]: p for p in planned_doc["ids"]}
+    decisions = load_json(os.path.join(repo, "tests", "plan_decisions.json"), {}).get("decisions", {})
+    waivers = load_json(os.path.join(repo, "tests", "waivers.json"), {}).get("waivers", [])
+    waived = {w["id"]: w for w in waivers if isinstance(w, dict) and w.get("approved_by") and int(w.get("expires_phase", 0)) >= phase}
+    tags, placement = scan_sources(repo)
+
+    def adopted(p):
+        if not p["conditional"]:
+            return True
+        key = p["id"] if p["id"] in decisions else p["id"].split("-")[0]
+        return decisions.get(key) == "adopted"
+
+    required = sorted(pid for pid, p in planned.items() if p["phase"] <= phase and adopted(p))
+    by_id = {}
+    for t in tags:
+        by_id.setdefault(t["id"], []).append(t)
+    return {
+        "planned": planned, "required": required, "by_id": by_id, "waived": waived, "placement": placement,
+        "pending": sorted(pid for pid, p in planned.items() if p["conditional"] and not adopted(p)),
+        "duplicates": sorted(pid for pid, ts in by_id.items() if len(ts) > 1),
+        # 계획에 없는 ID — 계획 ID 꼴(TYPO_RE)이면 오타, 아니면 알 수 없는 표기: 둘 다 R2 실패(ID-5)
+        "typo": sorted(pid for pid in by_id if pid not in planned and not pid.startswith("BUG-") and pid != "TP-SOLVE"),
+        "missing": [pid for pid in required if pid not in by_id and pid not in waived],
+    }
+
+
+def fixed_bugs(repo):
+    """상태가 수정됨 · 검증됨 · 닫힘인 결함 ID(R5 — 회귀 시험이 있어야 한다)"""
+    defects = os.path.join(repo, "docs", "quality", "defects")
+    out = []
+    if os.path.isdir(defects):
+        for name in sorted(os.listdir(defects)):
+            m = re.match(r"^(BUG-\d{4})\.md$", name)
+            if not m:
+                continue
+            with open(os.path.join(defects, name), encoding="utf-8") as f:
+                if re.search(r"상태[^\n]*(수정됨|검증됨|닫힘)", f.read()):
+                    out.append(m.group(1))
+    return out
+
+
+def tags_main(repo, phase):
+    """`--tags`: 시험을 돌리기 전에 이름표 규칙만(D-206)"""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "planned_tests.json")
+        subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "extract_planned_tests.py"),
+                        "--repo", repo, "--out", out], stdout=subprocess.DEVNULL, check=False)
+        planned_doc = load_json(out, None)
+    if planned_doc is None:
+        print("TEST_TAGS RESULT: FAIL phase=%d reason=no_planned_tests_json" % phase)
+        return 1
+    st = read_tags(repo, phase, planned_doc)
+    bad = {"missing_in_source": st["missing"], "duplicate_ids": st["duplicates"], "orphan_or_typo_ids": st["typo"],
+           "tag_placement_problems": st["placement"], "fixed_bugs_without_tag": [b for b in fixed_bugs(repo) if b not in st["by_id"]]}
+    if not planned_doc.get("r4_pass"):
+        bad["planned_list"] = ["r4_pass=false"]
+    for k, v in bad.items():
+        if v:
+            print("%s: %s" % (k, ", ".join(v[:40])))
+    n = sum(len(v) for v in bad.values())
+    print("TEST_TAGS RESULT: %s phase=%d required=%d tagged=%d problems=%d" % ("FAIL" if n else "PASS", phase, len(st["required"]), len(st["by_id"]), n))
+    return 1 if n else 0
+
+
 def main(argv):
     usage = ("usage: check_required_tests.py <run_dir> [--phase N] [--repo <dir>]\n"
-             "       check_required_tests.py --evidence --phase N [--repo <dir>] [--out <file.json>] [<run_dir>]")
+             "       check_required_tests.py --evidence --phase N [--repo <dir>] [--out <file.json>] [<run_dir>]\n"
+             "       check_required_tests.py --tags --phase N [--repo <dir>]")
     repo = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     phase = 0
     evidence = False
+    tags_only = False
     out_path = None
     positional = []
     i = 1
@@ -835,6 +908,8 @@ def main(argv):
                 repo = os.path.abspath(argv[i + 1]); i += 2
             elif argv[i] == "--evidence":
                 evidence = True; i += 1
+            elif argv[i] == "--tags":
+                tags_only = True; i += 1
             elif argv[i] == "--out":
                 out_path = os.path.abspath(argv[i + 1]); i += 2
             elif argv[i].startswith("--"):
@@ -844,6 +919,11 @@ def main(argv):
     except (IndexError, ValueError):
         print(usage, file=sys.stderr)
         return 2
+    if tags_only:
+        if evidence or positional or out_path is not None:
+            print(usage, file=sys.stderr)
+            return 2
+        return tags_main(repo, phase)
     if evidence:
         if len(positional) > 1:
             print(usage, file=sys.stderr)
@@ -859,29 +939,12 @@ def main(argv):
     if planned_doc is None:
         print("REQUIRED_TESTS RESULT: FAIL phase=%d reason=no_planned_tests_json" % phase)
         return 1
-    planned = {p["id"]: p for p in planned_doc["ids"]}
-    decisions = load_json(os.path.join(repo, "tests", "plan_decisions.json"), {}).get("decisions", {})
-    waivers = load_json(os.path.join(repo, "tests", "waivers.json"), {}).get("waivers", [])
-    waived = {w["id"]: w for w in waivers if isinstance(w, dict) and w.get("approved_by") and int(w.get("expires_phase", 0)) >= phase}
-    tags, placement = scan_sources(repo)
+    st = read_tags(repo, phase, planned_doc)
+    planned, required, pending, by_id, waived = st["planned"], st["required"], st["pending"], st["by_id"], st["waived"]
+    duplicates, typo, placement, missing = st["duplicates"], st["typo"], st["placement"], st["missing"]
     xml_headless = read_xml_cases(run_dir, "gdunit")
     xml_windowed = read_xml_cases(run_dir, "gdunit_wnd")
 
-    def adopted(p):
-        if not p["conditional"]:
-            return True
-        key = p["id"] if p["id"] in decisions else p["id"].split("-")[0]
-        return decisions.get(key) == "adopted"
-
-    required = sorted(pid for pid, p in planned.items() if p["phase"] <= phase and adopted(p))
-    pending = sorted(pid for pid, p in planned.items() if p["conditional"] and not adopted(p))
-    by_id = {}
-    for t in tags:
-        by_id.setdefault(t["id"], []).append(t)
-    duplicates = sorted(pid for pid, ts in by_id.items() if len(ts) > 1)
-    orphan = sorted(pid for pid in by_id if pid not in planned and not pid.startswith("BUG-") and pid != "TP-SOLVE")
-    typo = orphan   # 계획에 없는 ID — 계획 ID 꼴(TYPO_RE)이면 오타, 아니면 알 수 없는 표기: 둘 다 R2 실패(ID-5)
-    missing = [pid for pid in required if pid not in by_id and pid not in waived]
     def windowed(pid, p, t):
         """창 모드 결과(gdunit_wnd)에서 찾을 태그인가: 계획 ID는 계획의 mode, 결함 회귀 BUG-*는 파일 자리(tests/ui/ — TEST_PLAN §5.6 v0.7.29)"""
         if p:
@@ -913,24 +976,14 @@ def main(argv):
         if stages > 0 and solve_tags == 0:
             r5_pass = False
         r5["tp_solve_tagged_functions"] = solve_tags
-    defects = os.path.join(repo, "docs", "quality", "defects")
-    if os.path.isdir(defects):
-        for name in sorted(os.listdir(defects)):
-            m = re.match(r"^(BUG-\d{4})\.md$", name)
-            if not m:
-                continue
-            with open(os.path.join(defects, name), encoding="utf-8") as f:
-                body = f.read()
-            if re.search(r"상태[^\n]*(수정됨|검증됨|닫힘)", body):
-                bid = m.group(1)
-                ts = by_id.get(bid, [])
-                ok = bool(ts) and all((xml_windowed if windowed(bid, {}, t) else xml_headless).get((t["classname"], t["func"])) == "passed"
-                                      for t in ts)
-                entry = {"id": bid, "ok": ok}
-                if any(windowed(bid, {}, t) for t in ts):
-                    entry["source"] = "gdunit_wnd"   # 창 BUG 태그(tests/ui/) — W1 XML에서 찾음. headless만 돈 실행이면 ok=false(R3 not_executed와 같은 까닭)
-                r5["bugs"].append(entry)
-                r5_pass = r5_pass and ok
+    for bid in fixed_bugs(repo):
+        ts = by_id.get(bid, [])
+        ok = bool(ts) and all((xml_windowed if windowed(bid, {}, t) else xml_headless).get((t["classname"], t["func"])) == "passed" for t in ts)
+        entry = {"id": bid, "ok": ok}
+        if any(windowed(bid, {}, t) for t in ts):
+            entry["source"] = "gdunit_wnd"   # 창 BUG 태그(tests/ui/) — W1 XML에서 찾음. headless만 돈 실행이면 ok=false(R3 not_executed와 같은 까닭)
+        r5["bugs"].append(entry)
+        r5_pass = r5_pass and ok
     gate_path, gate_ids = last_gate_planned(repo)
     removed = sorted(gate_ids - set(planned))
     r1 = not missing

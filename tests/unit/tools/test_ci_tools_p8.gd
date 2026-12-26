@@ -7,6 +7,7 @@ extends GdUnitTestSuite
 ## ④ 시간 한도(TEST_PLAN §4.1 "P8 첫 CI 변경"): 게이트 run hvvs 실측 × 5 이상 · C6 = run_tests.sh 기본 = PR 안쪽 tests · PR 단계 ≥ 안쪽 한도 합.
 ## ⑤ 명세의 구멍 여섯(Queen 결정): 결과가 판정 불가인 실제 기록 · 게이트 커밋을 정하는 run · 기록 자신의 커밋 칸 · 릴리스 노트 해시 · 게이트 run_id 칸 · manifest 결말. 규칙마다 견본이 있고,
 ##    **일부러 망가뜨린 검사기**(그 규칙만 뺀 사본)에 그 견본을 돌리면 자기 시험이 실패하는지도 매번 본다.
+## ⑥ 이름표만 먼저(`--tags` — D-206): 같은 이름표 둘 · 시험이 아닌 줄 위의 이름표 · 이름표 없는 고친 결함을 시험을 돌리지 않고 잡는다. 창 게이트가 시작할 때 부른다.
 ## 견본은 tests/fixtures/ci_selftest/. 근거 docs/phase-reports/PHASE8_NOTES_T.md.
 
 const FIXTURES := "res://tests/fixtures/ci_selftest"
@@ -351,3 +352,32 @@ func test_time_limits_follow_measurements() -> void:
 	var harness := _limit("tests/integration/save/test_kill_mid_session.gd", "SubprocessRunner\\.run\\(argv, (\\d+)\\)")
 	assert_int(harness).is_greater_equal(699)          # 하네스 하위 프로세스 한도가 먼저 걸린다 — 함수 한도만 올리면 규칙이 지켜지지 않는다
 	assert_int(kill).is_greater(harness * 1000)
+
+
+# ================================================================================================ 이름표만 먼저(D-206)
+const PLAN_DOCS: PackedStringArray = ["docs/coding-system/CODING_ENGINE.md", "docs/game-design/UI_UX_SPEC.md", "docs/module-system/MODULE_SYSTEM.md", "docs/quality/TEST_PLAN.md"]
+
+
+func _tags(repo: String, phase: String = "0") -> Dictionary:
+	return SubprocessRunner.run(PackedStringArray(["python3", "-I", SubprocessRunner.repo_root() + "/tools/ci/check_required_tests.py", "--tags", "--phase", phase, "--repo", repo]), 60)
+
+
+## 0.5.1 게이트 2회차: 시험 2,476개가 모두 통과하고도 세 시간 뒤 "BUG-0152 이름표 셋" 하나로 떨어졌다. 같은 실수를 시작하기 전에 잡는다
+func test_tags_are_checked_without_running_the_tests() -> void:
+	var repo := _tmp.path_join("tags")
+	for d: String in PLAN_DOCS:
+		_write(repo, d, FileAccess.get_file_as_string(SubprocessRunner.repo_root() + "/" + d))
+	var head := "extends GdUnitTestSuite\n\n\n"
+	_write(repo, "tests/unit/test_x.gd", head + "## @test-id BUG-9001\nfunc test_a() -> void:\n\tpass\n")
+	_write(repo, "docs/quality/defects/BUG-9001.md", "| 상태 | `수정됨` |\n")
+	var ok := _tags(repo)
+	assert_str(String(ok["output"])).contains("TEST_TAGS RESULT: PASS phase=0")
+	assert_int(int(ok["exit"])).is_equal(0)
+	_write(repo, "tests/unit/test_y.gd", head + "## @test-id BUG-9001\nfunc test_b() -> void:\n\tpass\n\n\n## @test-id BUG-9002\nvar x := 0\n")
+	_write(repo, "docs/quality/defects/BUG-9003.md", "| 상태 | `검증됨` |\n")
+	var bad := _tags(repo)
+	assert_int(int(bad["exit"])).is_equal(1)
+	for line: String in ["duplicate_ids: BUG-9001", "tests/unit/test_y.gd:9 tag BUG-9002 is not directly above func test_", "fixed_bugs_without_tag: BUG-9003", "TEST_TAGS RESULT: FAIL phase=0"]:
+		assert_str(String(bad["output"])).contains(line)
+	# 계획에 있는데 시험이 없는 ID도(Phase 8 요구 집합)
+	assert_str(String(_tags(repo, "8")["output"])).contains("missing_in_source: ")

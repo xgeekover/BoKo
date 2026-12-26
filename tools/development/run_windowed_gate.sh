@@ -27,6 +27,8 @@
 #      W2도 같다(Queen D-160): 쓸 수 있는 화면에 안 들어가 창이 줄어든 해상도(1920×1080 모니터: 1920×1080 · 2560×1080 · 1920×1200)는 ui_w2.sh · ui_baseline.gd가
 #      건너뜀(창 조건)으로 세고(`W2_RESULT: PASS_WITH_SKIPS … skipped=…` · 판정 W2 = warn) 끝 요약 `WINDOWED_GATE W2 status=PASS_WITH_SKIPS …` + `WINDOWED_GATE W2_SKIP <해상도> reason=…`.
 #   2) 커밋된 깨끗한 트리 확인(G1 — 게이트 실행 조건) — 아니면 끝(종료 4)
+#   2b) (Queen D-206) 시험 이름표 확인(`check_required_tests.py --tags` — 원본 글만, 1초 안) — 빠짐 · 중복 · 고아 · 자리 · 고친 결함의 회귀 시험.
+#      어긋나면 돌리지 않고 끝(종료 8: `WAITING reason=test_tags`). 까닭: 0.5.1 게이트 2회차가 시험을 모두 통과하고도 세 시간 뒤 중복 하나로 떨어졌다.
 #   3) `tools/ci/run_ci.sh --phase <N> --windowed --w2` 한 번(C0~C10 + W1 창 suite + W2 화면 순회·기준 그림 후보) → build/ci/<run_id>/
 #      (P5-T: N = --phase 인수, 기본 4. N ≥ 5면 `--rehearsal`도 — G-3 플러그 리허설 단계 PR, 그리고 CI가 CU 단계(G-1·G-1′ 목록)를 스스로 돈다)
 #   4) 시연 그림 모으기: W1 창 suite의 SCN-04 창 짝 시험(tests/ui/test_w1_playthrough_windowed.gd)이 남긴 build/evidence/P4/demo/<UTC>/shots/*.png
@@ -38,14 +40,14 @@
 #   --displays    = 켜진 모니터 수(기본 1 — 하나). 둘을 켜 둔 컴퓨터에서 그대로 돌릴 때 **미리 선언**한다. 주 모니터 크기는 똑같이 요구하고, 위 6)이 더해진다.
 #   --monitor     = 1b)의 기대 크기(기본 2560x1440 · 모니터 하나는 그대로 요구 — D-158 Phase 7 = `--monitor 1920x1080`)
 #   --allow-dirty = 2) 건너뜀 — 연습용, 게이트 증거로 쓰지 않는다
-#   --preflight   = 0) · 1) · 1b) · 2) 확인만 하고 끝(`WINDOWED_GATE RESULT: READY …` 종료 0 — 2시간 실행 전에 조건만 본다. 조건이 어긋나면 같은
+#   --preflight   = 0) · 1) · 1b) · 2) · 2b) 확인만 하고 끝(`WINDOWED_GATE RESULT: READY …` 종료 0 — 2시간 실행 전에 조건만 본다. 조건이 어긋나면 같은
 #                   `WAITING reason=…` 줄 · 같은 종료 코드 — 모니터면 `reason=monitor` 종료 5)
 #   시험용 환경 변수 BOKO_DISPLAY_PROFILE_JSON=<파일>: 1b)가 system_profiler 대신 이 JSON(같은 꼴)을 읽는다(검사 자체 시험용 — 게이트 실행에 쓰지 않는다).
 #   시험용 환경 변수 BOKO_PS_SNAPSHOT_JSON=<파일>: 0)이 ps 대신 이 JSON `{"self_pid": n, "processes": [{"pid", "ppid", "comm", "args"}…]}`을
 #     읽는다(검사 자체 시험용 — 게이트 실행에 쓰지 않는다. self_pid가 없으면 이 스크립트의 pid).
 #   시험용 환경 변수 BOKO_SCREEN_LOCK_STATE=locked|unlocked: **--preflight일 때만** 1)이 ioreg 대신 이 값을 쓴다(P7-T2 — 화면이 잠긴 CI에서도 1b) 모니터
 #     시험이 1)에서 멈추지 않게. 게이트 실행(--preflight 없음)에서는 무시하고 늘 ioreg를 본다 — 잠금 확인을 건너뛰는 길이 되지 않게).
-# 종료 코드: 0 READY/게이트 PASS · 2 사용법 · 3 화면 잠김 · 4 더러운 트리 · 5 모니터(reason=monitor · display_unknown) · 6 다른 Godot · CI · 7 선언한 여러 모니터의 끝 확인 실패(위 6)) · 그 밖 = run_ci.sh 종료 코드.
+# 종료 코드: 0 READY/게이트 PASS · 2 사용법 · 3 화면 잠김 · 4 더러운 트리 · 5 모니터(reason=monitor · display_unknown) · 6 다른 Godot · CI · 7 선언한 여러 모니터의 끝 확인 실패(위 6)) · 8 시험 이름표(위 2b)) · 그 밖 = run_ci.sh 종료 코드.
 # 그림은 사람이 직접 열어 본다(W2 후보·시연 그림 = 사람 확인 대기 — Queen D-079 D-Q2).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -216,6 +218,14 @@ echo "WINDOWED_GATE CHECK $DISPLAY_NOTE"
 if [ "$ALLOW_DIRTY" = "0" ] && [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no)" ]; then
   echo "WINDOWED_GATE RESULT: WAITING reason=dirty_tree (커밋된 깨끗한 트리에서만 — G1)"
   exit 4
+fi
+# 2b) 이름표 규칙(R1 · R2) — 세 시간 뒤 판정에서야 떨어지던 것을 여기서(D-206)
+TAGS="$(python3 -I "$REPO/tools/ci/check_required_tests.py" --tags --phase "$PHASE" 2>&1)"; TAGS_CODE=$?
+echo "WINDOWED_GATE CHECK $(printf '%s\n' "$TAGS" | tail -1)"
+if [ "$TAGS_CODE" != "0" ]; then
+  printf '%s\n' "$TAGS" | sed '$d'
+  echo "WINDOWED_GATE RESULT: WAITING reason=test_tags (시험 이름표가 규칙에 어긋남 — 돌려도 판정 R1 · R2에서 떨어진다. 고치고 다시)"
+  exit 8
 fi
 if [ "$PREFLIGHT" = "1" ]; then
   echo "WINDOWED_GATE RESULT: READY phase=$PHASE $DISPLAY_NOTE (잠금 풀림 · 모니터 · 트리 확인만 — --preflight, 실행 안 함)"
