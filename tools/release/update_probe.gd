@@ -41,6 +41,13 @@ func _process(_delta: float) -> void:
 			_write(s, "new")
 			(s.get(&"game") as Object).call(&"request_quit")
 		return
+	if OS.get_cmdline_user_args().has("--update-failed"):          # 바꾸기가 안 돼 되돌아온 옛 게임 — 다시 누르지 않는다
+		if _ready_ms == 0:
+			_ready_ms = Time.get_ticks_msec()
+		elif Time.get_ticks_msec() - _ready_ms > SETTLE_MS:
+			_write(s, "came_back")
+			(s.get(&"game") as Object).call(&"request_quit")
+		return
 	var stage: int = int(u.call(&"stage"))
 	if stage == 3 and not _pressed:                                # OFFER
 		_pressed = true

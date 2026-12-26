@@ -55,7 +55,7 @@ func fetch_text(url: String, max_bytes: int) -> void:
 
 
 func is_signed(payload: String, signature: String) -> bool:
-	if _key == null or signature == "" or signature.length() > 2048:
+	if _key == null or not _is_base64(signature):                # 꼴이 틀린 글은 풀어 보지 않는다(엔진이 오류 줄을 남긴다)
 		return false
 	var raw: PackedByteArray = Marshalls.base64_to_raw(signature)
 	return not raw.is_empty() and Crypto.new().verify(HashingContext.HASH_SHA256, payload.sha256_buffer(), raw, _key)
@@ -160,6 +160,18 @@ func poll() -> void:
 
 
 # ------------------------------------------------------------------------------------------------
+static func _is_base64(text: String) -> bool:
+	var n: int = text.length()
+	if n == 0 or n > 2048 or n % 4 != 0:
+		return false
+	var body: String = text.trim_suffix("=").trim_suffix("=")
+	for i: int in range(body.length()):
+		var c: int = body.unicode_at(i)
+		if not ((c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 43 or c == 47):
+			return false
+	return true
+
+
 func _begin(url: String, file: String, limit: int, timeout_sec: float) -> void:
 	if not is_instance_valid(_host) or not _host.is_inside_tree() or (file != "" and _file != file):   # 그 사이 그만뒀다
 		return

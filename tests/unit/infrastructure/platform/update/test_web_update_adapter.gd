@@ -153,7 +153,9 @@ func test_signatures() -> void:
 	assert_bool(_a.is_signed(payload, good)).is_true()
 	assert_bool(_a.is_signed(payload + " ", good)).is_false()
 	assert_bool(_a.is_signed(payload, "")).is_false()
-	assert_bool(_a.is_signed(payload, "AAAA")).is_false()
+	var other: String = good.left(10) + ("A" if good[10] != "A" else "B") + good.substr(11)
+	for bad: String in ["AAAA", other, "A" + good, good + "\n", "한글글자", "====", "=".repeat(8), "A".repeat(4096)]:
+		assert_bool(_a.is_signed(payload, bad)).override_failure_message(bad.left(40)).is_false()
 
 
 ## 게임에 든 공개 열쇠가 읽히고, 다른 열쇠의 서명은 받지 않는다. 묻는 곳은 https의 우리 저장소뿐

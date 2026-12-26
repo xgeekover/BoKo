@@ -5,7 +5,7 @@
 
 하는 일: 이 저장소를 배포용(릴리스 템플릿)으로 두 번 내보낸다 — 지금 버전과, 버전 번호만 하나 올린 것. 묻는 곳(update_feed.json)만 이 컴퓨터의 작은 서버와 시험용 열쇠로
 바꾼다. 옛 게임을 한글 · 빈칸이 든 폴더에 두고 켜서 ① 새 버전 확인 → 받기 → 서명 · 해시 확인 → 풀기 → 저장하고 꺼짐 → 파일 바꾸기 → 새 게임이 켜짐 → 뒤치우기까지 본다.
-② 꾸러미가 바뀌었으면 ③ 목록의 서명이 틀리면 옛 게임이 그대로인지 본다. 창은 없다(--headless) — 그림은 이 시험이 보지 않는다.
+② 바꾸는 도중 파일 하나가 막히면 모두 되돌리고 옛 게임이 켜지는지 ③ 꾸러미가 바뀌었으면 ④ 목록의 서명이 틀리면 옛 게임이 그대로인지 본다. 창은 없다(--headless) — 그림은 이 시험이 보지 않는다.
 마지막 줄: `UPDATE_WINDOWS RESULT: PASS|FAIL …`. 작업 폴더(복사본)의 파일만 고친다 — 저장소를 직접 고치므로 **CI의 새 복사본에서만** 돌린다(--yes-this-is-a-throwaway-copy).
 """
 import argparse
@@ -92,14 +92,16 @@ def left_processes():
     return text.count("BoKo.exe")
 
 
-def play(name, work, old_dir, version, limit=300):
+def play(name, work, old_dir, version, limit=300, hold=""):
     """옛 게임을 새 폴더에 두고 켠다. 결과 파일이 생기고 BoKo가 모두 꺼질 때까지 기다린다 → (결과, 게임 폴더, 저장 폴더)"""
     base = os.path.join(work, name)
     game, data = os.path.join(base, "보코 게임 폴더 (시험)", "BoKo"), os.path.join(base, "아이 이름", "Roaming")
     shutil.copytree(old_dir, game)
     os.makedirs(data)
-    with open(os.path.join(game, "내 메모.txt"), "w", encoding="utf-8") as h:
-        h.write("아이의 파일")
+    for f, text in (("내 메모.txt", "아이의 파일"), ("README_ko.txt", "옛 읽을거리")):
+        with open(os.path.join(game, f), "w", encoding="utf-8") as h:
+            h.write(text)
+    held = open(os.path.join(game, hold), "rb") if hold else None      # 열어 둔 파일은 윈도우에서 이름을 바꿀 수 없다
     out = os.path.join(base, "result.json")
     probe = os.path.join(REPO, "tools", "release", "update_probe.gd").replace("\\", "/")
     with open(os.path.join(game, "override.cfg"), "w", encoding="utf-8") as h:
@@ -110,6 +112,8 @@ def play(name, work, old_dir, version, limit=300):
         t0 = time.time()
         while time.time() - t0 < limit and not (os.path.isfile(out) and left_processes() == 0):
             time.sleep(1)
+    if held:
+        held.close()
     say("[%s] %.0f s" % (name, time.time() - t0))
     result = {}
     if os.path.isfile(out):
@@ -188,6 +192,13 @@ def main():
     need(not os.path.isdir(update_dir) or not os.listdir(update_dir), "nothing is left in the download folder %s" % (os.listdir(update_dir) if os.path.isdir(update_dir) else ""))
     need({ua for _p, ua in Quiet.seen} == {"BoKo"}, "the only name sent was BoKo")
 
+    r, game, data = play("blocked_file", work, os.path.join(work, "old"), old, hold="README_ko.txt")
+    need(r.get("what") == "came_back" and r.get("version") == old and "--update-failed" in r.get("args", []), "a file in use: everything is put back and the old game opens again")
+    need({f: sha(os.path.join(game, f)) for f in old_sha} == old_sha, "the old files are back, byte for byte")
+    need(r.get("coins", 0) >= 4321, "progress is still there")
+    rest = [f for f in os.listdir(game) if f.endswith((".old", ".new", ".tmp"))]
+    need(not rest and not os.path.isfile(os.path.join(game, "licenses", "a.txt.new")), "nothing temporary is left after going back %s" % rest)
+
     with open(package, "r+b") as h:                 # 한 바이트만 바꾼다 — 크기는 그대로
         h.seek(1000)
         b = h.read(1)
@@ -197,7 +208,8 @@ def main():
     need(r.get("what") == "error:bad_file" and r.get("version") == old, "a changed package is refused and the old game goes on")
     need({f: sha(os.path.join(game, f)) for f in old_sha} == old_sha, "the old files are untouched")
 
-    text = payload_ok.replace('"signature": "', '"signature": "A', 1)
+    at = payload_ok.index('"signature": "') + 14 + 40          # 꼴은 맞고 값만 다른 서명
+    text = payload_ok[:at] + ("A" if payload_ok[at] != "A" else "B") + payload_ok[at + 1:]
     with open(os.path.join(files, "BoKo-%s-update.json" % new), "w", encoding="utf-8") as h:
         h.write(text)
     r, game, _data = play("wrong_signature", work, os.path.join(work, "old"), old)
