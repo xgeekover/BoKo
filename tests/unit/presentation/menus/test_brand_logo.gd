@@ -64,3 +64,25 @@ func test_the_logo_is_as_wide_as_its_text_and_respects_the_limit() -> void:
 		logo.size = Vector2(100.0, logo.size.y)
 		assert_int(logo.shown_px()).is_less(120)
 	assert_float(widths[1]).override_failure_message("BoKo %.0f is not wider than 보코 %.0f" % [widths[1], widths[0]]).is_greater(widths[0])
+
+
+## (0.6.0) 한 줄 문구: 그리는 차례만 우리 것 — 글과 배치는 보통 Label과 같고, 두 줄로 접히면 엔진이 그린다
+func test_the_message_keeps_its_text_and_its_place() -> void:
+	TranslationServer.set_locale("ko")
+	var ours := BrandMessage.new()
+	ours.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var plain: Label = UiBuild.wrap_label("core.brand.message", &"MessageLabel")
+	for l: Label in [ours, plain]:
+		_host.add_child(l)
+		l.size = Vector2(600.0, 40.0)
+	for i: int in range(3):
+		await get_tree().process_frame
+	assert_str(ours.atr(ours.text)).is_equal("CODE · PLAY · EXPLORE")
+	assert_int(ours.visible_characters).is_equal(0)
+	assert_vector(ours.get_minimum_size()).is_equal(plain.get_minimum_size())
+	assert_int(ours.get_line_count()).is_equal(plain.get_line_count())
+	ours.size = Vector2(150.0, 120.0)
+	for i: int in range(3):
+		await get_tree().process_frame
+	assert_int(ours.get_line_count()).is_greater(1)
+	assert_int(ours.visible_characters).is_equal(-1)

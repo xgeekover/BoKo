@@ -37,8 +37,7 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	ribbon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	lockup.add_child(ribbon)
 	box.add_child(lockup)
-	var message: Label = UiBuild.label("core.brand.message", &"MessageLabel")
-	message.name = "Message"
+	var message := BrandMessage.new()
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(message)
 	_slogan = UiBuild.label("core.brand.slogan", &"MessageLabel")

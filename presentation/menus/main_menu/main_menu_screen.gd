@@ -82,8 +82,8 @@ func setup(services: AppServices, _args: Dictionary) -> void:
 	var words: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S / 2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(words)
-	var message: Label = UiBuild.wrap_label("core.brand.message", &"MessageLabel")
-	message.name = "Message"
+	var message := BrandMessage.new()
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(message)
 	_slogan = UiBuild.wrap_label("core.brand.slogan", &"MessageLabel")
 	_slogan.name = "Slogan"
