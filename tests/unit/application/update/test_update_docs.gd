@@ -84,8 +84,8 @@ func test_odd_packages_are_refused() -> void:
 
 
 func test_notes_are_cut_to_fit() -> void:
-	var o: UpdateOffer = _read(_payload({"notes": {"ko": ["가".repeat(300), "", 5, "둘\n셋", "넷", "다섯"], "xx": ["?"]}})).value
-	assert_array(o.notes_for("ko")).contains_exactly(["가".repeat(80), "둘 셋"])
+	var o: UpdateOffer = _read(_payload({"notes": {"ko": ["가".repeat(300), "둘\n셋", "", "넷", 5, "다섯"], "xx": ["?"]}})).value
+	assert_array(o.notes_for("ko")).contains_exactly(["가".repeat(60), "둘 셋"])
 	assert_array(o.notes_for("en")).is_empty()
 
 

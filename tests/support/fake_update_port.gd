@@ -19,10 +19,11 @@ static func list_of(version: String, with_manifest: bool = true) -> String:
 
 
 ## 겉봉째의 업데이트 목록 글
-static func manifest_of(version: String, os_family: StringName = &"windows", size: int = 55000000) -> String:
+static func manifest_of(version: String, os_family: StringName = &"windows", size: int = 55000000,
+		notes: Dictionary = {"ko": ["새 음악", "아이마다 자기 기록"], "en": ["New music"]}) -> String:
 	var payload: Dictionary = {"format": "boko.update", "schema_version": 1, "version": version,
 			"packages": {String(os_family): {"name": UpdateDocs.package_name(version, os_family), "size": size, "sha256": "a".repeat(64)}},
-			"notes": {"ko": ["새 음악", "아이마다 자기 기록"], "en": ["New music"]}}
+			"notes": notes}
 	return JSON.stringify({"payload": JSON.stringify(payload), "signature": "c2ln"})
 
 

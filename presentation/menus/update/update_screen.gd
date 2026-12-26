@@ -11,6 +11,9 @@ const BACK_SIZE := Vector2(160.0, 64.0)
 const TEXT_W: float = 760.0
 const BAR_H: float = 40.0
 const BADGE: float = 96.0
+const BLOCKS: Dictionary = {&"not_here": "core.ui.update.block.not_here", &"read_only": "core.ui.update.block.read_only", &"no_space": "core.ui.update.block.no_space"}
+const ERRORS: Dictionary = {&"download_failed": "core.ui.update.error.download_failed", &"bad_file": "core.ui.update.error.bad_file",
+		&"no_space": "core.ui.update.error.no_space", &"start_failed": "core.ui.update.error.start_failed"}
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -24,6 +27,7 @@ var _stop: Button = null
 var _bar: ProgressBar = null
 var _state: LocText = null
 var _note: Label = null
+var _badge: Control = null
 var _percent: int = -1
 
 
@@ -128,6 +132,7 @@ func _build_content() -> Control:
 	var into: Array[VBoxContainer] = []
 	var center: Control = _card("Content", "package", into)
 	var box: VBoxContainer = into[0]
+	_badge = box.get_child(0) as Control
 	var offer: UpdateOffer = _services.updates.offer()
 	var versions: LocText = UiBuild.loc_text("core.ui.update.versions", {"from": _services.updates.current_version(), "to": offer.version if offer != null else ""}, &"HeadingLabel")
 	versions.name = "Versions"
@@ -138,6 +143,8 @@ func _build_content() -> Control:
 			var l: Label = _line("", "News", &"BodyLabel")
 			l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED        # 인터넷에서 온 글 — 번역 키로 읽지 않는다
 			l.text = "· " + line
+			l.autowrap_mode = TextServer.AUTOWRAP_OFF                       # 세 줄까지 · 한 줄씩 — 긴 소식이 단추를 화면 밖으로 밀지 않는다
+			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			box.add_child(l)
 	box.add_child(_line("core.ui.update.keep", "Keep", &"CaptionLabel"))
 	_bar = ProgressBar.new()
@@ -199,9 +206,10 @@ func _refresh() -> void:
 	_start.visible = at == UpdateService.Stage.OFFER and block == &""
 	_stop.visible = at == UpdateService.Stage.DOWNLOADING
 	_state.visible = block == &""
+	_badge.visible = at != UpdateService.Stage.OFFER or (block == &"" and error == &"")   # 까닭을 적을 자리
 	_note.visible = at == UpdateService.Stage.OFFER and (block != &"" or error != &"")
 	if _note.visible:
-		_note.text = "core.ui.update.block." + String(block) if block != &"" else "core.ui.update.error." + String(error)
+		_note.text = String(BLOCKS.get(block, BLOCKS[&"not_here"])) if block != &"" else String(ERRORS.get(error, ERRORS[&"start_failed"]))
 	_back.disabled = at == UpdateService.Stage.UNPACKING or at == UpdateService.Stage.RESTARTING
 	_percent = -1
 	match at:

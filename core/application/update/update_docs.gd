@@ -10,8 +10,8 @@ const FORMAT: String = "boko.update"
 const SCHEMA: int = 1
 const PACKAGE_SUFFIX: Dictionary = {&"windows": "windows-x86_64.zip", &"macos": "macos-universal.dmg", &"linux": "linux-x86_64.tar.gz"}
 const MAX_PACKAGE_BYTES: int = 400 * 1024 * 1024
-const MAX_NOTES: int = 4
-const NOTE_MAX: int = 80
+const MAX_NOTES: int = 3
+const NOTE_MAX: int = 60
 
 
 static func manifest_name(version: String) -> String:

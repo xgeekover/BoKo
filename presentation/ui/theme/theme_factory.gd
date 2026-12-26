@@ -178,6 +178,13 @@ static func build(options: ThemeOptions = null) -> Theme:
 	var fill_hi: StyleBoxFlat = fill.duplicate() as StyleBoxFlat
 	fill_hi.bg_color = (p[&"brand_blue"] as Color).darkened(0.25)
 	t.set_stylebox("grabber_area_highlight", "HSlider", fill_hi)
+	# --- 진행 막대(0.6.0 — 새 버전 내려받기): 슬라이더와 같은 홈 · 채움. 엔진 기본(회색 위 회색)은 꺼진 것처럼 보였다
+	var bar_bg := _box(p[&"disabled_bg"] as Color, UiTokens.RADIUS_M, Color(0, 0, 0, 0), 0)
+	if hc:
+		bar_bg.set_border_width_all(UiTokens.BORDER)
+		bar_bg.border_color = ink
+	t.set_stylebox("background", "ProgressBar", bar_bg)
+	t.set_stylebox("fill", "ProgressBar", _box(p[&"brand_blue"] as Color, UiTokens.RADIUS_M, Color(0, 0, 0, 0), 0))
 	# --- 글 칸(별명 — WF-01 `LineEdit` 640×80 · 30 px)
 	_field_styles(t, "LineEdit", p, body, o)
 	# --- (P6-F1 BUG-0074 · BUG-0077) 단추 밖 Tab 정지점의 포커스 링(§7.1 `focus` — 단추와 같은 링: 보통 잉크 3 px · 고대비 검정 4 px)

@@ -185,6 +185,37 @@ func test_the_card_fits(window: Vector2i, _test_parameters := [[Vector2i(1280, 7
 			assert_bool(b.get_global_rect().intersects(card)).override_failure_message("%s %s covers %s" % [n, b.get_global_rect(), card]).is_false()
 
 
+## 「새 버전」 화면: 가장 긴 소식 · 큰 글자 · 모든 까닭에서 카드와 단추가 1280×720 창 안에 있다(내려받을 길이 없어지지 않게)
+func test_the_screen_fits_with_the_longest_news(locale: String, _test_parameters := [["ko"], ["en"]]) -> void:
+	await _open(Vector2i(1280, 720))
+	_sh.services.settings.set_locale(locale)
+	_sh.services.settings.set_value(&"accessibility", &"text_size", "large")
+	var news: Array[String] = []
+	for i: int in range(6):
+		news.append("아주 긴 소식 ".repeat(30) if locale == "ko" else "a very long line ".repeat(20))
+	_port.text_ready.emit(FakeUpdatePort.LIST_URL, true, FakeUpdatePort.list_of(NEW))
+	_port.text_ready.emit(_port.file_url(NEW, UpdateDocs.manifest_name(NEW)), true, FakeUpdatePort.manifest_of(NEW, &"windows", 55000000, {"ko": news, "en": news}))
+	_sh.ui().push(&"update", {"gate_passed": true})
+	await _sh.frames(3)
+	var window := Rect2(Vector2.ZERO, Vector2(1280.0, 720.0))
+	var updates: UpdateService = _sh.services.updates
+	for code: StringName in [&"", &"download_failed", &"bad_file", &"no_space", &"start_failed"]:
+		if code != &"":
+			assert_bool(updates.start()).is_true()
+			await _sh.frames(3)
+			assert_bool(window.encloses(_part("StopUpdate").get_global_rect())).override_failure_message("stop %s" % _part("StopUpdate").get_global_rect()).is_true()
+			_port.download_ended.emit(code)
+			await _sh.frames(3)
+		var card: Rect2 = (_part("StartUpdate").get_parent().get_parent() as Control).get_global_rect()
+		assert_bool(window.encloses(card)).override_failure_message("%s %s" % [code, card]).is_true()
+		assert_bool(_part("StartUpdate").is_visible_in_tree()).is_true()
+	for block: StringName in [&"not_here", &"read_only", &"no_space"]:
+		_port.block = block
+		updates.changed.emit()
+		await _sh.frames(3)
+		assert_bool(window.encloses((_part("StartUpdate").get_parent().get_parent() as Control).get_global_rect())).override_failure_message(String(block)).is_true()
+
+
 func test_the_grown_ups_corner_turns_it_off_and_checks_now() -> void:
 	await _open()
 	_port.text_ready.emit("list", false, "")

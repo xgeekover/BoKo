@@ -135,6 +135,10 @@ func _build_card(card: ProfileCard) -> Button:
 		now.name = "Now"
 		now.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(now)
+		var gap := Control.new()                    # 「지금」과 별 수는 다른 이야기 — 한 덩어리로 읽히지 않게
+		gap.custom_minimum_size.x = UiTokens.GAP_S
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(gap)
 	line.add_child(_icon("star"))
 	var stars: LocText = UiBuild.loc_text("core.ui.profile.stars", {"stars": card.stars}, &"ChipLabel")
 	stars.name = "Stars"
@@ -181,7 +185,6 @@ func _shell(variation: StringName) -> Button:
 	var b := Button.new()
 	b.theme_type_variation = variation
 	b.focus_mode = Control.FOCUS_ALL
-	b.clip_contents = true
 	b.custom_minimum_size = CARD_COMPACT if _compact else CARD
 	var col: VBoxContainer = UiBuild.vbox(UiTokens.GAP_S)
 	col.name = "Inner"

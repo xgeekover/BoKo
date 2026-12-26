@@ -62,7 +62,7 @@ func test_missing_things_are_named_without_paths() -> void:
 	var out: String = _run(["--release", _tmp.path_join("rel"), "--key", _tmp.path_join("none.pem")])
 	assert_str(out).contains("FAIL reason=signing_key_not_found")
 	assert_bool(out.contains(_tmp)).is_false()
-	_write(_tmp.path_join("notes.json"), JSON.stringify({"ko": ["가".repeat(81)], "en": ["x"]}))
+	_write(_tmp.path_join("notes.json"), JSON.stringify({"ko": ["가".repeat(27)], "en": ["x"]}))
 	assert_str(_run(["--release", _tmp.path_join("rel"), "--key", _key, "--notes", _tmp.path_join("notes.json")])).contains("FAIL reason=notes_ko")
 
 

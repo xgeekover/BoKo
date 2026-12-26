@@ -95,6 +95,7 @@ func test_two_children_are_asked_and_the_last_one_is_ready() -> void:
 	assert_str(_top()).is_equal("profile_select")
 	assert_str(_nick()).is_equal("바다")
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(_screen().get_card(&"p2"))
+	assert_bool(_screen().get_card(&"p2").clip_contents).is_false()             # 초점 테두리는 카드 밖에 그린다 — 자르면 모서리만 남는다
 	await _key(KEY_ENTER)                                                        # Enter 한 번 = 이어서 놀기
 	assert_str(_top()).is_equal("main_menu")
 	assert_str(_nick()).is_equal("바다")

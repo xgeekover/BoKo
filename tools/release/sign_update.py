@@ -20,7 +20,7 @@ import tempfile
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FEED = os.path.join(REPO, "core/data/update/update_feed.json")
 SUFFIX = {"windows": "windows-x86_64.zip", "macos": "macos-universal.dmg", "linux": "linux-x86_64.tar.gz"}
-MAX_NOTES, NOTE_MAX = 4, 80
+MAX_NOTES, NOTE_MAX = 3, {"ko": 26, "en": 50}      # 큰 글자에서도 한 줄(「새 버전」 화면은 넘는 글을 …으로 자른다)
 
 
 class Stop(Exception):
@@ -50,8 +50,8 @@ def read_notes(path):
     if set(notes) != {"ko", "en"}:
         raise Stop("notes_need_ko_and_en")
     for lang, lines in notes.items():
-        if not 1 <= len(lines) <= MAX_NOTES or any(not isinstance(s, str) or not s.strip() or len(s) > NOTE_MAX for s in lines):
-            raise Stop("notes_%s: 1~%d lines, %d letters each" % (lang, MAX_NOTES, NOTE_MAX))
+        if not 1 <= len(lines) <= MAX_NOTES or any(not isinstance(s, str) or not s.strip() or len(s) > NOTE_MAX[lang] for s in lines):
+            raise Stop("notes_%s: 1~%d lines, %d letters each" % (lang, MAX_NOTES, NOTE_MAX[lang]))
     return notes
 
 
