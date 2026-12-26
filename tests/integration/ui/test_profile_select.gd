@@ -26,8 +26,11 @@ func _open(friends: int, last: int = 1, window: Vector2i = Vector2i.ZERO) -> voi
 		var d: SaveData = SaveData.create_default(clock.unix_now())
 		d.ui_state = {"tutorial_done": true}
 		d.nickname = NAMES[i]
-		d.coins = 10 * (i + 1)
-		d.stages = {"adventure_island.s01": {"completed": true, "best_stars": 3}}
+		d.coins = 1000 * (i + 1) + i                                             # 서로 헷갈릴 수 없는 수(업적 상 10이 더해져도 구별된다)
+		d.achievements = {"core.ach_first_clear": {"unlocked_at": 1795834100}}
+		d.stages = {"adventure_island.s01": {"completed": true, "best_stars": 3, "best_blocks": 4, "best_commands": 6, "attempts": 1,
+				"first_cleared_at": 1795834100, "gems_collected": [], "hints_used_max_level": 0}}
+		d.cosmetics_owned = ["core.cos_color_coral", "core.cos_color_ocean", "core.cos_color_lavender"]   # 입은 것은 가진 것이어야 읽힌다
 		d.equipped["body_color"] = ["core.cos_color_coral", "core.cos_color_ocean", "core.cos_color_lavender"][i % 3]
 		d.updated_at = clock.unix_now() + (1000 if i + 1 == last else i)
 		disk.put_file(SaveFileNames.profile_dir(SaveFileNames.PROFILE_IDS[i]) + "saves/slot_1.json", JSON.stringify(d.to_dict()))
@@ -103,7 +106,7 @@ func test_choosing_another_card_opens_that_childs_menu() -> void:
 	await _click(_screen().get_card(&"p1"))
 	assert_str(_top()).is_equal("main_menu")
 	assert_str(_nick()).is_equal("하늘")
-	assert_int(_sh.services.save.get_progress_view().get_coins()).is_equal(10)
+	assert_int(_sh.services.save.get_progress_view().get_coins()).is_equal(1000)
 	var menu: Control = _sh.ui().get_top_screen()
 	assert_object(menu.find_child("Continue", true, false)).is_not_null()
 	assert_str((menu.find_child("Profile", true, false) as Button).text).contains("하늘")

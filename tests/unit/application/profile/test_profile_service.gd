@@ -21,11 +21,14 @@ func after_test() -> void:
 
 
 ## 앱을 켠 것과 같은 차례(App.boot): 설정 → 누구로 → 진행. disk = 앞 실행의 "디스크"(null = 새 컴퓨터)
-func _boot(disk: InMemorySaveStorage) -> void:
+func _boot(disk: InMemorySaveStorage, real_words: bool = false) -> void:
 	_disk = disk if disk != null else InMemorySaveStorage.new(_clock)
 	_disk.set_profile(P1)
-	_s = TestServices.build({"clock": _clock, "save_storage": _disk})
+	_s = TestServices.build({"clock": _clock, "save_storage": _disk, "real_catalogs": real_words})
+	if real_words:
+		_s.localization.load_core_catalogs()
 	_s.settings.load_or_default()
+	_s.settings.apply_all()
 	_s.profiles.choose_at_boot()
 	_s.save.load_or_create()
 
@@ -44,6 +47,12 @@ func _play(nick: String, coins: int) -> void:
 	_s.save.get_data().coins = coins
 	assert_int(_s.save.save_now(&"test")).is_equal(OK)
 	_clock.advance(5000)
+
+
+## 끝낸 스테이지 하나의 기록(DATA_MODEL 12.3절의 칸 모두)
+static func _done(stars: int) -> Dictionary:
+	return {"completed": true, "best_stars": stars, "best_blocks": 4, "best_commands": 6, "attempts": 1, "first_cleared_at": 1795834100,
+			"gems_collected": [], "hints_used_max_level": 0}
 
 
 func _snapshot(prefix: String) -> Dictionary:
@@ -173,6 +182,8 @@ func test_each_friend_has_own_settings_but_the_computer_has_one() -> void:
 
 
 func test_the_language_follows_the_friend() -> void:
+	_s.dispose()
+	_boot(null, true)
 	_play("하늘", 30)
 	assert_str(_s.localization.get_locale()).is_equal("ko")
 	_s.profiles.start_new()
@@ -182,6 +193,8 @@ func test_the_language_follows_the_friend() -> void:
 	assert_str(_s.localization.get_locale()).is_equal("ko")
 	_s.profiles.switch_to(P2)
 	assert_str(_s.localization.get_locale()).is_equal("en")
+	(_s.translation as GodotTranslationAdapter).clear()
+	TranslationServer.set_locale("ko")
 
 
 ## 깨진 설정 파일 하나가 그 친구의 진행이나 다른 친구를 건드리지 않는다
@@ -222,9 +235,10 @@ func _put_stage(rel: String) -> void:
 ## 카드: 별명 · 별 · 옷은 그 친구의 저장에서(지금 친구를 바꾸지 않고)
 func test_cards_show_each_friend_without_switching() -> void:
 	_play("하늘", 30)
-	_s.save.get_data().stages = {"w.s01": {"completed": true, "best_stars": 3}, "w.s02": {"completed": true, "best_stars": 2}}
+	_s.save.get_data().stages = {"adventure_island.s01": _done(3), "adventure_island.s02": _done(2)}
+	_s.save.get_data().cosmetics_owned = ["core.cos_hat_straw"]
 	_s.save.get_data().equipped["hat"] = "core.cos_hat_straw"
-	_s.save.save_now(&"test")
+	assert_int(_s.save.save_now(&"test")).is_equal(OK)
 	_s.profiles.start_new()
 	_play("", 0)
 	var cards: Array[ProfileCard] = _s.profiles.list_cards()
@@ -313,11 +327,11 @@ func test_removing_the_first_friend_leaves_the_computer_settings() -> void:
 
 ## 로그에 별명이 남지 않는다(개인정보 최소화)
 func test_nicknames_never_reach_the_log() -> void:
-	var log := MemoryLogSink.new()
+	var sink := MemoryLogSink.new()
 	_s.dispose()
 	_clock = FakeClock.new()
 	_disk = InMemorySaveStorage.new(_clock)
-	_s = TestServices.build({"clock": _clock, "save_storage": _disk, "log": log})
+	_s = TestServices.build({"clock": _clock, "save_storage": _disk, "log": sink})
 	_s.settings.load_or_default()
 	_s.profiles.choose_at_boot()
 	_s.save.load_or_create()
@@ -326,7 +340,7 @@ func test_nicknames_never_reach_the_log() -> void:
 	_play("또다른별명", 2)
 	_s.profiles.switch_to(P1)
 	_s.profiles.remove(P2)
-	assert_str(str(log.entries)).not_contains("별명")
+	assert_str(str(sink.entries)).not_contains("별명")
 
 
 ## 자리 이름 규칙: 문서 이름과 자리가 섞여 다른 친구의 파일을 가리키지 않는다
