@@ -221,9 +221,11 @@ We checked this on a Mac with an automatic test. On Windows and Linux it is [not
 
 ## 6. Internet, accounts, ads and payments
 
-There are **none**.
+There are **no** accounts, ads or payments. The internet is used **only to check for and download new versions**.
 
-- It works without an internet connection. Nothing in the game uses the internet.
+- It works without an internet connection. Without one, it just does not look for new versions.
+- When the game opens, it asks GitHub (where the game files are kept) whether there is a new version. Your child's name and progress are never sent. As with any website, your internet address (IP) is visible to GitHub.
+- You can turn this off: open **Grown-ups** and find **New versions**.
 - There is no sign-up and no login.
 - There are no ads and no links to other sites.
 - Nothing costs money. The coins in the game are earned by playing and cannot be bought.
@@ -274,7 +276,14 @@ Once you empty the Trash, it cannot be brought back.
 
 **Change to a new version**
 
-Close the game and follow this guide again from Part 1 with the new file. If you are told the name is already in use, choose **Replace**. Leave the progress folder alone.
+On Windows the game helps you. When there is a new version, the first screen shows **A new version is out!**
+
+1. Press **Update**. A grown-up holds the button for 2 seconds.
+2. Press **Download and update**. When it is ready, the game closes and opens again as the new version. Please do not turn off the computer meanwhile.
+
+If it does not work, the game you have stays as it is. In that case, and on Mac and Linux, change it by hand as below. Versions up to 0.5.1 cannot do this, so the change to 0.6.0 is also by hand.
+
+**By hand**: close the game and follow this guide again from Part 1 with the new file. If you are told the name is already in use, choose **Replace**. Leave the progress folder alone.
 
 On Windows and Linux the new version gets its own folder. Once the new game opens and shows **Continue**, delete the old folder and any old shortcut.
 The small number on the main menu (v0.6.0) tells you which version is open.

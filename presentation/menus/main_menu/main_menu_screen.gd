@@ -13,6 +13,7 @@ extends Control
 ##   D-061 규칙. 등록 줄은 I0 몫 — PHASE6_NOTES_PC 변경 요청). 보호자 공간에서 진행을 지우고 돌아오면(화면이 다시 보일 때) 「이어하기」→「시작하기」·
 ##   🗺 숨김으로 고친다(_refresh_save_state).
 ## - (0.6.0 — ADR-0031) 오른쪽 위 「<별명> · 친구 바꾸기」: 저장이 하나라도 있으면 보인다 → 「누가 놀까?」(profile_select) push. 처음 켠 집에는 없다.
+## - (0.6.0 — ADR-0033) 그 아래 「새 버전이 나왔어!」 카드(UpdateCard): 확인이 끝나 새 버전이 있을 때만 만든다 → 「새 버전」(update) push.
 ## - 버튼 = 아이콘 + 글(UI_UX_SPEC §1.5 — assets/ui/icons/ui).
 ## - 영어 슬로건은 미정(OD-20) — en에서 숨긴다(N-C16). 화면 코드는 흐름·저장을 직접 부르지 않는다(R-19) — GameManager 흐름 요청만.
 
@@ -30,6 +31,7 @@ const HALO_PX: int = 8                     # 하늘 위 글의 흰 테 두께
 const PARENT_SCREEN_ID: StringName = &"parent_corner"
 const PROFILE_SCREEN_ID: StringName = &"profile_select"
 const PROFILE_CHIP_MAX_W: float = 544.0
+const UPDATE_SCREEN_ID: StringName = &"update"
 
 var _services: AppServices = null
 var _ui: UIManager = null
@@ -42,6 +44,7 @@ var _margin: MarginContainer = null
 var _buttons: Array[Button] = []
 var _parent: Button = null
 var _profile: Button = null        # 「<별명> · 친구 바꾸기」
+var _update: UpdateCard = null      # 「새 버전이 나왔어!」(있을 때만)
 var _return_focus: Button = null   # 보호자 공간에서 돌아올 때 포커스를 돌려줄 단추
 var _stage_box: Control = null     # (P8-G) 슬로건 아래 빈 칸 = 배경 섬 · 보코 자리
 var _backdrop: MenuBackdrop = null
@@ -182,6 +185,9 @@ func bind_ui(ui: UIManager) -> void:
 	if _parent != null:
 		_parent.visible = ui.has_screen(PARENT_SCREEN_ID)
 	_name_profile()
+	if _services.updates != null:
+		_services.updates.changed.connect(_refresh_update)
+		_refresh_update()
 
 
 func _ready() -> void:
@@ -221,6 +227,40 @@ func _name_profile() -> void:
 	var card: ProfileCard = p.card_of(p.current())
 	var who: String = card.nickname if card.nickname != "" else tr("core.ui.profile.unnamed").format({"n": card.number()})
 	_profile.text = tr("core.ui.menu.profile").format({"name": who})
+
+
+## 새 버전 카드를 만들거나 치운다. 초점이 카드에 있었으면 주 단추로 돌려준다
+func _refresh_update() -> void:
+	var wanted: bool = _ui != null and _ui.has_screen(UPDATE_SCREEN_ID) and _services.updates.should_show_card()
+	if wanted == (_update != null):
+		return
+	if not wanted:
+		var owner_now: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+		var had: bool = owner_now != null and _update.is_ancestor_of(owner_now)
+		_update.queue_free()
+		_update = null
+		if had:
+			_primary.grab_focus()
+		return
+	_update = UpdateCard.create(_services)
+	_update.update_pressed.connect(_on_update)
+	add_child(_update)
+	_place_update()
+
+
+func _place_update() -> void:
+	if _update == null:
+		return
+	_update.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_update.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_update.offset_right = _profile.offset_right
+	_update.offset_top = _profile.offset_top + float(UiTokens.TARGET_MIN + UiTokens.GAP_S)
+
+
+func _on_update() -> void:
+	if _ui != null:
+		_return_focus = _primary
+		_ui.push(UPDATE_SCREEN_ID, {})
 
 
 func _on_profile() -> void:
@@ -326,6 +366,7 @@ func _on_layout_mode_changed(mode: UIManager.LayoutMode) -> void:
 	_profile.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_profile.offset_right = -float(MARGIN_REGULAR if regular else MARGIN_COMPACT)
 	_profile.offset_top = float(UiTokens.GAP_XL if regular else UiTokens.GAP_M)
+	_place_update()
 	_margin.add_theme_constant_override(&"margin_top", MARGIN_REGULAR - UiTokens.GAP_XL if regular else UiTokens.GAP_M)
 	_margin.add_theme_constant_override(&"margin_bottom", MARGIN_REGULAR if regular else MARGIN_COMPACT)
 	_logo.letter_px = LOGO_PX_REGULAR if regular else LOGO_PX_COMPACT

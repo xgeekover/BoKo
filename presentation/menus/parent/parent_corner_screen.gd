@@ -7,6 +7,7 @@ extends Control
 ##   진행 요약(섬 · 스테이지 · 별 · 플레이 시간 — 숫자만, 순위·비교 없음) · 아이가 배운 것(월드 학습 목표 ✔/○ + 끝낸 스테이지 수, PROG-022) · 이 게임의 약속 ·
 ##   함께 하는 방법 · 설정(쉬어 가기 알림 끔·20·30·45분 — `parental.break_reminder_min`) · 위험 구역(진행 처음부터 = **3초 꾹 → 확인 대화 상자**, 기본 포커스 = 취소) ·
 ##   놀이 친구(0.6.0 — ADR-0031: 친구가 둘 이상일 때만 — 별명 · 스테이지 · 별, 지금 놀지 않는 친구는 3초 꾹 → 확인 → 빼기. 파일은 profiles/removed_…에 남는다) ·
+##   새 버전(0.6.0 — ADR-0033: 배포판에서만 — 켤 때 확인 켜기 · 끄기, 지금 확인하기, 새 버전 보기) ·
 ##   기록과 섬(저장 위치 글 — 사용자 이름 없이 · 섬 정보 — 오류 코드 없이) · 문제 해결(OD-30 — 자리만).
 ## 읽기는 질의만(ParentCornerModel). 쓰기 둘: 설정 값(SettingsService.set_value) · 진행 지우기(아래).
 ## **진행 지우기 실행기**(`reset_executor: Callable` — `func(services: AppServices) -> Result`, 서비스를 붙들지 않게 인수로 받는다): 레이어 규칙 R-19가 SaveManager의 진행 지우기 API 이름을
@@ -32,7 +33,7 @@ const CHOICE_SIZE := Vector2(120.0, 64.0)
 const MARK_SIZE: float = 40.0
 const GATE_TEXT_W: float = 720.0
 const COLUMN_MAX: float = 1120.0          # 상자 열의 최대 너비 — 넓은 화면에서 글줄이 끝없이 길어지지 않게(가운데)
-const BOX_ICONS: Dictionary = {"Summary": "star", "Learned": "cap", "Promise": "check", "Howto": "tip", "Settings": "gear", "Friends": "boko", "Danger": "warn", "Records": "package",
+const BOX_ICONS: Dictionary = {"Summary": "star", "Learned": "cap", "Promise": "check", "Howto": "tip", "Settings": "gear", "Friends": "boko", "Updates": "package", "Danger": "warn", "Records": "package",
 		"Help": "info"}
 const BREAK_CHOICES: Array[int] = [0, 20, 30, 45]
 const BREAK_KEYS: Dictionary = {0: "core.parent.break.off", 20: "core.parent.break.min20", 30: "core.parent.break.min30",
@@ -55,6 +56,10 @@ var _danger_box: Control = null
 var _friends_box: PanelContainer = null
 var _friends: VBoxContainer = null
 var _removing: StringName = &""
+var _update_on: Button = null
+var _update_off: Button = null
+var _update_state: LocText = null
+var _update_go: Button = null
 var _erase_hold: ParentHoldButton = null
 var _erase_note: Label = null
 var _break_buttons: Dictionary = {}     # 분(int) → Button
@@ -184,6 +189,8 @@ func _build_content() -> ScrollContainer:
 	list.add_child(_build_settings())
 	_friends_box = _build_friends()
 	list.add_child(_friends_box)
+	if services_can_update():
+		list.add_child(_build_updates())
 	_danger_box = _build_danger()
 	list.add_child(_danger_box)
 	list.add_child(_build_records())
@@ -405,6 +412,73 @@ func _on_remove_confirmed() -> void:
 	_back.grab_focus()
 
 
+## 배포판에서만 참 — 디버그 · 시험 조립은 인터넷 포트가 없다
+func services_can_update() -> bool:
+	return _services.updates != null and _services.updates.is_supported()
+
+
+func _build_updates() -> Control:
+	var into: Array[VBoxContainer] = []
+	var panel: PanelContainer = _box("Updates", "core.parent.update.title", into)
+	into[0].add_child(_wrap("core.parent.update.desc", &"CaptionLabel"))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override(&"h_separation", UiTokens.GAP_M)
+	flow.add_theme_constant_override(&"v_separation", UiTokens.GAP_M)
+	into[0].add_child(flow)
+	_update_on = UiBuild.button("core.parent.update.on", &"SecondaryButton", CHOICE_SIZE)
+	_update_on.name = "UpdateOn"
+	UiBuild.set_icon(_update_on, "toggle", 40)
+	_update_on.pressed.connect(_on_update_choice.bind(true))
+	flow.add_child(_update_on)
+	_update_off = UiBuild.button("core.parent.update.off", &"SecondaryButton", CHOICE_SIZE)
+	_update_off.name = "UpdateOff"
+	UiBuild.set_icon(_update_off, "toggle_off", 40)
+	_update_off.pressed.connect(_on_update_choice.bind(false))
+	flow.add_child(_update_off)
+	_update_state = _wrap_loc("core.parent.update.current", {"version": _services.updates.current_version()})
+	_update_state.name = "UpdateState"
+	into[0].add_child(_update_state)
+	_update_go = UiBuild.button("core.parent.update.check", &"SecondaryButton", REMOVE_SIZE)
+	_update_go.name = "UpdateGo"
+	_update_go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_update_go.pressed.connect(_on_update_go)
+	into[0].add_child(_update_go)
+	_services.updates.changed.connect(_refresh_updates)
+	_refresh_updates()
+	return panel
+
+
+func _on_update_choice(on: bool) -> void:
+	_services.settings.set_value(&"parental", &"check_updates", on)
+	_refresh_updates()
+
+
+## 새 버전을 찾아 두었으면 그 화면으로(어른 확인은 이미 지났다), 아니면 지금 확인
+func _on_update_go() -> void:
+	if _services.updates.offer() == null:
+		_services.updates.check()
+	elif _ui != null:
+		_ui.push(&"update", {"gate_passed": true})
+
+
+func _refresh_updates() -> void:
+	var u: UpdateService = _services.updates
+	_update_on.theme_type_variation = &"SelectedButton" if u.is_enabled() else &"SecondaryButton"
+	_update_off.theme_type_variation = &"SecondaryButton" if u.is_enabled() else &"SelectedButton"
+	_update_go.text = "core.parent.update.check" if u.offer() == null else "core.parent.update.open"
+	_update_go.disabled = u.stage() == UpdateService.Stage.CHECKING
+	if u.offer() != null:
+		_update_state.set_key("core.parent.update.found", {"version": u.offer().version})
+	elif u.stage() == UpdateService.Stage.CHECKING:
+		_update_state.set_key("core.parent.update.checking")
+	elif u.stage() == UpdateService.Stage.NONE and u.last_error() == &"":
+		_update_state.set_key("core.parent.update.newest", {"version": u.current_version()})
+	elif u.stage() == UpdateService.Stage.NONE:
+		_update_state.set_key("core.parent.update.failed")
+	else:
+		_update_state.set_key("core.parent.update.current", {"version": u.current_version()})
+
+
 func _build_danger() -> Control:
 	var into: Array[VBoxContainer] = []
 	var panel: PanelContainer = _box("Danger", "core.parent.danger.title", into)
@@ -485,6 +559,8 @@ func _on_break_choice(minutes: int) -> void:
 func _on_settings_changed(section: StringName) -> void:
 	if section == &"parental":
 		_refresh_break()
+		if _update_on != null:
+			_refresh_updates()
 
 
 func _refresh_break() -> void:

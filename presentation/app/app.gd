@@ -43,6 +43,7 @@ var _pending_notice: String = ""
 var _boot_outcome: StringName = &""
 var _save_probe: bool = false
 var _overlay: PerfOverlay = null
+var _updates_started: bool = false     # (0.6.0 — ADR-0033) 새 버전 확인은 켠 뒤 한 번
 var _dev_solve: String = ""            # "" 끔 | "run" | "quit"(--dev-solve[=quit]) | "edit"(--dev-edit — 넣기만, 실행 없음)
 var _dev_solve_session: StageSession = null
 
@@ -74,6 +75,11 @@ func boot(main: Node, services: AppServices = null, profile: StringName = &"") -
 	if _services != null:
 		_services.logger.warn(&"boot", "App.boot called twice — ignored", {})
 		return
+	if services == null:
+		var finish: Callable = CompositionRoot.start_update_finish()
+		if finish.is_valid():
+			_finish_update(main, finish)
+			return
 	var s: AppServices = services
 	var shell_profile: StringName = profile if profile != &"" else &"test"   # 테스트 조립(TestServices — 기본 profile test)
 	if s == null:
@@ -84,6 +90,7 @@ func boot(main: Node, services: AppServices = null, profile: StringName = &"") -
 	_main = main
 	_boot_outcome = &""
 	_pending_notice = ""
+	_updates_started = false
 	get_tree().auto_accept_quit = false   # 창 닫기는 T16으로(§4.1 (4))
 	_attach_shell(main, s)
 	_attach_debug_overlay(main, shell_profile)
@@ -250,6 +257,8 @@ func _attach_shell(main: Node, s: AppServices) -> void:
 	# (P6-I0 CR-PC-1 안 A · Q-PC-1) 보호자 공간 진행 지우기 실행기 — R-19가 진행 지우기를 presentation/app/(이 폴더)에만 허용한다.
 	# 화면은 실행기가 있을 때만 위험 구역을 보이고, 메인 메뉴 위 · 쓰기 가능한 저장일 때만 꾹 단추를 켠다(N-PC-06)
 	ParentCornerScreen.default_reset_executor = func(sv: AppServices) -> Result: return sv.save.reset_progress()
+	if s.updates != null:
+		s.updates.restart_requested.connect(_quit_through_t16)   # (0.6.0 — ADR-0033) 저장하고 끈다 — 새 게임이 기다리고 있다
 	scenes.set_audio(audio)   # 허브(시험 씬) args["audio"] — 탐험 효과음(P2-D, Q-B1과 같은 길)
 	scenes.set_hook_loader(CompositionRoot.make_hook_loader())   # 허브마다 HookHost(P4-G — 조립 루트가 만든 로더, R-2 예외 = 이 파일)
 	main.call(&"attach", s)
@@ -307,12 +316,42 @@ func _boot_failed(s: AppServices, error: BokoError) -> void:
 
 ## D44-1: 메인 메뉴가 처음 열린 뒤 불러오기 안내를 한 번
 func _on_state_changed(_previous: GameState.Flow, current: GameState.Flow) -> void:
+	if current == GameState.Flow.MAIN_MENU and _main != null:
+		_start_updates()
 	if current != GameState.Flow.MAIN_MENU or _pending_notice.is_empty() or _main == null:
 		return
 	var key: String = _pending_notice
 	_pending_notice = ""
 	var ui: UIManager = _main.call(&"ui")
 	ui.open_modal(&"notice", {"key": key})
+
+
+## (0.6.0 — ADR-0033) 메인 메뉴가 처음 열린 뒤 한 번: 지난 바꾸기의 뒤를 치우고 결과를 알린 다음, 새 버전을 확인한다(켜져 있으면 — 뒤에서, 기다리지 않는다)
+func _start_updates() -> void:
+	if _updates_started or _services == null or _services.updates == null:
+		return
+	_updates_started = true
+	var last: StringName = _services.updates.on_started()
+	if last != &"":
+		(_main.call(&"ui") as UIManager).show_toast("core.ui.toast.updated" if last == &"updated" else "core.ui.toast.update_failed")
+
+
+## (0.6.0 — ADR-0033) 바꾸기 일만 하는 실행: 게임을 조립하지 않는다(저장 · 설정 · 잠금 0). 그림 하나를 보이고, 끝나면 새 게임이 켜진 뒤 꺼진다.
+## 글이 없는 까닭: 언어를 알려면 설정을 읽어야 한다. 몇 초면 끝난다
+func _finish_update(main: Node, step: Callable) -> void:
+	get_tree().auto_accept_quit = false                 # 바꾸는 도중에 창을 닫아도 끝까지 한다
+	var layer := CanvasLayer.new()
+	layer.name = "Updating"
+	main.add_child(layer)
+	layer.add_child(UiBuild.sky())
+	var face := TextureRect.new()
+	face.texture = load("res://assets/ui/brand/boko_wave.png") as Texture2D
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	UiBuild.full_rect(face)
+	layer.add_child(face)
+	while not bool(step.call()):
+		await get_tree().process_frame
+	get_tree().quit()
 
 
 ## 디버그 빌드 개발 인수(머리 주석). 릴리스 = 무시 + WARN.
@@ -447,6 +486,8 @@ func _quit_through_t16() -> void:
 			ui.flush_pending()
 	if _services.play_clock != null:
 		_services.play_clock.flush()   # (P6-I0 CR-PR-4) 쌓인 플레이 시간을 T16의 save.flush 앞에
+	if _services.updates != null:
+		_services.updates.close()      # (0.6.0) 받던 것은 버린다
 	if _services.studio != null:
 		_services.studio.flush()       # (0.4.0) 스튜디오 자동 저장
 	_services.game.request_quit()

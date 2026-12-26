@@ -60,6 +60,8 @@ A1 스파이크(`docs/architecture/TECH_SPIKE_REPORT.md` §6, §8)가 따로 확
 | `boko.save` | `user://saves/slot_1.json` | 1 | §12 | 런타임 |
 | `boko.settings` | `user://settings.json` | 1 | §12.4 | 런타임 |
 | `boko.module_report` | `user://logs/module_report.json` | 1 | §13 | 런타임 |
+| `boko.update_feed` | `core/data/update/update_feed.json` | 1 | ADR-0033 | 새 버전을 묻는 곳 · 받는 곳 · 서명 확인용 공개 열쇠(0.6.0) |
+| `boko.update` | GitHub 공개의 `BoKo-<버전>-update.json` 안 `payload` | 1 | ADR-0033 | `sign_update.py`가 만들고 서명 — 버전 · 꾸러미(이름 · 크기 · sha256) · 새로워진 것(언어마다 4줄 · 80자) |
 | `boko.instance_lock` | `user://boko.lock/owner.json`(디렉터리 `boko.lock/` 자체가 잠금 — ARCHITECTURE §5.8 LK-1) | 1 | §12.1 | 런타임(v0.5, Queen QD-13) |
 
 > `module_script_rules.json`·`presets.json`을 `tools/`가 아니라 `core/data/`에 두는 이유: `tools/**`는 내보내기에서 빠진다(ARCHITECTURE §10.2) — 부팅 검증·런타임(`ModuleScriptLoader`)·CI가 **같은 파일**을 읽어야 한다(MODULE_SYSTEM AP-1).
@@ -1898,7 +1900,7 @@ user://
                      "color_patterns": false, "read_aloud": false, "sticky_drag": false },
   "gameplay": { "execution_speed": 1.0, "show_step_numbers": true, "auto_pause_on_focus_loss": true, "offer_hints_after_failures": 2,
                 "allow_camera_rotate": false, "show_trail": true },
-  "parental": { "break_reminder_min": 0 }
+  "parental": { "break_reminder_min": 0, "check_updates": true }
 }
 ```
 
@@ -1927,6 +1929,7 @@ user://
 | `gameplay.allow_camera_rotate` | bool | **false** | 퍼즐 보드 90° 돌려 보기 버튼 표시(기본 숨김 — 좌우 회전 학습 혼동 방지, GAME_DESIGN §4.2.2·UI_UX_SPEC §4.7) |
 | `gameplay.show_trail` | bool | true | 보드 발자국(지나간 길) 표시 |
 | `parental.break_reminder_min` | int | 0 | (Could, REQ-SAFE-803) 쉬어 가기 카드 간격(분): 0 = 끔, 20·30·45. 강제 종료 아님, 퍼즐 실행 중엔 미룸. 보호자 공간에서만 바꾼다 |
+| `parental.check_updates` | bool | true | (0.6.0 — ADR-0033) 켤 때 새 버전이 있는지 인터넷으로 확인. 보호자 공간에서만 바꾼다. 컴퓨터에 하나 |
 
 선택 필드 추가(위 v0.3 항목 전부)는 `schema_version`을 올리지 않는다 — 없는 필드는 기본값으로 채운다(§12.5 M-1).
 

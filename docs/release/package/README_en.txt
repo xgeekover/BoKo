@@ -88,8 +88,10 @@ you downloaded it from the BoKo page on GitHub
 
 * Internet, accounts, ads and payments
 
- There are none. The game works without the internet and never sends
- your child's progress anywhere.
+ There are no accounts, ads or payments. The game works without the
+ internet and never sends your child's progress anywhere. The internet is
+ used only to check for and download new versions (you can turn this off
+ under Grown-ups).
 
 
 * If something goes wrong

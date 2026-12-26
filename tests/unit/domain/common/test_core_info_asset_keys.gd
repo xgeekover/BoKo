@@ -30,12 +30,12 @@ func test_core_version_is_semver_0_6_0() -> void:
 func test_supported_schemas_cover_all_formats() -> void:
 	for f: String in ["boko.manifest", "boko.world", "boko.stage", "boko.program", "boko.locale", "boko.blocks",
 			"boko.mechanics", "boko.progression", "boko.learning", "boko.asset_keys", "boko.save", "boko.settings",
-			"boko.module_report", "boko.module_script_rules", "boko.presets", "boko.instance_lock", "boko.studio_stage"]:
+			"boko.module_report", "boko.module_script_rules", "boko.presets", "boko.instance_lock", "boko.studio_stage", "boko.update_feed"]:
 		assert_bool(CoreInfo.knows_format(f)).override_failure_message(f).is_true()
 		assert_bool(CoreInfo.supports_schema(f, 1)).override_failure_message(f).is_true()
 		assert_bool(CoreInfo.supports_schema(f, 2)).is_false()
 		assert_bool(CoreInfo.supports_schema(f, 0)).is_false()
-	assert_int(CoreInfo.SUPPORTED_SCHEMAS.size()).is_equal(17)
+	assert_int(CoreInfo.SUPPORTED_SCHEMAS.size()).is_equal(18)
 	assert_bool(CoreInfo.supports_schema("boko.unknown", 1)).is_false()
 	assert_int(CoreInfo.max_schema("boko.save")).is_equal(1)
 

@@ -12,6 +12,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 	"boko.module_report": [1, 1], "boko.module_script_rules": [1, 1], "boko.presets": [1, 1],
 	"boko.instance_lock": [1, 1],   # v0.5 — 단일 인스턴스 잠금(§5.8 LK)
 	"boko.studio_stage": [1, 1],    # Core 0.4.0 — 스튜디오 스테이지(ADR-0029)
+	"boko.update_feed": [1, 1],     # Core 0.6.0 — 새 버전을 확인하는 곳(ADR-0033)
 }
 
 

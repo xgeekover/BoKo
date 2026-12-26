@@ -158,7 +158,7 @@ flowchart TB
 | 모든 core | `@tool`, `static var`(테스트 간 상태 누수 — A1 §8.1. `const`·`static func`는 허용) | — |
 | 모듈 처리 코드 `core/application/module/**`·`core/infrastructure/module/**` | `Expression`, `str_to_var`, `bytes_to_var_with_objects`, `JSON.to_native(…, true)`(객체 복원) — **데이터 안의 코드 문자열을 실행·복원하지 않는다**(REQ-MOD-043, MODULE_SYSTEM §3.6.4) | `JSON.parse`(값만) + 스키마 변환 |
 | `presentation/editor/**` | `ProgramInterpreter`, `CommandDispatcher`, `BoardSimulation`, `ProgramWorldPort`(블록 UI는 실행 엔진을 직접 부르지 않는다 — REQ-BLOCK-040, 원문 §4.1-B) | `ExecutionController`(application)만 |
-| 전 계층(tests 제외) | `OS.shell_open`, `OS.shell_show_in_file_manager`, `OS.execute`, `OS.execute_with_pipe`, `OS.create_process`, `OS.create_instance`, `HTTPRequest`, `HTTPClient`, `StreamPeerTCP`, `PacketPeerUDP`, `WebSocketPeer`, `MultiplayerPeer`, `JavaScriptBridge` | 없음 — 네트워크·외부 링크·파일 관리자·외부 프로그램 실행 금지(D-023, 원문 §16-11~14, REQ-SAFE-901·906) |
+| 전 계층(tests 제외) | `OS.shell_open`, `OS.shell_show_in_file_manager`, `OS.execute`, `OS.execute_with_pipe`, `OS.create_process`, `OS.create_instance`, `HTTPRequest`, `HTTPClient`, `StreamPeerTCP`, `PacketPeerUDP`, `WebSocketPeer`, `MultiplayerPeer`, `JavaScriptBridge` | **예외 둘(0.6.0 — ADR-0033 · D-209)**: `web_update_adapter.gd`의 `HTTPRequest` · `update_launcher.gd`의 `OS.create_process`. 그 밖은 없음 — 네트워크·외부 링크·파일 관리자·외부 프로그램 실행 금지(D-023, 원문 §16-11~14, REQ-SAFE-901·906) |
 | `core/infrastructure/platform/**` 밖 전부(tests 제외) | **`OS.*`·`DisplayServer.*` 전체**(v0.5 — 접두 규칙, 열거가 아님: `OS.get_version`·`OS.get_data_dir`·`OS.get_config_dir`·`OS.get_processor_name`·`OS.get_model_name`·`DisplayServer.screen_get_size`·`DisplayServer.get_name` 등도 모두 위반) + `ProjectSettings.globalize_path`. **허용 목록(이것만 예외)**: presentation `OS.is_debug_build`(§4.3 디버그 대체) / `core/infrastructure/logging/**` `OS.add_logger`·`OS.remove_logger`(`EngineErrorCapture` — 네이티브 `Logger` 하위 클래스로 "Logger 오류 수" 포착, §5.10·§5.12) / `tools/**`의 `extends SceneTree` 진입 스크립트 `OS.get_cmdline_user_args`(자립 검사기 인수 — `class_name`을 못 쓰므로 PlatformPort를 조립할 수 없다, G-5)·`OS.add_logger`·`OS.remove_logger`(v0.7 — `tools/ci/check_scripts.gd`가 자기 안의 네이티브 `Logger` 하위 클래스로 로드 오류를 센다, ADR-0002 V3. v0.6까지 이 허용이 빠져 C2 도구 자체가 R-16 위반이었다) | `PlatformPort`(§5.8) — R-16, ADR-0025 |
 | `presentation/app/**` 밖 전부(tests 제외) | **씬 트리 루트 접근**(v0.5, R-3 보강 — QD-15 ④): `"/root"`로 시작하는 문자열 리터럴(`get_node("/root/App")` 등), `.tscn`/`.tres`의 `NodePath("/root…")`, `get_tree().root`·`get_tree().get_root()`, `Engine.get_main_loop` | 주입(§4.3). 트리 루트를 만지는 곳은 App·Main·SceneManager뿐 |
 | `presentation/app/main.gd` 밖 전부(tests 제외) | **트리 일시정지 쓰기**(v0.5, R-18 — QD-11 / **v0.9.3 토큰 판정 — Queen D-048 C-4, 검토 B-07**): **받는 쪽 식과 무관하게** 이름이 `paused`인 속성 대입 `<식>.paused =`(변수에 담은 트리 `var t := get_tree(); t.paused = …` 포함)·`set`/`set_deferred`/`set_indexed`(`&"paused"`, …)(`call(&"set", &"paused", …)` 포함)·첨자 대입 `<식>["paused"] =`·setter `set_pause`(호출·저장한 참조·이름 문자열). 읽기(`get_tree().paused`·`get("paused")`)·사전 키는 통과 | `GameManager.set_overlay(PAUSED, …)` — Main만 `overlay_changed`를 보고 트리에 적용(§5.14.2 GM-7) |
@@ -3492,6 +3492,7 @@ BoKo/
 - 배포 패키지 형식·체크섬·설치 가이드 = ADR-0027(Phase 8).
 - 렌더러: 세 OS 모두 Compatibility(D-001). 플랫폼별 렌더러 설정 덮어쓰기 금지.
 - **외부 링크·브라우저·결제 없음(D-023)**: `PlatformPort`에 URL 열기 메서드를 두지 않는다. `OS.shell_open`·네트워크 클래스는 계층 검사 R-12로 전 계층에서 금지. 보호자용 정보(저장 위치 등)는 화면에 글로 보여 줄 뿐 링크를 열지 않는다.
+- **새 버전 확인 · 바꾸기(0.6.0 — ADR-0033)**: `UpdateService`(application) → `UpdatePort` ← `WebUpdateAdapter`(infrastructure/platform/update — 배포판에서만 조립). 서명된 목록만 믿는다. 바꾸기 일(`UpdateFinishJob`)은 새 실행 파일이 `App.boot` 맨 앞에서 게임 대신 돌리고, 잠금(LK-1)이 풀린 뒤에만 파일 이름을 바꾼다. 저장 · 설정은 읽지도 쓰지도 않는다.
 
 ### 11.2 보안 — 모듈 스크립트 비실행과의 연결 (D-008)
 
@@ -3830,7 +3831,7 @@ const SUPPORTED_SCHEMAS: Dictionary = {
 | REQ-PROC-023 | 규칙 3 「설계 문서와 ADR을 유지한다」 | 주 담당 | 상시 | §13.2 AD-2~AD-4 **보강** |
 | REQ-PROC-024 | 규칙 4 「모든 주요 기술 결정은 ADR로 기록한다」 | 주 담당 | 상시 | §13.2 AD-1·AD-5·대조표 **보강** |
 | REQ-PROC-026 | 규칙 6 「Mock 기능과 실제 기능을 구분한다」 | 주 담당 | 상시 | §4.5 제품 대체 구현 vs 테스트 대역 · §2.4 R-17 · §13.0 P1 타입 스텁(제품 위치, 보고서 "미구현(스텁)") **보강** |
-| REQ-SAFE-901 | 네트워크 없음 | 주 담당 | 상시 | §2.3 · §11.1 |
+| REQ-SAFE-901 | 네트워크 없음(0.6.0: 새 버전 확인만 — ADR-0033) | 주 담당 | 상시 | §2.3 · §11.1 |
 | REQ-SAFE-902 | 텔레메트리 없음 | 주 담당 | 상시 | §8 · ADR-0028 결정 5 |
 | REQ-SAFE-906 | 외부 링크·브라우저 없음 | 주 담당 | 상시 | §2.3(`shell_open`·`shell_show_in_file_manager`) · §5.8(열기 메서드 없음) · §11.1 |
 | REQ-PROC-102 | P0 게이트 「아키텍처 검토 완료」 | 주 담당 | P0 | §13.2 AD-6 · v0.5 = `ARCH_REVIEW.md` MAJOR 6건 대응(§17 v0.5 행) |

@@ -30,10 +30,12 @@
 ### Changed — Phase 5
 - ARCHITECTURE v0.9.16 · DATA_MODEL v0.7.14 · MODULE_SYSTEM v0.7.17 · UI_UX_SPEC v0.4.16 · GAME_DESIGN v0.4.9 · CODING_ENGINE v0.4.9 · TEST_PLAN v0.7.22 · PERFORMANCE_PLAN v0.5.6 정본 동기화(BRIEF D-093~D-108) · CI 한도 C6 9,900 s · W1 3,000 s · PR 11,000 s
 
-## [0.6.0] — 만드는 중 (Core MINOR — 놀이 친구 · 새 음악과 효과음, 사용자 요청 BRIEF D-207 · D-208 · ADR-0031 · ADR-0032)
+## [0.6.0] — 만드는 중 (Core MINOR — 놀이 친구 · 새 음악과 효과음, 새 버전 알리기, 사용자 요청 BRIEF D-207 ~ D-209 · ADR-0031 ~ ADR-0033)
 
 ### Added
 - **놀이 친구**: 한 컴퓨터에서 여섯까지 아이마다 자기 진행 · 스튜디오 · 언어 · 소리 · 보기 설정. 켤 때 「누가 놀까?」(둘 이상일 때), 메인 메뉴 「친구 바꾸기」, 보호자 공간의 빼기(지우지 않고 옮긴다). 인터넷 계정 · 비밀번호 없음. 지금까지의 기록은 첫 친구의 것으로 그 자리에 그대로
+- **새 버전 알리기와 바꾸기**: 켤 때 GitHub 공개를 확인하고, 있으면 첫 화면에 알린다. 어른이 고르면 받아서 서명 · 해시를 확인하고 스스로 바뀐다(윈도우 — 맥 · 리눅스는 알리기만). 보호자 공간에서 끌 수 있다. **약속이 바뀐다**: "인터넷 없음" → "새 버전을 확인하고 받을 때만". 다음 판부터 쓰인다
+- `UpdateService` · `UpdatePort` · `WebUpdateAdapter` · `UpdateFinishJob` · `tools/release/sign_update.py` · 윈도우 끝까지 시험 `.github/workflows/update-windows.yml`
 - `ProfileService` · `GameManager.play_as`(T21) · `SaveManager.reload` · `SettingsService.use_profile` · `StudioService.use_profile` · `SaveStoragePort`의 자리 바꾸기
 
 ### Changed

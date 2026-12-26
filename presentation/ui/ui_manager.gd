@@ -55,6 +55,7 @@ const SCREENS: Dictionary = {
 	&"character_status": "res://presentation/menus/character_status/character_status_screen.tscn",   # P6 WF-12 · args {tab} — push(P6-CS)
 	&"learning_guide": "res://presentation/menus/learning_guide/learning_guide_screen.tscn",   # P6 #10 WF-13 · args {tab, stage_id} — push(P6-LG · 등록 P6-I0)
 	&"parent_corner": "res://presentation/menus/parent/parent_corner_screen.tscn",             # P6 #17 WF-11 §2 · args {} — push(P6-PC · 등록 P6-I0)
+	&"update": "res://presentation/menus/update/update_screen.tscn",           # 0.6.0 ADR-0033 · args {gate_passed} — 메인 메뉴 · 보호자 공간 위 push
 	&"studio": "res://presentation/studio/studio_list_screen.tscn",            # 0.4.0 ST-1 · args {studio_id, open} — Route STUDIO
 	&"studio_editor": "res://presentation/studio/studio_editor_screen.tscn",   # 0.4.0 ST-2 ~ 4 · args {} — 목록 위 push(StudioService.current)
 }

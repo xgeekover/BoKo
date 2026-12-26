@@ -370,6 +370,20 @@
       "rule": "R-11",
       "reason": "CoreDataPort.list_catalog_files(locale) 등 Core 데이터 폴더 나열(§5.14.8 — 내보낸 빌드에서 DirAccess 대신)",
       "approved_by": "Queen D-042 (Phase 1)"
+    },
+    {
+      "file": "res://core/infrastructure/platform/update/web_update_adapter.gd",
+      "symbol": "HTTPRequest",
+      "rule": "R-12",
+      "reason": "새 버전 확인과 내려받기 — 게임에서 인터넷을 쓰는 유일한 파일(ADR-0033)",
+      "approved_by": "사용자 2026-12-26 \"진행해\"(D-209)"
+    },
+    {
+      "file": "res://core/infrastructure/platform/update/update_launcher.gd",
+      "symbol": "OS.create_process",
+      "rule": "R-12",
+      "reason": "바꾸기 일과 바뀐 게임을 켠다 — 다른 프로그램은 켜지 않는다(ADR-0033)",
+      "approved_by": "사용자 2026-12-26 \"진행해\"(D-209)"
     }
   ]
 }

@@ -27,7 +27,7 @@ extends RefCounted
 ##   PERFORMANCE_PLAN §2.2, P2-C N-C04) · 디버그 빌드 = &"debug" · 그 밖 = &"release". OS 질의는 PlatformPort로만(R-12·forbidden_outside).
 ##
 ## overrides(테스트 조립 — TestServices·통합 테스트만, 키 = AppServices 포트 이름): clock · platform · save_storage · translation ·
-##   core_data · assets · module_sources(Array) · module_probe · speech(P6-I0 — 키가 있으면 그 값, null 포함) · log_sinks(Array[LogSinkPort] — 주면 콘솔 싱크 대신) ·
+##   core_data · assets · module_sources(Array) · module_probe · speech(P6-I0 — 키가 있으면 그 값, null 포함) · update_port(0.6.0) · log_sinks(Array[LogSinkPort] — 주면 콘솔 싱크 대신) ·
 ##   report_sink(키가 있으면 그 값 — null 포함) · install_engine_capture(bool). 제품 경로(App)는 overrides 없이 부른다.
 ## 로그 싱크(§4.2·§8, DT-12): profile != test → ConsoleLogSink(ERROR → push_error) / test → 넘겨받은 기록 전용 싱크만(MemoryLogSink는
 ##   tests/support — 조립 루트는 모른다). + config.enable_file_log ∧ 잠금 ≠ held → FileLogSink(<save_root>logs/).
@@ -42,6 +42,7 @@ const CORE_COSMETICS: String = "progression/cosmetics.json"
 const CORE_ACHIEVEMENTS: String = "progression/achievements.json"
 const CORE_PRESETS: String = "presentation/presets.json"
 const CORE_SCRIPT_RULES: String = "modules/module_script_rules.json"
+const CORE_UPDATE_FEED: String = "update/update_feed.json"
 const INSTRUMENT_PROFILES: Array[StringName] = [&"debug", &"test", &"bench"]
 ## 로그 최소 수준 INFO인 프로필(그 밖 = DEBUG). 벤치 빌드는 릴리스 템플릿이라 릴리스와 같게(측정 중 디버그 줄 비용 없음)
 const INFO_LOG_PROFILES: Array[StringName] = [&"release", &"bench"]
@@ -186,6 +187,8 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	# (0.6.0 — ADR-0031) 놀이 친구: 저장 · 설정 · 스튜디오의 자리를 함께 바꾼다. 어느 친구로 시작할지는 App.boot(저장을 읽기 전)
 	s.profiles = ProfileService.new(s.save_storage, s.settings, s.save, s.studio, s.progression, s.clock, s.logger)
 	s.game.set_profiles(s.profiles)
+	s.updates = UpdateService.new(_make_update_port(s, cfg, overrides, held), s.settings, s.platform, s.logger)
+	s.add_disposer(s.updates.close)
 	# (P6-PR — DATA_MODEL §12.3 stats.play_time_sec) 시계 하나: Flow·일시정지 신호로 흐르고 멈춘다(멈출 때 쌓인 초를 더한다).
 	# (P6-I0 CR-PR-4) AppServices.play_clock — 60초마다 poll = Main · 종료 flush = App(T16 앞) · 창 포커스 = App
 	var play_clock := PlayTimeClock.new(s.progression, s.clock)
@@ -194,6 +197,28 @@ static func build(config: AppConfig, quit_handler: Callable = Callable(), overri
 	s.logger.info(&"boot", "services assembled", {"profile": String(cfg.profile), "lock": String(s.instance_lock.status),
 			"file_log": file_sink != null, "boot_errors": s.boot_errors.size()})
 	return s
+
+
+## (0.6.0 — ADR-0033) 인터넷을 쓰는 포트 — **배포판에서만** 만든다: 디버그 · 벤치 · 시험 · 두 번째로 켠 게임(잠금 held)은 null(확인도 알림도 없음).
+static func _make_update_port(s: AppServices, cfg: AppConfig, overrides: Dictionary, held: bool) -> UpdatePort:
+	if overrides.has("update_port"):
+		return overrides["update_port"] as UpdatePort
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if cfg.profile != &"release" or held or tree == null:
+		return null
+	var feed: Variant = _read_core_object(s, CORE_UPDATE_FEED)
+	return WebUpdateAdapter.new(feed as Dictionary, tree.root, s.platform, s.clock, s.logger) if feed != null else null
+
+
+## (0.6.0 — ADR-0033) 이 실행이 "바꾸기 일"이면(풀어 둔 새 게임이 `-- --finish-update …`로 켜짐) 그 일을 시작하고, 매 프레임 부를 함수를 준다
+## (true = 끝남 — App이 끈다). 보통 실행이면 빈 Callable. 잠금 · 저장 · 설정은 건드리지 않는다
+static func start_update_finish() -> Callable:
+	var args: PackedStringArray = GodotPlatformAdapter.new().get_user_args()
+	if not UpdateFinishJob.wanted(args):
+		return Callable()
+	var job := UpdateFinishJob.new(args)
+	job.start()
+	return func() -> bool: return job.step()
 
 
 ## 허브 훅 로더(ARCHITECTURE §5.12.4 ModuleScriptLoader — 본문 P4-H, 시그니처 단계 0 그대로). AppServices는 application 계층이라 presentation

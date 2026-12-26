@@ -45,6 +45,7 @@ const SCHEMA: Dictionary = {
 	},
 	"parental": {
 		"break_reminder_min": {"type": "int", "default": 0, "values": [0, 20, 30, 45]},
+		"check_updates": {"type": "bool", "default": true},     # (0.6.0 — ADR-0033) 켤 때 새 버전이 있는지 인터넷으로 확인
 	},
 }
 

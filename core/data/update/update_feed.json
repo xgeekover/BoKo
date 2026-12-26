@@ -1,0 +1,8 @@
+{
+  "format": "boko.update_feed",
+  "schema_version": 1,
+  "note": "새 버전을 확인하는 곳(ADR-0033). public_key = 업데이트 목록의 서명을 확인하는 공개 열쇠 — 짝이 되는 비밀 열쇠는 저장소에 없다.",
+  "releases_url": "https://api.github.com/repos/xgeekover/BoKo/releases?per_page=10",
+  "download_base": "https://github.com/xgeekover/BoKo/releases/download/",
+  "public_key": "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAnqTx83WXvifLatzF0/YT\narMWh/VCSOaLRC7knVhjEfGztLL6zVrn7za2E2ABCIUpvVaV217BSkzbiF2fH8T9\nmzMr4q1q9qcCXGXPq2hYobTacxShEJUgQzRXy6H6KH38hPFzZmqyg8twFie5Outs\nLJvvIlBvdVcZVEgxRlA8ZZ/bZKB8cY0IVqkeUfNzBIGNju4+IzHPULe8Hi74K4lh\nMJNP+xy9rIzrEdzqLT7jXJiUDcbIkTNKQNeoSBe4lFHv+wMbxzdM9jsCsmyXfAmM\ngXtHHm0wN+2WRB3exJACCpfwiW5/pun4oyfeSf/4KNBqYR8fbaP9Ntizy4k7TeFE\npDD/WhjwCLgvxtuObKbX5tlUXK5ZBWfzB+QutxDJ1ckLq/W5qvm8hNa6Uhh/yK6X\naas/Evj6vhpKubMkTPKqmAPPg6p4loaL4GdnbNX482u/CjRLIdTwGDetLXrHN/3Z\n8oDMa3WJxPd3YJxQzbOLgFe0VYYIaDHrUWF2nmhO9DnnAgMBAAE=\n-----END PUBLIC KEY-----\n"
+}
