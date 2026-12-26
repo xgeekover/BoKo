@@ -973,7 +973,8 @@ stateDiagram-v2
 - **이 표 = 이름 계약**(9.8절과 같은 규칙): 키를 `core/data/assets/asset_keys.json`에 넣는 것은 **그 생성기·파일과 같은 커밋**이다(메시 줄 = P6-AR 1b, 소리·음악 줄 = P6-SN 1a). 단계 0에는 이름만 고정하고 표에는 넣지 않았다. 바꾸려면 이 표를 먼저 고친다(ARCHITECTURE 13.1절).
 - **새 키가 아닌 것**: 동전 원판(기존 `core.mesh.piece_coin` 모양만 바꿈) · 타일 윗면 무늬 4종(`tile_style` — 기존 타일 생성기 인수) · 금빛 보코(몸 색 + 금속성 — DATA_MODEL §11 "몸 색" 규칙) · NPC 옹알이 NPC마다(키 하나 + 음높이 — 10.2절, Core에 모듈 NPC 이름을 쓰지 않는다 R-8) · 레벨 업·업적·잠금 해제의 2D 반짝임(UI 연출 — 자산 키 아님).
 - **합계**: 메시 **8**(계획 "약 9" — 동전 원판이 새 키가 아니라 8) · 효과 2 · 효과음 **31** · 음악 **6** = 47.
-- **소리 파일 규칙**: 자체 합성 효과음 = `assets/audio/sfx/boko_synth/<키 마지막 마디>.wav`(Python 표준 라이브러리 합성기 `tools/development/audio/` — 시드 고정, 16비트 모노 44.1 kHz). 가져오기는 Godot 기본 그대로(`compress/mode` 2 = QOA — 단계 0 확인 `PHASE6_NOTES_S.md` 7.1절). 모자라면 이미 있는 Kenney CC0 팩에서 고른다(`assets/THIRD_PARTY.md` 행 필수). 음악 = CC0 OGG `assets/audio/music/<키 마지막 마디>.ogg`(곡마다 대장 행 — D-013). 음량 기준 = 10.1절(효과음 피크 ≤ −6 dBFS · 앞 무음 ≤ 20 ms — `test_sfx_levels.gd`가 WAV도 잰다).
+- **(0.6.0 — ADR-0032) 아래 표의 소리와 음악은 모두 새로 만든 것으로 바뀌었다**: 키 이름은 그대로이고 파일 47종과 곡 6개를 BoKo가 `tools/development/audio/music/`로 다시 만들었다(Kenney · OpenGameArt 파일은 뺐다). 표의 "합성(P6-SN)" · "CC0" · "Kenney"는 0.3 때의 기록이다. 지금의 정본 = 10.2 · 10.3절과 `assets/THIRD_PARTY.md`.
+- **소리 파일 규칙(0.3 때)**: 자체 합성 효과음 = `assets/audio/sfx/boko_synth/<키 마지막 마디>.wav`(Python 표준 라이브러리 합성기 `tools/development/audio/` — 시드 고정, 16비트 모노 44.1 kHz). 가져오기는 Godot 기본 그대로(`compress/mode` 2 = QOA — 단계 0 확인 `PHASE6_NOTES_S.md` 7.1절). 모자라면 이미 있는 Kenney CC0 팩에서 고른다(`assets/THIRD_PARTY.md` 행 필수). 음악 = CC0 OGG `assets/audio/music/<키 마지막 마디>.ogg`(곡마다 대장 행 — D-013). 음량 기준 = 10.1절(효과음 피크 ≤ −6 dBFS · 앞 무음 ≤ 20 ms — `test_sfx_levels.gd`가 WAV도 잰다).
 - **예산**: 메시·효과 = 9.8절과 같은 `tests/performance/budgets.json` 행(새 행 없음). 소리·음악 = PERFORMANCE_PLAN에 메모리 행이 없다 — P6-M이 3표본 재측정(계획 Q-PA-8)에서 함께 잰다(행을 새로 만들지는 그 결과로).
 
 | 키 | 종류 | 만드는 길(작업자) | 모양 번호 · 파일 | 예산 범주 | `collide` · 소켓 | 쓰는 곳 · 모양·소리 지시 |
@@ -1045,7 +1046,7 @@ stateDiagram-v2
 
 - 짧고 부드럽게. 귀에 거슬리는 부저·사이렌·비명 금지. 실패 소리는 **두 음 내려가는 "어—오"**(장난스럽게).
 - **소리로만 알리는 정보 없음**(REQ-UI-806) — 모든 소리는 화면 반응과 함께.
-- 음량 기준(추정): 음악 −18 LUFS, 효과음 피크 −6 dBFS, 같은 종류끼리 음량을 맞춘다. 음악·효과음·목소리 음량 따로(설정). v0.4.1(Queen D-053): 효과음 피크 −6 dBFS 기준은 **유지**한다(기본 음량에서 피크 ≤ −6 dBFS — 재생 음량 값으로 맞춤). 입력 → 들리는 시작 **≤ 100 ms**, 자산 앞쪽의 거의 들리지 않는 구간(−40 dBFS 아래) **≤ 20 ms**(P2-AUTO D-SND-1: 점프 소리 약 120 ms). v0.4.2: 재생 음량·시작 위치는 `presentation/audio/audio_manager.gd` 효과음 표 `SFX_TABLE` 한 곳에서 정한다(자산 파일은 그대로).
+- 음량 기준: 음악 **−19 ~ −20 LUFS**(0.6.0 실측 — 전에는 −18 추정), 효과음 피크 −6 dBFS, 같은 종류끼리 음량을 맞춘다. 음악·효과음·목소리 음량 따로(설정). v0.4.1(Queen D-053): 효과음 피크 −6 dBFS 기준은 **유지**한다(기본 음량에서 피크 ≤ −6 dBFS — 재생 음량 값으로 맞춤). 입력 → 들리는 시작 **≤ 100 ms**, 자산 앞쪽의 거의 들리지 않는 구간(−40 dBFS 아래) **≤ 20 ms**(P2-AUTO D-SND-1: 점프 소리 약 120 ms). v0.4.2: 재생 음량·시작 위치는 `presentation/audio/audio_manager.gd` 효과음 표 `SFX_TABLE` 한 곳에서 정한다(자산 파일은 그대로).
 - 효과음은 Core 키(`core.sfx.*`)로 부르고, 모듈은 자기 `assets/` 파일로 덮어쓸 수 있다(월드별 발소리).
 
 ### 10.2 효과음 목록 (Core 키 — 화면 반응은 UI_UX_SPEC §6 표가 시작점, 보드 사건 → 키 대응은 UI_UX_SPEC §6.14 · 새 키 이름 = 9.9절)
@@ -1064,8 +1065,8 @@ stateDiagram-v2
 | `core.sfx.reset` | 처음 자리로 | 되감기 "휘릭" |
 | `core.sfx.foot_<style>` | 칸 하나 걷기 | grass / metal / moss / panel — 월드별. v0.4 탐험 발소리 간격(P2 구현 값 — 사용자 귀 점검 MAN-P2-03 뒤 확정, `presentation/explore/explore_sfx.gd` 상수 한 곳 — P2-D N-D06): 걸은 거리가 보폭(걷기 0.9 m · 달리기 1.4 m, 속도로 섞음)마다 한 번, 느린 걸음은 최대 0.6 s 간격, 0.4 m/s 아래는 없음, 착지 뒤 0.15 s 쉼(리그 걸음 주기에 맞추면 초당 4번 넘게 나서 시끄럽다는 판단). P2에는 `foot_grass`만. **v0.4.10(P6 단계 0)**: 퍼즐·탐험 모두 그 월드 `theme.tile_style`로 고른다 — `grass` → `foot_grass` · `metal` → `foot_metal` · `forest` → `foot_moss` · `space` → `foot_panel`(모르는 값 = `foot_grass`). 퍼즐 보드는 `actor_moved` 한 칸마다 한 번 |
 | `core.sfx.turn` | 회전 | 바람 "휙" |
-| `core.sfx.jump` / `land` | 점프 / 착지 | "뿅"(v0.4.2: `phaseJump1.ogg`를 0.10 s부터 — 앞 약 111 ms가 거의 무음) / 폭신 "퐁". v0.4 탐험 착지 소리 = 공중 0.12 s 넘게 있다가 아래 속도 ≥ 2 m/s로 닿을 때 |
-| `core.sfx.interact` | 탐험 상호작용(NPC·게시판·물체 — v0.4 새 키, P2-A N-A11) | 짧은 현 튕김 소리(P2 = CC0 `pluck_002`, 퍼즐 상호작용은 아래 `pickup_item`·`nothing`·`deliver`가 맡는다) |
+| `core.sfx.jump` / `land` | 점프 / 착지 | "뿅"(0.6.0: 새로 만든 소리 — 앞 무음 3 ms 이하라 시작 위치를 옮기지 않는다) / 폭신 "퐁". v0.4 탐험 착지 소리 = 공중 0.12 s 넘게 있다가 아래 속도 ≥ 2 m/s로 닿을 때 |
+| `core.sfx.interact` | 탐험 상호작용(NPC·게시판·물체 — v0.4 새 키, P2-A N-A11) | 짧은 현 튕김 소리(0.6.0: 새로 만든 `boko_synth/interact.wav`, 퍼즐 상호작용은 아래 `pickup_item`·`nothing`·`deliver`가 맡는다) |
 | `core.sfx.bump` | 부딪힘(경고) | 만화 "콩" + 작은 별 반짝 소리 |
 | `core.sfx.fall` + `cloud_puff` | 떨어짐 → 구름 퐁 | 내려가는 슬라이드 휘슬 → "퐁!" (웃기게) |
 | `core.sfx.splash` | 물 | "첨벙" |
@@ -1104,10 +1105,10 @@ stateDiagram-v2
 - **(0.6.0 — ADR-0032 · 사용자 요청 2026-12-26) 여섯 곡 모두 BoKo가 작곡했다**(`tools/development/audio/music/songs.py`). 방향 = 느리고 차분하고 기분 좋게: −19 ~ −20 LUFS · 새로 울리는 음 1초에 4 ~ 6개 · 날카로운 시작 없음 · 96 ~ 110초, 이음매 없는 반복. 여섯 곡이 짧은 가락 하나(솔 도 레 미 — "보코의 걸음")를 섬마다 다른 악기와 조로 부른다. 가락과 화음이 반음으로 부딪치는 곳은 `clash.py`로 찾아 풀었다. 견본을 사용자가 듣고 정했다 · 아이의 귀는 대기.
 - **효과음도 같은 악기로**(10.2절 47종 — `sfx.py`): 성공 · 섬 열림 = 음악의 가락. 가락이 있는 소리는 지금 흐르는 곡의 조로 옮겨 튼다(`AudioManager.tuned_pitch`).
 
-- **한 곡 + 실행 중 변화**(v0.4.10 — Queen D-111 Q-PB-3, 옛 "적응형 2레이어"를 줄임): CC0 곡에는 보통 스템이 없어 두 레이어를 맞출 수 없다. 대신 **같은 곡 하나**를 틀고 퍼즐에서만 Music 버스 소리 결을 바꾼다 — **편집 중** = 저역 통과 필터(차단 약 3,000 Hz) + −3 dB(차분하게) · **실행 중** = 필터 풀림 + 0 dB(신나게) · 바뀌는 데 0.5 s. 허브·월드맵·보상 화면 = 필터 없음(전체 소리). 값은 추정 — 사람 귀 확인은 대기(D-112 — 사람 몫을 지금 못 함, 게이트 때 이름으로 남긴다). 스템이 있는 CC0 곡을 찾으면 2레이어로 되돌릴 수 있다(ARCHITECTURE §5.15 `set_run_intensity` 한 곳).
+- **한 곡 + 실행 중 변화**(v0.4.10 — Queen D-111 Q-PB-3, 옛 "적응형 2레이어"를 줄임): CC0 곡에는 보통 스템이 없어 두 레이어를 맞출 수 없다. (0.6.0부터는 BoKo의 곡이라 레이어를 나눌 수도 있지만, 조용함이 먼저라 그대로 둔다.) 대신 **같은 곡 하나**를 틀고 퍼즐에서만 Music 버스 소리 결을 바꾼다 — **편집 중** = 저역 통과 필터(차단 약 3,000 Hz) + −3 dB(차분하게) · **실행 중** = 필터 풀림 + 0 dB(신나게) · 바뀌는 데 0.5 s. 허브·월드맵·보상 화면 = 필터 없음(전체 소리). 값은 추정 — 사람 귀 확인은 대기(D-112 — 사람 몫을 지금 못 함, 게이트 때 이름으로 남긴다). 스템이 있는 CC0 곡을 찾으면 2레이어로 되돌릴 수 있다(ARCHITECTURE §5.15 `set_run_intensity` 한 곳).
 - **곡 고르기**(ARCHITECTURE §5.15 AudioManager): 메인 메뉴·월드맵·보호자 공간 = `core.music.title` · 허브·퍼즐·보상 = 그 월드 `theme.music`(null이면 음악을 멈춤 — 모듈이 곡을 고르지 않음) · 끝 화면 = `core.music.ending`. 같은 곡이면 다시 시작하지 않는다. 바꿀 때 교차 페이드 1.0 s(MusicA ↔ MusicB).
-- 루프 길이 60~90 s, 이음매 없는 루프(OGG Vorbis).
-- **곡 크기**(v0.4.11 — Queen D-114 Q-SN-2, P6-SN N-SN-12): 목표 곡 하나 ≤ 2 MB. 받은 그대로(다시 인코딩 안 함) title 2.09 · forest 2.00 · space 2.22 MB가 조금 넘어 받아들였다 — 시험 상한 2.5 MB. 소리 예산 표는 PERFORMANCE_PLAN 몫(단계 4 M).
+- 루프 길이 96~110 s(0.6.0 — 전에는 60~90 s), 이음매 없는 루프(OGG Vorbis).
+- **곡 크기**(0.6.0: 1.2 ~ 1.6 MB — 여섯 곡 모두 목표 안) (v0.4.11 — Queen D-114 Q-SN-2, P6-SN N-SN-12): 목표 곡 하나 ≤ 2 MB. 받은 그대로(다시 인코딩 안 함) title 2.09 · forest 2.00 · space 2.22 MB가 조금 넘어 받아들였다 — 시험 상한 2.5 MB. 소리 예산 표는 PERFORMANCE_PLAN 몫(단계 4 M).
 - **출력 장치가 없으면**(헤드리스 CI·벤치·출력 없는 PC) 소리를 재생하지 않는다 — 곡 고르기·상태는 그대로(ARCHITECTURE §5.15 AudioManager ⑤).
 - **구현 세부(v0.4.12 — Queen D-116, P6-SN N-SN-02 · 06 · 07 · 11 · 13 — 구현대로)**: 곡은 전환이 시작될 때(구름 동안) 미리 교차 페이드하고 도착하면 다시 맞춘다 · −3 dB는 음악 플레이어 음량에 더한다(버스 음량 = 설정 값) · 보드 사건 소리는 그 사건이 보드에서 시작되는 때에 낸다(멈춤 · 처음 자리로로 표현이 취소되면 내지 않음) · 「창에서 나가면 소리 끄기」(`audio.mute_when_unfocused`)가 켜졌으면 창이 뒤로 갈 때 전체 소리를 끄고 읽어 주기도 멈춘다 · 업적 소리 `core.sfx.achievement`는 오디오 관리자가 업적 사건을 듣고 한 번 낸다(알림 토스트는 소리를 따로 내지 않음). 같은 값 = ARCHITECTURE §5.15 AudioManager ⑦.
 
